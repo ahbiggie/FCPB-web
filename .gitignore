@@ -155,3 +155,11 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Ground Rule 3: Database dumps and generated sticker CSV files
+*.sql
+*.dump
+*.csv
+.env
+.env.*
+!.env.example
