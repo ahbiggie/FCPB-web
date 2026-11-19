@@ -68,6 +68,13 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
 - **Layer L4 (Contract & Docs):**
   - Published complete Phase 3 OpenAPI 3.0.3 specification in `docs/openapi.yaml` documenting all 9 endpoints for sticker inventory, lookups, plate confirmation, and offline cache with schemas `Sticker`, `LookupSession`, `LookupCard`, and `OfflineStickerItem`.
   - Synchronized OpenAPI specification and review reports across API and Web repositories.
+- **Phase Gate 3 Hardening & Verification:**
+  - Independent Phase Gate Review complete (Verdict: Merge, `docs/reviews/P3-PHASE.md`).
+  - Verified PRD Section 14 Phase 3 DoD: Lookup session lifecycle, plate confirmation (including T18 3-attempt lockout and audit log, T19 number formatting/padding, and edge states lost/void/unknown/expired) fully passing with real assertions.
+  - Concurrency & Row Locks: Verified `FOR UPDATE` row-level locks on `LookupSession` (direct PK lock without outer joins), `Vehicle`, and `Sticker` during state transitions, binding, and verification.
+  - Edge Security & Privacy: Verified upfront in-memory sliding-window rate limit (20/min per staff user) stopping brute-force guessing attacks (PRD F4-AC1), multi-station boundary isolation (D12), and complete omission of phone numbers from offline cache (D13 & F15-AC1).
+  - Reversible migrations verified clean up/down (`npm run migrate:undo && npm run migrate`).
+  - 173 tests passing across 29 test suites with 0 skipped and 100% clean linter. Phase 3 complete.
 
 ---
 
