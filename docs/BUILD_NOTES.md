@@ -117,6 +117,29 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
   - Published complete Phase 4 OpenAPI 3.0.3 specification in `docs/openapi.yaml` documenting all 8 purchase endpoints (`/purchases`, `/purchases/sync`, `/purchases/review`, `/purchases/{id}/review`, `/purchases/{id}/void`, `/purchases/{id}`, `/purchases/customer/{id}`) and schema components (`Purchase`, `PurchaseCreateResponse`, `RewardVoucher`, `LoyaltyRule`, `SyncBatchItem`, `SyncBatchResponse`).
   - Synchronized OpenAPI specification across API and Web repositories.
 
+### Phase 5: Notifications & Scheduled Background Jobs (PRD F7, Section 6.3, Section 8, Section 12)
+- **Layer L1 (Schema & DB Migration):**
+  - Migration: `migrations/20261119000004-create-sms-logs.js` creating table `SmsLogs` with columns `recipient`, `template`, `body`, `status ENUM('pending', 'queued', 'sent', 'failed', 'dry_run')`, `attempts`, `providerResponse JSONB`, polymorphic `relatedEntity` and `relatedId`, `dedupeKey` with PostgreSQL partial unique index `sms_logs_dedupe_key_unique WHERE "dedupeKey" IS NOT NULL`, `errorMessage`, `sentAt`, `stationId`.
+  - Model: `src/models/SmsLog.js` with `DataTypes.VIRTUAL` attributes `isSuccessful` and `canRetry` for JSON serialization.
+  - Reversible database migration verified clean: `npm run migrate:undo && npm run migrate` (reverted in 0.006s, migrated in 0.015s).
+  - Unit tests: 13 unit tests in `tests/unit/modelsPhase5.test.js`. (Review: `docs/reviews/P5-L1-01.md`, Merge after 2 rounds).
+- **Layer L2 (Domain Services & Templates):**
+  - Config: `src/config/env.js` with `sms.dryRun` defaulting to `process.env.SMS_DRY_RUN === 'true' || env === 'test'`. Fail-fast production credential validation when `dryRun` is false.
+  - Gateway: `src/utils/termii.js` wrapping Termii REST API with mandatory 10-second HTTP timeout (`timeout: 10000`) preventing hanging sockets.
+  - Templates: `src/templates/smsTemplates.js` enforcing GSM 160-character ceiling, compact Naira currency formatting (`formatNaira`), litre formatting (`formatLitres`), and date formatting across all 8 message types: OTP, Welcome, Fill Receipt (Driver), Fill Receipt (Owner), Voucher Earned (Driver), Voucher Earned (Owner), Voucher Reminder (3-day), Voucher Expired.
+  - Notification Service: `src/services/notificationService.js` implementing E.164 phone normalization, deduplication across all statuses with recovery for failed attempts, atomic race-condition handling on unique `dedupeKey`, exponential backoff retry up to 3 attempts, dry-run simulation mode, and domain dispatchers with isolated error boundaries preventing driver phone errors from halting owner receipts.
+  - Unit tests: 22 comprehensive unit tests in `tests/unit/notificationService.test.js` executing in 419ms with zero pool leaks. (Review: `docs/reviews/P5-L2-01.md`, Merge after 2 rounds).
+- **Layer L3 (Interface & Scheduled Jobs):**
+  - Scheduled Job: `src/jobs/voucherExpiryJob.js` running daily at 00:05 Africa/Lagos (or callable on-demand / CLI entrypoint). Performs atomic conditional voucher expiration (`status = 'open'`), dispatches expiry SMS, evaluates unique affected entity/products for carry-over loyalty volume, and dispatches 3-day reminder SMS without premature stamping on delivery failure.
+  - Controllers: `src/controllers/notification.controller.js` implementing `sendManualSms`, `getSmsLogs`, `retrySms`, and `triggerVoucherExpiryJob`.
+  - Routes: `src/routes/notification.routes.js` mounted under `/api/v1/notifications`.
+  - Role-Based Access Control: Enforced PRD Section 8 line 485 restricting manual SMS dispatch to Admin only (`requireRole('admin')`). Restricted SMS log queries and retries to Admin and Manager.
+  - Multi-Station Tenant Isolation (D12): Non-admin managers strictly restricted to their station (`log.stationId === user.stationId`), rejecting cross-station and unassigned/central SMS retry attempts with 403 `AuthorizationError`.
+  - Integration tests: 21 comprehensive integration tests across 5 suites in `tests/integration/notification.test.js` (Review: `docs/reviews/P5-L3-01.md`, Merge after 2 rounds).
+- **Layer L4 (Contract & Docs):**
+  - Updated `docs/openapi.yaml` with OpenAPI 3.0.3 specification for all notification endpoints (`/notifications/sms`, `/notifications/sms/logs`, `/notifications/sms/{id}/retry`, `/notifications/jobs/voucher-expiry`) and component schemas (`SmsLog`, `SendSmsRequest`, `SendSmsResponse`, `SmsLogsListResponse`, `RetrySmsResponse`, `VoucherExpiryJobResponse`).
+  - Synchronized OpenAPI specification and build notes across API and Web repositories.
+
 ---
 
 ## Vetted Packages Log

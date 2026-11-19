@@ -2125,6 +2125,310 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /notifications/sms:
+    post:
+      summary: Send a manual or template-rendered SMS notification (Admin only)
+      description: Sends or simulates an SMS notification via Termii gateway with retry and deduplication (PRD Section 8, F7-AC1..F7-AC4).
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendSmsRequest'
+      responses:
+        '201':
+          description: SMS notification queued or sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendSmsResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role (Admin only)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      summary: Query SMS delivery audit logs (Admin and Manager)
+      description: Retrieves paginated SMS logs with station isolation (PRD Section 7, D12).
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: stationId
+          schema:
+            type: integer
+          description: Filter by station (Admin only; Managers are pinned to their station)
+        - in: query
+          name: recipient
+          schema:
+            type: string
+          description: Filter by recipient phone number substring
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, queued, sent, failed, dry_run]
+        - in: query
+          name: template
+          schema:
+            type: string
+        - in: query
+          name: relatedEntity
+          schema:
+            type: string
+            enum: [Purchase, RewardVoucher, FleetAccount]
+        - in: query
+          name: relatedId
+          schema:
+            type: integer
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+      responses:
+        '200':
+          description: Paginated SMS delivery logs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsLogsListResponse'
+        '400':
+          description: Invalid query parameters (e.g. non-positive stationId or relatedId)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /notifications/sms/logs:
+    get:
+      summary: Alias for querying SMS delivery logs (Admin and Manager)
+      description: Exact alias for GET /notifications/sms (PRD Section 7, D12).
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: stationId
+          schema:
+            type: integer
+          description: Filter by station (Admin only; Managers are pinned to their station)
+        - in: query
+          name: recipient
+          schema:
+            type: string
+          description: Filter by recipient phone number substring
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, queued, sent, failed, dry_run]
+        - in: query
+          name: template
+          schema:
+            type: string
+        - in: query
+          name: relatedEntity
+          schema:
+            type: string
+            description: Related model entity name (e.g. Purchase, RewardVoucher, FleetAccount)
+        - in: query
+          name: relatedId
+          schema:
+            type: integer
+          description: Related record ID (positive integer)
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date-time
+          description: Filter created timestamp on or after date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date-time
+          description: Filter created timestamp on or before date
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+      responses:
+        '200':
+          description: Paginated SMS delivery logs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SmsLogsListResponse'
+        '400':
+          description: Invalid query parameters (e.g. non-positive stationId or relatedId)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /notifications/sms/{id}/retry:
+    post:
+      summary: Retry a failed or queued SMS notification (Admin and Manager)
+      description: Retries delivery of an existing failed or queued SMS log within station isolation boundaries (PRD F7-AC2, D12).
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Unique SMS Log ID
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dryRun:
+                  type: boolean
+                  description: Override dry run simulation
+      responses:
+        '200':
+          description: SMS retry processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrySmsResponse'
+        '400':
+          description: SMS cannot be retried (already sent or exhausted attempts)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role or cross-station boundary violation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: SMS log not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /notifications/jobs/voucher-expiry:
+    post:
+      summary: Trigger daily voucher expiry & 3-day reminder job (Admin only)
+      description: "Runs the scheduled background job: expires past-due open vouchers, dispatches expiry SMS, evaluates carry-over loyalty volume, and dispatches 3-day expiry reminders (PRD Section 6.3, F6-AC1, F7-AC1, D14)."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                asOfDate:
+                  type: string
+                  format: date-time
+                  description: Deterministic evaluation timestamp (defaults to current time)
+                dryRun:
+                  type: boolean
+                  description: Override SMS delivery simulation
+      responses:
+        '200':
+          description: Voucher expiry and reminder job executed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherExpiryJobResponse'
+        '400':
+          description: Invalid asOfDate format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role (Admin only)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     BearerAuth:
@@ -3251,3 +3555,193 @@ components:
                   reason:
                     type: string
                     nullable: true
+
+    SmsLog:
+      type: object
+      description: Audit log of an outgoing SMS notification (PRD Section 7, F7-AC2).
+      properties:
+        id:
+          type: integer
+          example: 42
+        stationId:
+          type: integer
+          nullable: true
+          example: 1
+        recipient:
+          type: string
+          example: "+2348031112233"
+        template:
+          type: string
+          example: "fill_receipt_driver"
+        body:
+          type: string
+          maxLength: 160
+          example: "ABJ-101-XA: 150L AGO at Station Alpha. Paid: ₦165,000."
+        status:
+          type: string
+          enum: [pending, queued, sent, failed, dry_run]
+          example: "sent"
+        attempts:
+          type: integer
+          example: 1
+        providerResponse:
+          type: object
+          nullable: true
+        relatedEntity:
+          type: string
+          nullable: true
+          enum: [Purchase, RewardVoucher, FleetAccount]
+          example: "Purchase"
+        relatedId:
+          type: integer
+          nullable: true
+          example: 105
+        dedupeKey:
+          type: string
+          nullable: true
+          example: "receipt:driver:105:+2348031112233"
+        errorMessage:
+          type: string
+          nullable: true
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+        isSuccessful:
+          type: boolean
+          example: true
+        canRetry:
+          type: boolean
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    SendSmsRequest:
+      type: object
+      description: Payload for sending an SMS notification. Requires either recipient or phoneNumber, and either a template or a message/body.
+      anyOf:
+        - required: [recipient]
+        - required: [phoneNumber]
+      properties:
+        recipient:
+          type: string
+          description: Recipient phone number in E.164 (+234...) or Nigerian 11-digit national format (080...)
+          example: "+2348031112233"
+        phoneNumber:
+          type: string
+          description: Alias for recipient
+          example: "+2348031112233"
+        template:
+          type: string
+          description: Template name (one of 8 standard PRD F7-AC1 templates). If omitted, message or body is required.
+          enum:
+            - otp
+            - welcome
+            - fill_receipt_driver
+            - fill_receipt_owner
+            - voucher_earned_driver
+            - voucher_earned_owner
+            - voucher_reminder
+            - voucher_expired
+          example: "welcome"
+        params:
+          type: object
+          description: Template substitution variables
+          example:
+            stationName: "Station Alpha Central"
+        message:
+          type: string
+          description: Raw message body when template is omitted (max 160 GSM characters)
+          maxLength: 160
+          example: "Station Announcement"
+        body:
+          type: string
+          description: Alias for message (max 160 GSM characters)
+          maxLength: 160
+          example: "Station Announcement"
+        stationId:
+          type: integer
+          nullable: true
+          example: 1
+        dryRun:
+          type: boolean
+          default: false
+
+    SendSmsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "SMS notification processed"
+        data:
+          $ref: '#/components/schemas/SmsLog'
+
+    SmsLogsListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        count:
+          type: integer
+          example: 25
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SmsLog'
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 50
+
+    RetrySmsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "SMS retry processed"
+        data:
+          $ref: '#/components/schemas/SmsLog'
+
+    VoucherExpiryJobResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Voucher expiry and reminder job executed successfully"
+        data:
+          type: object
+          properties:
+            expiredCount:
+              type: integer
+              example: 3
+            remindersSentCount:
+              type: integer
+              example: 2
+            evaluatedCount:
+              type: integer
+              example: 3
+            vouchersIssuedOnCarryOver:
+              type: integer
+              example: 1
+            failedEvaluationCount:
+              type: integer
+              example: 0
+            executedAt:
+              type: string
+              format: date-time
