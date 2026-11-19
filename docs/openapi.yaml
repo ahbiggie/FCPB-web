@@ -1477,6 +1477,654 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /purchases:
+    post:
+      summary: Log fuel fill online
+      description: >
+        Logs a retail fuel fill online inside a single ACID database transaction (PRD F4-AC2..F4-AC9, Section 8.1).
+        Verifies plate confirmation via single-use LookupSession (F4-AC3), snapshots poolLevel (ADR-005),
+        enforces vehicle litre cap (F4-AC4), prevents duplicate fills within 30 minutes (F4-AC5),
+        redeems vouchers with remainder forfeiture (D9), applies integer kobo arithmetic (ADR-004),
+        and derives loyalty progress / issues vouchers (D8).
+        Supervisor+ only.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - lookupSessionId
+                - plateConfirm
+                - product
+                - litres
+                - pumpNumber
+                - attendantId
+              properties:
+                lookupSessionId:
+                  type: string
+                  format: uuid
+                  description: Active LookupSession UUID from sticker or QR lookup
+                  example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                plateConfirm:
+                  type: string
+                  description: Last 3 characters of vehicle plate number (case-insensitive)
+                  example: "2XA"
+                product:
+                  type: string
+                  enum: [PMS, AGO]
+                  example: "PMS"
+                litres:
+                  type: number
+                  minimum: 0.01
+                  description: Volume in litres
+                  example: 25.5
+                pumpNumber:
+                  type: integer
+                  minimum: 1
+                  description: Forecourt pump number
+                  example: 1
+                attendantId:
+                  type: integer
+                  minimum: 1
+                  description: Station PumpAttendant ID
+                  example: 2
+                driverId:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                  description: Optional Driver ID
+                  example: 3
+                applyVoucher:
+                  type: boolean
+                  default: false
+                  description: Whether to redeem an open loyalty voucher
+                  example: false
+                overrideReason:
+                  type: string
+                  nullable: true
+                  description: Required for duplicate fill (<30m) or volume exceeding vehicle cap. Manager+ authorization required.
+                  example: "Commercial tanker extended route"
+                clientUuid:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Optional client idempotency UUID
+                  example: "c79435b8-5cf7-4f81-9b16-5bcbfbe9d1ef"
+      responses:
+        '201':
+          description: Purchase logged and loyalty evaluated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseCreateResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role (requires Supervisor+)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Pump, attendant, or active pricing not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Duplicate fill detected within 30 minutes without manager override
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Session invalid/consumed, plate mismatch, or litre cap exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      summary: List purchases with filters & pagination
+      description: >
+        Lists fuel purchases with multi-attribute filtering (PRD Section 7, Section 8.1).
+        Supports pagination via ?page=&limit= (max 100) or ?offset=&limit=.
+        Non-admin staff are strictly scoped to their assigned station (D12).
+        Landed cost (unitCost) is strictly confidential and stripped for supervisor/manager roles (F5-AC2).
+        Manager+ only.
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: stationId
+          schema:
+            type: integer
+          description: Station ID filter (Admin only; non-admins are pinned to own station)
+        - in: query
+          name: product
+          schema:
+            type: string
+            enum: [PMS, AGO]
+          description: Product filter
+        - in: query
+          name: vehicleId
+          schema:
+            type: integer
+          description: Filter by vehicle ID
+        - in: query
+          name: fleetAccountId
+          schema:
+            type: integer
+          description: Filter by fleet account ID
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [valid, voided]
+          description: Status filter
+        - in: query
+          name: reviewStatus
+          schema:
+            type: string
+            enum: [none, pending_review, approved, rejected]
+          description: Review status filter
+        - in: query
+          name: source
+          schema:
+            type: string
+            enum: [online, offline_sync]
+          description: Originating source
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date-time
+          description: Start timestamp (purchasedAt >= from)
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date-time
+          description: End timestamp (purchasedAt <= to)
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Page number (1-based)
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+          description: Items per page (max 100)
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+          description: Optional raw offset (overrides page)
+      responses:
+        '200':
+          description: Filtered purchases list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  count:
+                    type: integer
+                    example: 50
+                  total:
+                    type: integer
+                    example: 142
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Purchase'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role (requires Manager+)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /purchases/sync:
+    post:
+      summary: Synchronize batch of offline fills
+      description: >
+        Synchronizes a batch of offline fills logged in forecourt IndexedDB (PRD F15-AC3..F15-AC6).
+        Max 50 items per batch. Deduplicates on clientUuid (F15-AC6).
+        Offline fills past station settings offlineMaxAgeHours or with stale timestamps are routed
+        to pending_review without rejection (F15-AC4).
+        Supervisor+ only.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  maxItems: 50
+                  items:
+                    $ref: '#/components/schemas/SyncBatchItem'
+      responses:
+        '200':
+          description: Sync batch processed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncBatchResponse'
+        '400':
+          description: Validation error (e.g. batch exceeds 50 items)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /purchases/review:
+    get:
+      summary: Retrieve pending review queue
+      description: >
+        Retrieves purchases awaiting manager review (PRD F15-AC4, Manager+).
+        Includes offline fills flagged for stale timestamps, queue age exceedance, or validation warnings.
+        Confidential unitCost is stripped for manager/supervisor roles (F5-AC2).
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: query
+          name: stationId
+          schema:
+            type: integer
+          description: Station filter (Admin only)
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Review queue items
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  count:
+                    type: integer
+                    example: 3
+                  total:
+                    type: integer
+                    example: 3
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Purchase'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role (requires Manager+)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /purchases/{id}/review:
+    post:
+      summary: Approve or reject pending purchase
+      description: >
+        Manager decision on a pending_review purchase (PRD F15-AC4, T16).
+        Approving an offline purchase marks it valid, evaluates loyalty, and issues vouchers.
+        Rejecting marks it voided and records reason and manager audit trail.
+        Manager+ only.
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Purchase ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - decision
+                - reason
+              properties:
+                decision:
+                  type: string
+                  enum: [approve, reject]
+                  example: "approve"
+                reason:
+                  type: string
+                  description: Manager justification note (required for both approval and rejection audit logs)
+                  example: "Plate confirmation mismatch confirmed on forecourt CCTV"
+      responses:
+        '200':
+          description: Review completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      purchase:
+                        $ref: '#/components/schemas/Purchase'
+                      voucherIssued:
+                        $ref: '#/components/schemas/RewardVoucher'
+                        nullable: true
+                      loyaltyProgress:
+                        type: object
+                        nullable: true
+        '400':
+          description: Invalid decision or missing reject reason
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role or cross-station access denied (D12)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Purchase not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Purchase is not in pending_review status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /purchases/{id}/void:
+    post:
+      summary: Void a purchase
+      description: >
+        Voids an existing purchase and recalculates loyalty (PRD F11-AC1..F11-AC3, T12).
+        If an open voucher was applied during the original purchase, the voucher is restored to open (T12).
+        Issued vouchers are NOT clawed back (Open-Q4).
+        Creates an immutable audit log entry.
+        Manager+ only.
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Purchase ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  description: Manager justification for voiding
+                  example: "Attendant entered pump 4 instead of pump 2"
+      responses:
+        '200':
+          description: Purchase voided successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      purchase:
+                        $ref: '#/components/schemas/Purchase'
+                      voucherRestored:
+                        $ref: '#/components/schemas/RewardVoucher'
+                        nullable: true
+        '400':
+          description: Validation error (e.g. missing void reason)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role or cross-station access denied (D12)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Purchase not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Purchase is already voided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /purchases/{id}:
+    get:
+      summary: Get purchase detail
+      description: >
+        Retrieves detailed information for a single purchase.
+        Confidential landed cost (unitCost) is strictly stripped for non-admin users (PRD F5-AC2).
+        Cross-station access is prohibited for non-admins (D12).
+        Supervisor+ only.
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Purchase ID
+      responses:
+        '200':
+          description: Purchase details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Purchase'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role or cross-station access denied (D12)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Purchase not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /purchases/customer/{id}:
+    get:
+      summary: Get customer purchases (legacy compatibility)
+      description: Legacy customer purchase lookup for backward compatibility. Supervisor+ only.
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Customer ID
+      responses:
+        '200':
+          description: List of purchases for customer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  count:
+                    type: integer
+                    example: 5
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Purchase'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Customer not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     BearerAuth:
@@ -2112,3 +2760,494 @@ components:
           items:
             type: string
           example: ["Garba Driver"]
+
+    PurchaseCreateResponse:
+      type: object
+      description: Section 8.1 flat fill logging response (no confidential unitCost or raw internal models).
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            purchaseId:
+              type: integer
+              example: 1042
+            litres:
+              type: number
+              example: 45.00
+            discountLitres:
+              type: number
+              example: 5.00
+            paidLitres:
+              type: number
+              example: 40.00
+            unitPrice:
+              type: number
+              example: 850.00
+            grossAmount:
+              type: number
+              example: 38250.00
+            discountAmount:
+              type: number
+              example: 4250.00
+            netAmount:
+              type: number
+              example: 34000.00
+            lookupDurationMs:
+              type: integer
+              nullable: true
+              example: 1420
+            progress:
+              type: object
+              nullable: true
+              properties:
+                PMS:
+                  type: object
+                  properties:
+                    litres:
+                      type: number
+                      example: 440.00
+                    threshold:
+                      type: number
+                      example: 500.00
+                progressLitres:
+                  type: number
+                  example: 440.00
+                thresholdLitres:
+                  type: number
+                  example: 500.00
+                vouchersInWindowCount:
+                  type: integer
+                  example: 0
+            voucherIssued:
+              type: object
+              nullable: true
+              properties:
+                id:
+                  type: integer
+                  example: 18
+                litresOff:
+                  type: number
+                  example: 5.00
+                expiresAt:
+                  type: string
+                  format: date-time
+                product:
+                  type: string
+                  example: "PMS"
+            voucherRedeemed:
+              type: object
+              nullable: true
+              properties:
+                id:
+                  type: integer
+                  example: 12
+                litresOff:
+                  type: number
+                  example: 5.00
+
+    Purchase:
+      type: object
+      description: Detailed fuel purchase record. unitCost is Admin-only (PRD F5-AC2).
+      properties:
+        id:
+          type: integer
+          example: 1042
+        stationId:
+          type: integer
+          example: 1
+        fleetAccountId:
+          type: integer
+          nullable: true
+          example: 4
+        vehicleId:
+          type: integer
+          nullable: true
+          example: 12
+        driverId:
+          type: integer
+          nullable: true
+          example: 7
+        loggedBy:
+          type: integer
+          example: 2
+        attendantId:
+          type: integer
+          example: 1
+        product:
+          type: string
+          enum: [PMS, AGO]
+          example: "PMS"
+        litres:
+          type: number
+          example: 45.00
+        paidLitres:
+          type: number
+          example: 40.00
+        discountLitres:
+          type: number
+          example: 5.00
+        unitPrice:
+          type: number
+          example: 850.00
+        unitCost:
+          type: number
+          nullable: true
+          description: Landed fuel cost. Strictly confidential; visible to Admin only (PRD F5-AC2).
+          example: 720.00
+        grossAmount:
+          type: number
+          example: 38250.00
+        discountAmount:
+          type: number
+          example: 4250.00
+        netAmount:
+          type: number
+          example: 34000.00
+        pumpId:
+          type: integer
+          example: 1
+        poolLevel:
+          type: string
+          enum: [vehicle, fleet]
+          example: "vehicle"
+        voucherId:
+          type: integer
+          nullable: true
+          example: 12
+        overrideReason:
+          type: string
+          nullable: true
+          example: null
+        lookupSessionId:
+          type: string
+          format: uuid
+          nullable: true
+        lookupDurationMs:
+          type: integer
+          nullable: true
+          example: 1420
+        deviceUserAgent:
+          type: string
+          nullable: true
+        source:
+          type: string
+          enum: [online, offline_sync]
+          example: "online"
+        reviewStatus:
+          type: string
+          enum: [none, pending_review, approved, rejected]
+          example: "none"
+        reviewReason:
+          type: string
+          nullable: true
+        reviewedBy:
+          type: integer
+          nullable: true
+        clientUuid:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+          enum: [valid, voided]
+          example: "valid"
+        voidedBy:
+          type: integer
+          nullable: true
+        voidReason:
+          type: string
+          nullable: true
+        voidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        purchasedAt:
+          type: string
+          format: date-time
+        vehicle:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            plateNumber:
+              type: string
+              example: "KND-452-XA"
+            vehicleType:
+              type: string
+              example: "truck"
+            make:
+              type: string
+              example: "Mack"
+            colour:
+              type: string
+              example: "Blue"
+        fleetAccount:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            companyName:
+              type: string
+              example: "Arewa Haulage Limited"
+            ownerName:
+              type: string
+              example: "Alhaji Danladi"
+            ownerPhone:
+              type: string
+              example: "+2348031112233"
+        driver:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            fullName:
+              type: string
+              example: "Garba Driver"
+            phone:
+              type: string
+              example: "+2348099887766"
+        attendant:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            fullName:
+              type: string
+              example: "Musa Attendant"
+        pump:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            pumpNumber:
+              type: integer
+              example: 1
+        loggedByUser:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            fullName:
+              type: string
+              example: "Sani Supervisor"
+            role:
+              type: string
+              example: "supervisor"
+        reviewedByUser:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            fullName:
+              type: string
+              example: "Audu Manager"
+            role:
+              type: string
+              example: "manager"
+        voidedByUser:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            fullName:
+              type: string
+              example: "Audu Manager"
+            role:
+              type: string
+              example: "manager"
+        appliedVoucher:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: integer
+            litresOff:
+              type: number
+              example: 5.00
+            status:
+              type: string
+              example: "redeemed"
+
+    RewardVoucher:
+      type: object
+      description: Loyalty reward voucher issued upon reaching fuel threshold (PRD F6, D8, D9).
+      properties:
+        id:
+          type: integer
+          example: 18
+        fleetAccountId:
+          type: integer
+          example: 4
+        vehicleId:
+          type: integer
+          nullable: true
+          example: 12
+        poolLevel:
+          type: string
+          enum: [vehicle, fleet]
+          example: "vehicle"
+        product:
+          type: string
+          enum: [PMS, AGO]
+          example: "PMS"
+        litresOff:
+          type: number
+          example: 5.00
+        qualifyingLitres:
+          type: number
+          example: 500.00
+        status:
+          type: string
+          enum: [open, redeemed, expired]
+          example: "open"
+        issuedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        redeemedOnPurchaseId:
+          type: integer
+          nullable: true
+          example: 1042
+        nairaValueAtRedemption:
+          type: number
+          nullable: true
+          example: 4250.00
+
+    LoyaltyRule:
+      type: object
+      description: Station loyalty rule configuration (PRD F6-AC2, F6-AC3).
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        product:
+          type: string
+          enum: [PMS, AGO]
+          example: "PMS"
+        thresholdLitres:
+          type: number
+          example: 500.00
+        voucherLitres:
+          type: number
+          example: 5.00
+        expiryDays:
+          type: integer
+          example: 30
+        windowMonths:
+          type: integer
+          example: 12
+        isActive:
+          type: boolean
+          example: true
+
+    SyncBatchItem:
+      type: object
+      description: Offline fill item recorded in forecourt client storage (PRD F15-AC3..F15-AC6).
+      required:
+        - clientUuid
+        - vehicleId
+        - plateConfirm
+        - product
+        - litres
+        - pumpNumber
+        - attendantId
+        - capturedAt
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          example: "d3b07384-d113-467f-9721-c27771694f4a"
+        vehicleId:
+          type: integer
+          minimum: 1
+          description: Target vehicle ID (cached on offline client)
+          example: 12
+        stickerNumber:
+          type: integer
+          nullable: true
+          description: Forecourt sticker number for reference
+          example: 23
+        plateConfirm:
+          type: string
+          example: "2XA"
+        product:
+          type: string
+          enum: [PMS, AGO]
+          example: "AGO"
+        litres:
+          type: number
+          minimum: 0.01
+          example: 150.00
+        pumpNumber:
+          type: integer
+          minimum: 1
+          example: 2
+        attendantId:
+          type: integer
+          minimum: 1
+          example: 1
+        driverId:
+          type: integer
+          nullable: true
+          example: 3
+        applyVoucher:
+          type: boolean
+          default: false
+          example: false
+        overrideReason:
+          type: string
+          nullable: true
+        capturedAt:
+          type: string
+          format: date-time
+          example: "2026-11-19T10:15:00.000Z"
+
+    SyncBatchResponse:
+      type: object
+      description: Response from batch offline fill synchronization.
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            processed:
+              type: integer
+              example: 5
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  clientUuid:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [success, duplicate, pending_review, failed]
+                  purchaseId:
+                    type: integer
+                    nullable: true
+                  reviewStatus:
+                    type: string
+                    nullable: true
+                  reason:
+                    type: string
+                    nullable: true

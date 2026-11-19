@@ -78,6 +78,47 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
 
 ---
 
+## Phase 4: Fills, Purchases & Loyalty Engine (v1.4 Spec Aligned)
+- **Layer L1 (Schema):**
+  - Migration `20261119000003-create-loyalty-rules-vouchers-and-purchases.js` created tables `LoyaltyRules` and `RewardVouchers`, and extended `Purchases` with loyalty, financial, forecourt audit, and offline synchronization columns.
+  - Seeding: Station default rules initialized (AGO: 1000L threshold, 5L voucher, 30d expiry, 12m window; PMS: 500L threshold, 5L voucher, 30d expiry, 12m window).
+  - PostgreSQL Partial Unique Indexes:
+    - `reward_vouchers_vehicle_open_unique` on `(vehicleId, product) WHERE status = 'open' AND poolLevel = 'vehicle' AND vehicleId IS NOT NULL`
+    - `reward_vouchers_fleet_open_unique` on `(fleetAccountId, product) WHERE status = 'open' AND poolLevel = 'fleet'`
+    - Enforces at the database engine level that an entity can have at most one open voucher per product at any given time (PRD Section 6.3, D8, T10).
+  - Reversible migrations verified up and down cleanly. (Review: `docs/reviews/P4-L1-01.md`, Merge after 2 rounds).
+- **Layer L2 (Domain Services):**
+  - `src/services/loyaltyEngine.js`:
+    - Derived loyalty progress: `SUM(paidLitres) - threshold * vouchersInWindow` (ADR-001). No running total columns.
+    - Pure integer kobo & centilitres financial arithmetic (ADR-004) preventing floating-point drift.
+    - Transactional loyalty evaluation inside purchase ACID transactions.
+    - Carry-over volume logic (e.g. 520L on 500L threshold issues 5L voucher and retains 20L progress towards next voucher).
+    - Single open voucher per product invariant (D8, T10) - excess fills accumulate progress without issuing redundant vouchers until open voucher is redeemed or expired.
+    - Chronological expiration check during evaluation issuing replacement voucher immediately if threshold is satisfied.
+    - Full pooling hierarchy support (D2, ADR-005): commercial haulage/transport vehicles pool at vehicle level; individual fleets and corporate light vehicles pool at fleet level.
+    - Concurrency protection: `FOR UPDATE` row-level locks on `Vehicle` or `FleetAccount` based on `poolLevel` preventing parallel race conditions.
+  - `src/services/purchaseService.js`:
+    - `logPurchase`: Online fill logging with single-use `LookupSession` consumption, plate confirmation verification (F4-AC3), 5% vehicle litre cap check (`tankCapacityLitres * 1.05` or category defaults, F4-AC4), 30-minute duplicate fill blocking (F4-AC5) with manager override gating, voucher redemption with remainder forfeiture (D9, T6), landed price calculation, and transactional loyalty evaluation.
+    - `syncOfflineFills`: Processes batches of up to 50 offline fills from client IndexedDB (F15). Deduplicates on `clientUuid` (F15-AC6). Gracefully routes fills exceeding `offlineMaxAgeHours` or with stale timestamps to `pending_review` (F15-AC4).
+    - `voidPurchase`: Voids purchases, restores redeemed vouchers back to open status (PRD F11, T12), records manager justification and immutable audit logs. Issued vouchers are not clawed back (Open-Q4).
+    - `reviewPurchase`: Manager approval or rejection of pending fills with audit tracking (PRD F15-AC4, T16).
+    - `listPurchases` & `getReviewQueue`: Multi-station boundary isolation (D12) and confidential landed cost stripping (`unitCost`) for supervisor/manager roles (F5-AC2).
+  - Unit tests: Complete test-first implementation covering T1–T24 in `tests/unit/loyaltyEngine.test.js` (24 test scenarios). (Review: `docs/reviews/P4-L2-01.md`, Merge after 2 rounds).
+- **Layer L3 (Interface / Routes / Controllers):**
+  - Controllers: `src/controllers/purchase.controller.js` implementing `createPurchase`, `syncPurchases`, `getReviewQueue`, `reviewPurchase`, `listPurchases`, `getPurchaseById`, `voidPurchase`, `getPurchasesByCustomer`.
+  - Conforms strictly to PRD Section 8.1 flat schema for `createPurchase` without exposing confidential `unitCost` or raw internal Sequelize models.
+  - Routes: `src/routes/purchase.routes.js` mounted under `/api/v1/purchases` with RBAC (`requireSupervisorPlus` and `requireManagerPlus`).
+  - Tenant Isolation: Enforced multi-station isolation under row-level locks in `reviewPurchase`, `voidPurchase`, and `getPurchaseById`, rejecting cross-station attempts with 403 `AuthorizationError` (Decision D12).
+  - Multi-Station Admin Access: Admin queries evaluate `stationId = null` when `req.query.stationId` is omitted, unlocking cross-station aggregation while non-admins remain strictly pinned to their station.
+  - Pagination: Robust `?page=` and `?limit=` (max 100) support with fallback to `offset`.
+  - Defensive Validation: Centralized `validatePositiveInt` and RFC 4122 `isUuid` validation in `src/utils/validators.js`.
+  - Integration tests: 23 comprehensive integration tests across 8 suites in `tests/integration/purchase.test.js`. (Review: `docs/reviews/P4-L3-01.md`, Merge after 2 rounds).
+- **Layer L4 (Contract & Docs):**
+  - Published complete Phase 4 OpenAPI 3.0.3 specification in `docs/openapi.yaml` documenting all 8 purchase endpoints (`/purchases`, `/purchases/sync`, `/purchases/review`, `/purchases/{id}/review`, `/purchases/{id}/void`, `/purchases/{id}`, `/purchases/customer/{id}`) and schema components (`Purchase`, `PurchaseCreateResponse`, `RewardVoucher`, `LoyaltyRule`, `SyncBatchItem`, `SyncBatchResponse`).
+  - Synchronized OpenAPI specification across API and Web repositories.
+
+---
+
 ## Vetted Packages Log
 *(Rule 8: needed, maintained, widely used, correctly spelled, compatible licence, pinned in lockfile)*
 
