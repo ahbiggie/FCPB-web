@@ -46,6 +46,31 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
 
 ---
 
+## Phase 3: Numbered Stickers, Lookup Sessions & Offline Cache (v1.4 Spec Aligned)
+- **Layer L1 (Schema):**
+  - Migration `20261119000002-create-stickers-and-lookup-sessions.js` created tables `Stickers` and `LookupSessions`.
+  - Partial unique index `stickers_vehicle_id_active_unique` on `(vehicleId) WHERE status = 'active' AND vehicleId IS NOT NULL` enforcing that an active vehicle can have at most one active sticker (PRD F3-AC3, F3-AC4). Marking a sticker `lost` or `void` automatically frees the vehicle for rebinding.
+  - Models: `Sticker.js` (virtual `formattedNumber` zero-padded to 3+ digits e.g. "023", whitespace-to-null token setter, status ENUM) and `LookupSession.js` (`userAgent: TEXT` with 1024-character setter truncation, `isConsumed = Boolean(consumedAt)`, `isExpired`, `isLockedOut = plateConfirmFailures >= 3`).
+  - Unit tests: 124 passing unit tests in `tests/unit/modelsPhase3.test.js`. Reversible migration tested clean up/down. (Review: `docs/reviews/P3-L1-01.md`, Merge after 2 rounds).
+- **Layer L2 (Domain Services):**
+  - `src/services/stickerService.js`: `parseStickerNumber` (023/23/0023 -> 23 with signed 32-bit bound 2147483647), `formatStickerNumber` (zero-pad 3 digits), `generateQrToken` (22-char base64url token for future batches), `registerRange` (batch range 1–50, max 1000 count, 409 Conflict on range overlaps), `listStickers` (sanitized safePage and safeLimit preventing NaN crashes), `getStickerByNumber`, `bindSticker` (row-locked vehicle & sticker, 409 if vehicle already has active sticker), `updateStickerStatus` (atomic lost/void status transitions).
+  - `src/services/lookupService.js`: `extractPlateConfirmChars` (last 3 alphanumeric chars uppercase), sliding-window rate limit tracking ALL attempts per staff user (20/min upfront rate limit blocking sticker number guessing per PRD F4-AC1), `lookupSticker` (read-only card, 10m TTL LookupSession, 404 on unassigned/lost/void), `lookupByQrToken`, `verifyPlateConfirm` (managed transaction with row-level lock on `LookupSession` `FOR UPDATE` avoiding outer join lock errors, plate confirmation mismatch handling, atomic counter increments, 3-attempt lockout with `AuditLog` `LOOKUP_SESSION_LOCKED_OUT`, active entity lifecycle validation).
+  - `src/services/offlineCacheService.js`: `getActiveStickerCache` (minimal active sticker cache for forecourt offline mode, strictly omitting customer and driver phone numbers per D13 & F15-AC1, ETag generation with weak ETag `W/` normalization, conditional HTTP 304 Not Modified, station boundary validation).
+  - Unit tests: 18 comprehensive tests (786 lines) in `tests/unit/stickerService.test.js`. (Review: `docs/reviews/P3-L2-01.md`, Merge after 2 rounds).
+- **Layer L3 (Interface / Routes / Controllers):**
+  - Controllers: `src/controllers/sticker.controller.js`, `src/controllers/lookup.controller.js`, `src/controllers/offline.controller.js`. Defensive request body guards `(req.body || {})` preventing unhandled V8 TypeErrors.
+  - Routes: `src/routes/sticker.routes.js`, `src/routes/lookup.routes.js`, `src/routes/offline.routes.js` mounted under `/api/v1` in `src/routes/index.js`.
+  - Route ordering: `/qr/:token` registered before `/:stickerNumber`; `/ranges` registered before `/:number`.
+  - RBAC: Admin for sticker batch registration (`POST /stickers/ranges`); Manager+ for sticker listing, detail, and lost/void status updates (`GET /stickers`, `GET /stickers/:number`, `PATCH /stickers/:number/status`); Supervisor+ for sticker binding, lookup, plate confirmation, and offline cache (`POST /stickers/:number/bind`, `GET /lookup/:stickerNumber`, `GET /lookup/qr/:token`, `POST /lookup/plate-confirm`, `GET /offline/sticker-cache`).
+  - Security & Station Isolation: Non-admin callers attempting to download offline sticker caches for other stations via `?stationId=...` are rejected with HTTP 403 `AuthorizationError` (Decision D12).
+  - Error Handling & Edge Validation: Missing/malformed UUID session IDs in `POST /lookup/plate-confirm` return HTTP 422 `UnprocessableEntityError` per PRD F4-AC3.
+  - Integration tests: 18 comprehensive integration tests in `tests/integration/stickerLookup.test.js`. 173 total tests passing across 29 suites with 0 skipped and 100% clean linter. (Review: `docs/reviews/P3-L3-01.md`, Merge after 2 rounds).
+- **Layer L4 (Contract & Docs):**
+  - Published complete Phase 3 OpenAPI 3.0.3 specification in `docs/openapi.yaml` documenting all 9 endpoints for sticker inventory, lookups, plate confirmation, and offline cache with schemas `Sticker`, `LookupSession`, `LookupCard`, and `OfflineStickerItem`.
+  - Synchronized OpenAPI specification and review reports across API and Web repositories.
+
+---
+
 ## Vetted Packages Log
 *(Rule 8: needed, maintained, widely used, correctly spelled, compatible licence, pinned in lockfile)*
 

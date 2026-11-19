@@ -989,6 +989,494 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /stickers/ranges:
+    post:
+      summary: Register printed sticker range (PRD F3-AC1)
+      description: Registers a batch of printed sequential numbered stickers. Restricted to Admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - startNumber
+                - endNumber
+                - batchLabel
+              properties:
+                startNumber:
+                  type: integer
+                  minimum: 1
+                  example: 1
+                endNumber:
+                  type: integer
+                  minimum: 1
+                  example: 50
+                batchLabel:
+                  type: string
+                  example: "Batch 1 - Forecourt 2026"
+                generateTokens:
+                  type: boolean
+                  default: false
+                  example: false
+      responses:
+        '201':
+          description: Batch range successfully registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      created:
+                        type: integer
+                        example: 50
+                      startNumber:
+                        type: integer
+                        example: 1
+                      endNumber:
+                        type: integer
+                        example: 50
+                      batchLabel:
+                        type: string
+                        example: "Batch 1 - Forecourt 2026"
+        '400':
+          description: Invalid range or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires Admin role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Sticker range overlaps existing registered numbers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /stickers:
+    get:
+      summary: List stickers (PRD F3, Section 8)
+      description: Returns paginated stickers with optional status, batchLabel, and search filter. Restricted to Manager+.
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [unassigned, active, lost, void]
+        - in: query
+          name: batchLabel
+          schema:
+            type: string
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated sticker list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      stickers:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Sticker'
+                      total:
+                        type: integer
+                        example: 50
+                      page:
+                        type: integer
+                        example: 1
+                      pages:
+                        type: integer
+                        example: 3
+        '400':
+          description: Invalid query parameters (e.g. invalid status enum)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires Manager role or higher
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /stickers/{number}:
+    get:
+      summary: Get sticker details (PRD F3)
+      description: Returns sticker details, associated vehicle, and binding staff user. Restricted to Manager+.
+      parameters:
+        - in: path
+          name: number
+          required: true
+          schema:
+            type: string
+          description: Printed sticker number (e.g. 023 or 23)
+      responses:
+        '200':
+          description: Sticker details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Sticker'
+        '400':
+          description: Invalid sticker number format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sticker number not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /stickers/{number}/bind:
+    post:
+      summary: Bind sticker to vehicle (PRD F3-AC3)
+      description: Binds an unassigned sticker to an active vehicle. Restricted to Supervisor+.
+      parameters:
+        - in: path
+          name: number
+          required: true
+          schema:
+            type: string
+          description: Printed sticker number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - vehicleId
+              properties:
+                vehicleId:
+                  type: integer
+                  example: 5
+      responses:
+        '200':
+          description: Sticker successfully bound to vehicle
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Sticker'
+        '400':
+          description: Invalid vehicle ID or missing parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sticker or vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Vehicle already has an active sticker, or sticker is not unassigned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /stickers/{number}/status:
+    patch:
+      summary: Update sticker status to lost or void (PRD F3-AC4)
+      description: Marks a sticker as lost or void, freeing the associated vehicle for rebinding. Old number stops working forever. Restricted to Manager+.
+      parameters:
+        - in: path
+          name: number
+          required: true
+          schema:
+            type: string
+          description: Printed sticker number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum: [lost, void]
+                  example: "lost"
+                reason:
+                  type: string
+                  example: "Damaged windshield during haulage trip"
+      responses:
+        '200':
+          description: Sticker status updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Sticker'
+        '400':
+          description: Invalid status value
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Sticker not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Sticker is already marked as lost or void
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /lookup/{stickerNumber}:
+    get:
+      summary: Lookup sticker and initiate session (PRD F4-AC1, D11, D18)
+      description: Returns read-only card with vehicle, fleet, and driver information. Creates a 10-minute LookupSession. Enforces 20 lookups/min rate limit per user. Restricted to Supervisor+.
+      parameters:
+        - in: path
+          name: stickerNumber
+          required: true
+          schema:
+            type: string
+          description: Printed sticker number (with or without leading zeros, e.g. "023" or "23")
+      responses:
+        '200':
+          description: Read-only card with session details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LookupCard'
+        '400':
+          description: Invalid sticker number format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Unknown, unassigned, lost or void sticker number (no data leaked)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded (20 lookups per minute per staff user)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /lookup/qr/{token}:
+    get:
+      summary: Lookup sticker by QR token (PRD F3-AC5, F4-AC1)
+      description: Lookup by QR token for future sticker batches. Returns identical read-only card and creates 10-minute LookupSession. Restricted to Supervisor+.
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+          description: 22-character QR base64url token
+      responses:
+        '200':
+          description: Read-only card with session details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LookupCard'
+        '404':
+          description: QR token not found or sticker inactive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /lookup/plate-confirm:
+    post:
+      summary: Verify vehicle plate confirmation (PRD D22, F4-AC3, T18)
+      description: Verifies last 3 alphanumeric characters of plate against the active lookup session. Session locks out after 3 failed attempts (audited). Restricted to Supervisor+.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - sessionId
+                - plateConfirm
+              properties:
+                sessionId:
+                  type: string
+                  format: uuid
+                  example: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                plateConfirm:
+                  type: string
+                  minLength: 3
+                  maxLength: 3
+                  example: "2XA"
+                  description: Last 3 alphanumeric characters of vehicle plate (case-insensitive)
+      responses:
+        '200':
+          description: Plate confirmation successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      valid:
+                        type: boolean
+                        example: true
+                      sessionId:
+                        type: string
+                        format: uuid
+                      vehicleId:
+                        type: integer
+                        example: 5
+                      plateNumber:
+                        type: string
+                        example: "KND-452-XA"
+        '422':
+          description: Session invalid, expired, already consumed, locked out, or plate characters mismatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /offline/sticker-cache:
+    get:
+      summary: Forecourt offline active sticker cache (PRD F15-AC1, D13)
+      description: Returns minimal active sticker list for offline forecourt operations. Customer and driver phone numbers are strictly omitted for privacy. Supports conditional HTTP 304 via ETag. Restricted to Supervisor+ (isolated to own station unless Admin).
+      parameters:
+        - in: query
+          name: stationId
+          schema:
+            type: integer
+          description: Station filter (Admin only; non-admin queries for other stations return 403)
+        - in: header
+          name: If-None-Match
+          schema:
+            type: string
+          description: ETag from prior cache sync
+      responses:
+        '200':
+          description: Active sticker cache payload
+          headers:
+            ETag:
+              schema:
+                type: string
+                example: '"a1b2c3d4e5f6..."'
+            Cache-Control:
+              schema:
+                type: string
+                example: "private, must-revalidate"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      count:
+                        type: integer
+                        example: 25
+                      cachedAt:
+                        type: string
+                        format: date-time
+                      stickers:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OfflineStickerItem'
+        '304':
+          description: Not Modified (cached payload on client is current)
+        '403':
+          description: Access denied for another station's cache
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   securitySchemes:
     BearerAuth:
@@ -1378,3 +1866,249 @@ components:
               msg:
                 type: string
                 example: "Phone number is required"
+
+    Sticker:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stickerNumber:
+          type: integer
+          example: 23
+        formattedNumber:
+          type: string
+          example: "023"
+        token:
+          type: string
+          nullable: true
+          example: "aB3dE5gH7jK9mN1pQ3sU5w"
+        batchLabel:
+          type: string
+          example: "Batch 1 - Forecourt 2026"
+        status:
+          type: string
+          enum: [unassigned, active, lost, void]
+          example: "active"
+        vehicleId:
+          type: integer
+          nullable: true
+          example: 5
+        boundBy:
+          type: integer
+          nullable: true
+          example: 2
+        boundAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        vehicle:
+          type: object
+          nullable: true
+          description: Associated vehicle details when bound.
+          properties:
+            id:
+              type: integer
+              example: 5
+            plateNumber:
+              type: string
+              example: "KND-452-XA"
+            vehicleType:
+              type: string
+              example: "truck"
+            usageCategory:
+              type: string
+              example: "haulage"
+        boundByUser:
+          type: object
+          nullable: true
+          description: Staff user who bound the sticker.
+          properties:
+            id:
+              type: integer
+              example: 2
+            fullName:
+              type: string
+              example: "Ibrahim Supervisor"
+            role:
+              type: string
+              example: "supervisor"
+
+    LookupSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+
+    LookupCard:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/LookupSession'
+        sticker:
+          type: object
+          properties:
+            number:
+              type: integer
+              example: 23
+            formattedNumber:
+              type: string
+              example: "023"
+            status:
+              type: string
+              example: "active"
+            batchLabel:
+              type: string
+              example: "Batch 1"
+        vehicle:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 5
+            plateNumber:
+              type: string
+              example: "KND-452-XA"
+            plateConfirmChars:
+              type: string
+              example: "2XA"
+            make:
+              type: string
+              nullable: true
+              example: "Mack"
+            colour:
+              type: string
+              nullable: true
+              example: "Blue"
+            vehicleType:
+              type: string
+              example: "truck"
+            usageCategory:
+              type: string
+              example: "haulage"
+            poolLevel:
+              type: string
+              enum: [vehicle, fleet]
+              example: "vehicle"
+            defaultProduct:
+              type: string
+              nullable: true
+              enum: [PMS, AGO]
+              example: "AGO"
+            tankCapacityLitres:
+              type: number
+              nullable: true
+              example: 450
+            photoUrl:
+              type: string
+              nullable: true
+        fleet:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            companyName:
+              type: string
+              example: "Arewa Haulage Limited"
+            ownerName:
+              type: string
+              example: "Alhaji Danladi"
+            ownerPhone:
+              type: string
+              example: "+2348031112233"
+            ownerType:
+              type: string
+              enum: [company, individual]
+              example: "company"
+            operatingPattern:
+              type: string
+              example: "haulage_trips"
+        drivers:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 3
+              fullName:
+                type: string
+                example: "Garba Driver"
+              phone:
+                type: string
+                example: "+2348099887766"
+        loyalty:
+          type: object
+          description: Loyalty pool level and active voucher list (enriched in Phase 4).
+          properties:
+            poolLevel:
+              type: string
+              enum: [vehicle, fleet]
+              example: "vehicle"
+            openVouchers:
+              type: array
+              items:
+                type: object
+              example: []
+
+    OfflineStickerItem:
+      type: object
+      description: Minimal forecourt offline active sticker item without phone numbers (PRD F15-AC1, D13).
+      properties:
+        stickerNumber:
+          type: integer
+          example: 23
+        formattedNumber:
+          type: string
+          example: "023"
+        plateNumber:
+          type: string
+          example: "KND-452-XA"
+        plateConfirmChars:
+          type: string
+          example: "2XA"
+        vehicleType:
+          type: string
+          example: "truck"
+        usageCategory:
+          type: string
+          example: "haulage"
+        poolLevel:
+          type: string
+          enum: [vehicle, fleet]
+          example: "vehicle"
+        defaultProduct:
+          type: string
+          nullable: true
+          enum: [PMS, AGO]
+          example: "AGO"
+        tankCapacityLitres:
+          type: number
+          nullable: true
+          example: 450
+        fleetName:
+          type: string
+          example: "Arewa Haulage Limited"
+        companyName:
+          type: string
+          example: "Arewa Haulage Limited"
+        driverNames:
+          type: array
+          items:
+            type: string
+          example: ["Garba Driver"]
