@@ -11,11 +11,15 @@ servers:
   - url: /api/v1
     description: Current host
 
+security:
+  - BearerAuth: []
+
 paths:
   /health:
     get:
       summary: Health check / service liveness
       description: Returns service liveness status and database connectivity (public).
+      security: []
       responses:
         '200':
           description: Service is healthy
@@ -44,6 +48,7 @@ paths:
     post:
       summary: Staff login
       description: Authenticates staff via phone number and password. Returns a short-lived access token (15m) and sets an httpOnly refresh cookie (7d).
+      security: []
       requestBody:
         required: true
         content:
@@ -200,8 +205,6 @@ paths:
     get:
       summary: Current staff profile
       description: Returns the authenticated staff member's profile.
-      security:
-        - BearerAuth: []
       responses:
         '200':
           description: Authenticated profile
@@ -220,6 +223,767 @@ paths:
                         $ref: '#/components/schemas/StaffUserProfile'
         '401':
           description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fleets:
+    get:
+      summary: List fleet accounts
+      description: Returns paginated fleet accounts for the authenticated user's station (Supervisor+ per PRD F2, Section 8).
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, active, suspended]
+        - in: query
+          name: search
+          schema:
+            type: string
+            description: Search term matching company, owner name, owner phone, or vehicle plate
+      responses:
+        '200':
+          description: List of fleet accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FleetAccount'
+                  pagination:
+                    $ref: '#/components/schemas/PaginationMetadata'
+        '400':
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Unauthorized role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      summary: Onboard a commercial fleet account
+      description: Registers a new fleet account in pending status, triggers an initial 6-digit OTP, and records an audit log (PRD F2-AC1, F2-AC4, D2, D23).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - companyName
+                - ownerName
+                - ownerPhone
+              properties:
+                companyName:
+                  type: string
+                  example: "Kano Haulage Ltd"
+                ownerName:
+                  type: string
+                  example: "Alhaji Musa Sani"
+                ownerPhone:
+                  type: string
+                  example: "+2348033334455"
+                operatingPattern:
+                  type: string
+                  enum: [daily, weekdays, haulage_trips, irregular]
+                  default: daily
+                ownerType:
+                  type: string
+                  enum: [company, individual]
+                  default: company
+                  description: PRD D2 & ADR-005 pooling determinant
+                vehicleCountDeclared:
+                  type: integer
+                  minimum: 1
+                  nullable: true
+                  example: 12
+                productsUsed:
+                  type: array
+                  items:
+                    type: string
+                    enum: [PMS, AGO]
+                  default: [PMS]
+                prospectId:
+                  type: integer
+                  nullable: true
+      responses:
+        '201':
+          description: Fleet created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      fleet:
+                        $ref: '#/components/schemas/FleetAccount'
+                      otp:
+                        $ref: '#/components/schemas/OtpResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Duplicate owner phone number (PRD F2-AC3)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fleets/{id}:
+    get:
+      summary: Get fleet details
+      description: Returns fleet account details, associated vehicles (with computed poolLevel), and drivers (PRD F2).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Fleet details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/FleetDetail'
+        '403':
+          description: Station isolation violation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Fleet account not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fleets/{id}/otp/send:
+    post:
+      summary: Request verification OTP
+      description: Re-sends a 6-digit verification OTP to the fleet owner phone with a 10m TTL and rate limiting (PRD F2-AC2, Section 8).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OTP dispatched
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: OTP sent successfully
+                  data:
+                    $ref: '#/components/schemas/OtpResponse'
+        '429':
+          description: Rate limit exceeded (> 3 sends/hour)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fleets/{id}/otp/verify:
+    post:
+      summary: Verify fleet onboarding OTP
+      description: Verifies 6-digit OTP. If NDPA consent is already recorded, transitions fleet status to active (PRD F2-AC2, F2-AC5, Section 8).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+              properties:
+                code:
+                  type: string
+                  example: "123456"
+      responses:
+        '200':
+          description: OTP verified
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Phone verified successfully
+                  data:
+                    $ref: '#/components/schemas/FleetAccount'
+        '400':
+          description: Invalid or expired OTP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '423':
+          description: OTP locked after 5 failed attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fleets/{id}/consent:
+    post:
+      summary: Record NDPA consent
+      description: Records NDPA privacy consent. If OTP is already verified, transitions fleet status to active (PRD F2-AC2, F2-AC5).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                consentVersion:
+                  type: string
+                  default: "1.0"
+                  example: "1.0"
+      responses:
+        '200':
+          description: Consent recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: NDPA consent recorded successfully
+                  data:
+                    $ref: '#/components/schemas/FleetAccount'
+
+  /fleets/{id}/vehicles:
+    post:
+      summary: Add vehicle to fleet
+      description: Adds a vehicle to the fleet, normalizes plate number (uppercase without spaces), enforces tank capacity (1–60,000L for trucks/tankers), and evaluates poolLevel (PRD F2-AC3, F2-AC6, D2, D23).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - plateNumber
+                - vehicleType
+              properties:
+                plateNumber:
+                  type: string
+                  example: "KBC123AA"
+                vehicleType:
+                  type: string
+                  enum: [car, bus, truck, tanker, other]
+                  example: truck
+                usageCategory:
+                  type: string
+                  enum: [road_transport, haulage, other]
+                  default: other
+                  description: PRD D2 & ADR-005 pooling determinant
+                make:
+                  type: string
+                  example: "Mack"
+                colour:
+                  type: string
+                  example: "White"
+                defaultProduct:
+                  type: string
+                  enum: [PMS, AGO]
+                  example: AGO
+                tankCapacityLitres:
+                  type: number
+                  example: 500
+                  description: Required for truck/tanker (1–60,000L)
+                photoUrl:
+                  type: string
+                  nullable: true
+                  example: "https://storage.station.ng/vehicles/kbc123aa.jpg"
+      responses:
+        '201':
+          description: Vehicle created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/Vehicle'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Plate number already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /fleets/{id}/drivers:
+    post:
+      summary: Add driver to fleet
+      description: Adds a driver, normalizes phone number, and links them to fleet vehicles (PRD F2).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fullName
+                - phone
+              properties:
+                fullName:
+                  type: string
+                  example: "Garba Usman"
+                phone:
+                  type: string
+                  example: "+2348022223344"
+                vehicleIds:
+                  type: array
+                  items:
+                    type: integer
+                  example: [1, 2]
+                defaultVehicleId:
+                  type: integer
+                  nullable: true
+                  example: 1
+      responses:
+        '201':
+          description: Driver created and linked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/Driver'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Driver phone number already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /station/prices:
+    get:
+      summary: Get current active fuel prices
+      description: Returns the currently effective retail prices for PMS and AGO for the station. Landed cost is included only if caller is Admin (PRD F5-AC1, F5-AC2).
+      responses:
+        '200':
+          description: Current prices for station products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StationPrice'
+
+    put:
+      summary: Update retail fuel price
+      description: Sets a new effective retail price per litre for PMS or AGO in Naira (Manager+). Dealer landed cost is stripped from response for non-admin callers (PRD Section 3.1, F5-AC1).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - product
+                - pricePerLitre
+              properties:
+                product:
+                  type: string
+                  enum: [PMS, AGO]
+                pricePerLitre:
+                  type: number
+                  description: Retail price in Naira (e.g. 650.00 or 950.00; stored in integer kobo internally per ADR-004)
+                  example: 650.00
+                effectiveFrom:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Retail price updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Price updated successfully
+                  data:
+                    $ref: '#/components/schemas/StationPrice'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires Manager role or higher
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /station/costs:
+    put:
+      summary: Update dealer landed cost
+      description: Sets confidential landed cost per litre in Naira. Restricted strictly to Admin (PRD Section 3.1, F5-AC2).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - product
+                - costPerLitre
+              properties:
+                product:
+                  type: string
+                  enum: [PMS, AGO]
+                costPerLitre:
+                  type: number
+                  description: Landed cost in Naira (e.g. 580.00; stored in integer kobo internally per ADR-004)
+                  example: 580.00
+                effectiveFrom:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Landed cost updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Cost updated successfully
+                  data:
+                    $ref: '#/components/schemas/StationPrice'
+        '403':
+          description: Requires Admin role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /station/pumps:
+    get:
+      summary: List forecourt pumps
+      description: Returns pumps for the current station (Supervisor+).
+      responses:
+        '200':
+          description: List of pumps
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pump'
+
+    post:
+      summary: Create forecourt pump
+      description: Registers a new pump associated with an underground tank of matching product (Manager+).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - pumpNumber
+                - product
+              properties:
+                pumpNumber:
+                  type: integer
+                  example: 1
+                product:
+                  type: string
+                  enum: [PMS, AGO]
+                tankId:
+                  type: integer
+                  nullable: true
+                  example: 1
+      responses:
+        '201':
+          description: Pump registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/Pump'
+        '400':
+          description: Validation error or product mismatch between pump and tank
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires Manager role or higher
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Pump number already registered at station
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /station/tanks:
+    get:
+      summary: List underground tanks
+      description: Returns underground fuel storage tanks for the station (Supervisor+).
+      responses:
+        '200':
+          description: List of tanks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tank'
+
+    post:
+      summary: Create underground tank
+      description: Registers an underground storage tank with capacity in litres (Manager+).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - product
+                - capacityLitres
+              properties:
+                name:
+                  type: string
+                  example: "Tank 1"
+                product:
+                  type: string
+                  enum: [PMS, AGO]
+                capacityLitres:
+                  type: number
+                  example: 45000
+      responses:
+        '201':
+          description: Tank registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/Tank'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Requires Manager role or higher
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Tank name already exists at station
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /station/attendants:
+    get:
+      summary: List pump attendants
+      description: Returns registered pump attendants for the station (Supervisor+).
+      responses:
+        '200':
+          description: List of attendants
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PumpAttendant'
+
+    post:
+      summary: Register pump attendant
+      description: Registers a new forecourt pump attendant (Manager+). Attendants are non-authenticated forecourt personnel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - fullName
+              properties:
+                fullName:
+                  type: string
+                  example: "Suleiman Bello"
+                phone:
+                  type: string
+                  nullable: true
+                  example: "+2348055556677"
+      responses:
+        '201':
+          description: Attendant registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    $ref: '#/components/schemas/PumpAttendant'
+        '403':
+          description: Requires Manager role or higher
           content:
             application/json:
               schema:
@@ -278,6 +1042,315 @@ components:
           format: date-time
           example: "2026-11-18T00:00:00.000Z"
 
+    FleetAccount:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        companyName:
+          type: string
+          example: "Kano Haulage Ltd"
+        ownerName:
+          type: string
+          example: "Alhaji Musa Sani"
+        ownerPhone:
+          type: string
+          example: "+2348033334455"
+        status:
+          type: string
+          enum: [pending, active, suspended]
+          example: pending
+        operatingPattern:
+          type: string
+          enum: [daily, weekdays, haulage_trips, irregular]
+          example: daily
+        ownerType:
+          type: string
+          enum: [company, individual]
+          example: company
+          description: PRD D2 & ADR-005 pooling determinant
+        vehicleCountDeclared:
+          type: integer
+          nullable: true
+          example: 12
+        productsUsed:
+          type: array
+          items:
+            type: string
+            enum: [PMS, AGO]
+          example: [PMS, AGO]
+        phoneVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+        consentAt:
+          type: string
+          format: date-time
+          nullable: true
+        onboardedBy:
+          type: integer
+          example: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    FleetDetail:
+      allOf:
+        - $ref: '#/components/schemas/FleetAccount'
+        - type: object
+          properties:
+            vehicles:
+              type: array
+              items:
+                $ref: '#/components/schemas/Vehicle'
+            drivers:
+              type: array
+              items:
+                $ref: '#/components/schemas/Driver'
+
+    Vehicle:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        fleetAccountId:
+          type: integer
+          example: 1
+        plateNumber:
+          type: string
+          example: "KBC123AA"
+        vehicleType:
+          type: string
+          enum: [car, bus, truck, tanker, other]
+          example: truck
+        usageCategory:
+          type: string
+          enum: [road_transport, haulage, other]
+          example: haulage
+          description: PRD D2 & ADR-005 pooling determinant
+        poolLevel:
+          type: string
+          enum: [vehicle, fleet]
+          example: vehicle
+          description: Dynamically computed via poolLevelFor(fleet, vehicle)
+        make:
+          type: string
+          nullable: true
+          example: "Mack"
+        colour:
+          type: string
+          nullable: true
+          example: "White"
+        defaultProduct:
+          type: string
+          enum: [PMS, AGO]
+          nullable: true
+          example: AGO
+        tankCapacityLitres:
+          type: number
+          nullable: true
+          example: 500
+        photoUrl:
+          type: string
+          nullable: true
+          example: "https://storage.station.ng/vehicles/kbc123aa.jpg"
+        isActive:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Driver:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        fleetAccountId:
+          type: integer
+          example: 1
+        fullName:
+          type: string
+          example: "Garba Usman"
+        phone:
+          type: string
+          example: "+2348022223344"
+        email:
+          type: string
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+          enum: [male, female, other]
+        isActive:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    StationPrice:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        product:
+          type: string
+          enum: [PMS, AGO]
+          example: PMS
+        pricePerLitre:
+          type: string
+          description: Retail price in Naira (DECIMAL format e.g. "650.00"; stored in integer kobo internally per ADR-004)
+          example: "650.00"
+        costPerLitre:
+          type: string
+          nullable: true
+          description: Confidential landed cost in Naira (DECIMAL format e.g. "580.00"; Admin only)
+          example: "580.00"
+        effectiveFrom:
+          type: string
+          format: date-time
+        setBy:
+          type: integer
+          example: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Pump:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        pumpNumber:
+          type: integer
+          example: 1
+        product:
+          type: string
+          enum: [PMS, AGO]
+          example: PMS
+        tankId:
+          type: integer
+          nullable: true
+          example: 1
+        isActive:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Tank:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Tank 1"
+        product:
+          type: string
+          enum: [PMS, AGO]
+          example: PMS
+        capacityLitres:
+          type: number
+          example: 45000
+        isActive:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PumpAttendant:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        fullName:
+          type: string
+          example: "Suleiman Bello"
+        phone:
+          type: string
+          nullable: true
+          example: "+2348055556677"
+        isActive:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    OtpResponse:
+      type: object
+      properties:
+        phone:
+          type: string
+          example: "+2348033334455"
+        expiresAt:
+          type: string
+          format: date-time
+        code:
+          type: string
+          nullable: true
+          description: Returned only in non-production environments for testing
+
+    PaginationMetadata:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        pages:
+          type: integer
+          example: 3
+
     ErrorResponse:
       type: object
       properties:
@@ -286,7 +1359,7 @@ components:
           example: false
         message:
           type: string
-          example: "Invalid phone number or password"
+          example: "Operation failed"
 
     ValidationErrorResponse:
       type: object

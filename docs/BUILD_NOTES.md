@@ -41,6 +41,7 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
   - *v1.4 Domain Updates:* Implemented pure domain function `poolLevelFor(fleet, vehicle)` per D2 and ADR-005. Removed all odometer handling. Added tests covering T20–T24 pooling scenarios.
 - **Layer L3 (Interface):** Implemented `fleet.controller.js`, `station.controller.js`, `fleet.routes.js`, and `station.routes.js` mounted under `/api/v1/fleets` and `/api/v1/station`. Enforced strict RBAC (Supervisor+ for fleet operations and forecourt viewing, Manager+ for price updates and forecourt asset creation, Admin strictly for landed costs per PRD Section 3.1 and Section 8). Stripped confidential landed costs from manager price responses, centralized validation in `validators.js`, and enforced cross-station boundary isolation.
   - *v1.4 Interface Updates:* Updated request validation and controllers for `ownerType` and `usageCategory`, removing `odometerRequired`. Unit and integration test suites updated and passing.
+- **Layer L4 (Contract & Docs):** Published full Phase 2 OpenAPI 3.0.3 specification in `docs/openapi.yaml` documenting all 16 endpoints for fleets, vehicles, drivers, prices, costs, pumps, tanks, and attendants with precise schemas (`ownerType`, `usageCategory`, `poolLevel`, integer kobo pricing). Synchronized specification across API and Web repositories. 115 tests passing across 13 suites.
 
 ---
 
