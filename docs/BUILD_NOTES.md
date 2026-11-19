@@ -83,8 +83,8 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
   - Migration `20261119000003-create-loyalty-rules-vouchers-and-purchases.js` created tables `LoyaltyRules` and `RewardVouchers`, and extended `Purchases` with loyalty, financial, forecourt audit, and offline synchronization columns.
   - Seeding: Station default rules initialized (AGO: 1000L threshold, 5L voucher, 30d expiry, 12m window; PMS: 500L threshold, 5L voucher, 30d expiry, 12m window).
   - PostgreSQL Partial Unique Indexes:
-    - `reward_vouchers_vehicle_open_unique` on `(vehicleId, product) WHERE status = 'open' AND poolLevel = 'vehicle' AND vehicleId IS NOT NULL`
-    - `reward_vouchers_fleet_open_unique` on `(fleetAccountId, product) WHERE status = 'open' AND poolLevel = 'fleet'`
+    - `reward_vouchers_vehicle_product_open_idx` on `(vehicleId, product) WHERE status = 'open' AND poolLevel = 'vehicle' AND vehicleId IS NOT NULL`
+    - `reward_vouchers_fleet_product_open_idx` on `(fleetAccountId, product) WHERE status = 'open' AND poolLevel = 'fleet'`
     - Enforces at the database engine level that an entity can have at most one open voucher per product at any given time (PRD Section 6.3, D8, T10).
   - Reversible migrations verified up and down cleanly. (Review: `docs/reviews/P4-L1-01.md`, Merge after 2 rounds).
 - **Layer L2 (Domain Services):**
