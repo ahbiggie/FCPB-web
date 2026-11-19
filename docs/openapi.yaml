@@ -1,0 +1,307 @@
+openapi: 3.0.3
+info:
+  title: Fuel Station Customer Insight & Fleet Loyalty API
+  version: 1.0.0
+  description: >
+    Production pilot REST API for commercial fleet loyalty, sticker lookup,
+    and pump/tank readings at a Nigerian fuel retail station (PRD v1.4).
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development server
+  - url: /api/v1
+    description: Current host
+
+paths:
+  /health:
+    get:
+      summary: Health check / service liveness
+      description: Returns service liveness status and database connectivity (public).
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Service is healthy
+                  timestamp:
+                    type: string
+                    format: date-time
+        '503':
+          description: Service unhealthy / database unreachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/login:
+    post:
+      summary: Staff login
+      description: Authenticates staff via phone number and password. Returns a short-lived access token (15m) and sets an httpOnly refresh cookie (7d).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - phone
+                - password
+              properties:
+                phone:
+                  type: string
+                  example: "+2348011223344"
+                  description: E.164 normalized phone number
+                password:
+                  type: string
+                  format: password
+                  example: "StationPassword123!"
+      responses:
+        '200':
+          description: Successful authentication
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: "refreshToken=abc123...; Path=/api/v1/auth; HttpOnly; SameSite=Lax"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/StaffUserProfile'
+                      accessToken:
+                        type: string
+                        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Invalid credentials or inactive account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '423':
+          description: Account locked after 5 failed attempts (15m lockout)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/refresh:
+    post:
+      summary: Refresh access token
+      description: Rotates the refresh token and issues a new access token. Accepts token via cookie or request body.
+      security:
+        - CookieAuth: []
+        - {}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  description: Optional fallback if not passed in cookie
+      responses:
+        '200':
+          description: Token rotated successfully
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: "refreshToken=xyz789...; Path=/api/v1/auth; HttpOnly; SameSite=Lax"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/StaffUserProfile'
+                      accessToken:
+                        type: string
+        '401':
+          description: Invalid, expired, or revoked refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/logout:
+    post:
+      summary: Staff logout
+      description: Revokes the refresh token and clears the authentication cookie. Requires Bearer token or refresh cookie. Accepts optional refreshToken in request body.
+      security:
+        - BearerAuth: []
+        - CookieAuth: []
+        - {}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  description: Optional refresh token if not passed in cookie
+      responses:
+        '200':
+          description: Logged out successfully
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+                example: "refreshToken=; Path=/api/v1/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Logged out successfully
+        '401':
+          description: Unauthenticated request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/me:
+    get:
+      summary: Current staff profile
+      description: Returns the authenticated staff member's profile.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Authenticated profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/StaffUserProfile'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived access token (15m) issued on login or refresh
+    CookieAuth:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+      description: HttpOnly 7-day refresh token cookie
+
+  schemas:
+    StaffUserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        fullName:
+          type: string
+          example: "Ibrahim Danladi"
+        phone:
+          type: string
+          example: "+2348011223344"
+        role:
+          type: string
+          enum: [supervisor, manager, admin]
+          example: supervisor
+        isActive:
+          type: boolean
+          example: true
+        failedLoginCount:
+          type: integer
+          example: 0
+        lockedUntil:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-11-18T00:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-11-18T00:00:00.000Z"
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Invalid phone number or password"
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+                example: phone
+              msg:
+                type: string
+                example: "Phone number is required"
