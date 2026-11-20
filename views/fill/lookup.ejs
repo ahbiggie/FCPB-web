@@ -1,0 +1,101 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="sticker-keypad-container">
+        <header style="text-align: center; margin-bottom: 20px;">
+            <h1 class="wizard-card-title" style="font-size: 1.5rem;">Forecourt Sticker Lookup</h1>
+            <p class="wizard-card-desc">Type physical sticker number affixed to vehicle windscreen or tank.</p>
+        </header>
+
+        <form action="/lookup" method="POST" id="lookupForm">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <label for="sticker-display" class="visually-hidden">Sticker Number</label>
+            <input type="text"
+                   id="sticker-display"
+                   name="stickerNumber"
+                   class="keypad-display"
+                   placeholder="000"
+                   maxlength="6"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   autofocus
+                   required
+                   value="<%= locals.stickerNumber || '' %>"
+                   aria-label="Forecourt Sticker Number">
+
+            <div class="keypad-grid" role="group" aria-label="Forecourt Numeric Keypad">
+                <button type="button" class="keypad-btn" data-key="1">1</button>
+                <button type="button" class="keypad-btn" data-key="2">2</button>
+                <button type="button" class="keypad-btn" data-key="3">3</button>
+
+                <button type="button" class="keypad-btn" data-key="4">4</button>
+                <button type="button" class="keypad-btn" data-key="5">5</button>
+                <button type="button" class="keypad-btn" data-key="6">6</button>
+
+                <button type="button" class="keypad-btn" data-key="7">7</button>
+                <button type="button" class="keypad-btn" data-key="8">8</button>
+                <button type="button" class="keypad-btn" data-key="9">9</button>
+
+                <button type="button" class="keypad-btn btn-warning" data-key="C" aria-label="Clear Input" style="color: var(--color-danger); font-weight: 800;">C</button>
+                <button type="button" class="keypad-btn" data-key="0">0</button>
+                <button type="button" class="keypad-btn btn-secondary" data-key="BACKSPACE" aria-label="Backspace" style="font-size: 1.25rem;">⌫</button>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn btn-primary btn-block btn-lg" style="height: 56px; font-size: 1.125rem; font-weight: 700;">
+                    🔍 LOOKUP VEHICLE ➜
+                </button>
+            </div>
+        </form>
+
+        <!-- Recent Lookups List (PRD Section 9 forecourt convenience) -->
+        <% if (locals.recentLookups && recentLookups.length > 0) { %>
+            <div style="margin-top: 24px; text-align: left; border-top: 1px solid var(--color-border); padding-top: 16px;">
+                <div style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px;">
+                    Recent Lookups
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <% recentLookups.forEach(function(s) { %>
+                        <a href="/lookup/<%= s %>" class="btn btn-secondary" style="font-family: var(--font-mono); font-weight: 700; padding: 6px 12px; font-size: 0.875rem;">
+                            #<%= String(s).padStart(3, '0') %>
+                        </a>
+                    <% }); %>
+                </div>
+            </div>
+        <% } %>
+
+        <div style="margin-top: 24px; text-align: center;">
+            <a href="/" class="btn btn-secondary" style="font-size: 0.875rem;">
+                Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        var input = document.getElementById('sticker-display');
+        var buttons = document.querySelectorAll('.keypad-btn');
+
+        buttons.forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                var key = btn.getAttribute('data-key');
+                if (!input) return;
+
+                if (key === 'C') {
+                    input.value = '';
+                } else if (key === 'BACKSPACE') {
+                    input.value = input.value.slice(0, -1);
+                } else if (key && input.value.length < 6) {
+                    input.value += key;
+                }
+                input.focus();
+            });
+        });
+    })();
+</script>
+
+<%- include('../partials/footer') %>

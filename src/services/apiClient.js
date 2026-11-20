@@ -215,6 +215,23 @@ export class ApiClient {
             convert: (token, id, data) => this.post(`/prospects/${id}/convert`, data, { token }),
         };
     }
+
+    get lookup() {
+        return {
+            lookupSticker: (token, stickerNumber) => this.get(`/lookup/${stickerNumber}`, { token }),
+            lookupByQr: (token, qrToken) => this.get(`/lookup/qr/${qrToken}`, { token }),
+            verifyPlateConfirm: (token, data) => this.post('/lookup/plate-confirm', data, { token }),
+        };
+    }
+
+    get station() {
+        return {
+            getPrices: (token) => this.get('/station/prices', { token }),
+            getPumps: (token) => this.get('/station/pumps', { token }),
+            getAttendants: (token) => this.get('/station/attendants', { token }),
+            getTanks: (token) => this.get('/station/tanks', { token }),
+        };
+    }
 }
 
 export const defaultApiClient = new ApiClient();

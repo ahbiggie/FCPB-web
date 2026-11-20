@@ -264,5 +264,27 @@ describe('ApiClient Unit Tests', () => {
         await client.prospects.getById('tok-1', 99);
         assert.equal(calls[7].url, 'http://test.api/prospects/99');
         assert.equal(calls[7].opts.method, 'GET');
+
+        // Lookup
+        await client.lookup.lookupSticker('tok-1', '023');
+        assert.equal(calls[8].url, 'http://test.api/lookup/023');
+        assert.equal(calls[8].opts.method, 'GET');
+
+        await client.lookup.verifyPlateConfirm('tok-1', { sessionId: 'uuid-1', plateConfirm: '2XA' });
+        assert.equal(calls[9].url, 'http://test.api/lookup/plate-confirm');
+        assert.equal(calls[9].opts.method, 'POST');
+
+        // Station
+        await client.station.getPrices('tok-1');
+        assert.equal(calls[10].url, 'http://test.api/station/prices');
+        assert.equal(calls[10].opts.method, 'GET');
+
+        await client.station.getPumps('tok-1');
+        assert.equal(calls[11].url, 'http://test.api/station/pumps');
+        assert.equal(calls[11].opts.method, 'GET');
+
+        await client.station.getAttendants('tok-1');
+        assert.equal(calls[12].url, 'http://test.api/station/attendants');
+        assert.equal(calls[12].opts.method, 'GET');
     });
 });

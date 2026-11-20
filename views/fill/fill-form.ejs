@@ -1,0 +1,328 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container">
+        <!-- Read-only Vehicle & Customer Identification Card (D11) -->
+        <div class="card" style="margin-bottom: 24px; border: 2px solid var(--color-border-dark);">
+            <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--color-border); padding-bottom: 14px;">
+                <div>
+                    <div style="font-size: 0.8125rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px;">
+                        Vehicle Identified
+                    </div>
+                    <div class="license-plate-display">
+                        <%= card?.vehicle?.plateNumber || '' %>
+                    </div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 0.8125rem; color: var(--color-text-muted); font-weight: 600;">Sticker Number</div>
+                    <div style="font-family: var(--font-mono); font-size: 1.5rem; font-weight: 800; color: var(--color-primary);">
+                        #<%= card?.sticker?.formattedNumber || card?.sticker?.number || '' %>
+                    </div>
+                    <span class="badge <%= (card?.vehicle?.poolLevel || card?.loyalty?.poolLevel) === 'vehicle' ? 'badge-info' : 'badge-primary' %>" style="font-size: 0.75rem; margin-top: 4px;">
+                        <%= (card?.vehicle?.poolLevel || card?.loyalty?.poolLevel) === 'vehicle' ? 'Vehicle-Level' : 'Fleet-Level' %>
+                    </span>
+                </div>
+            </header>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.875rem;">
+                <div>
+                    <span style="color: var(--color-text-muted);">Fleet:</span>
+                    <strong><%= card?.fleet?.companyName || 'Commercial Fleet' %></strong>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted);">Owner:</span>
+                    <strong><%= card?.fleet?.ownerPhone || '' %></strong>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted);">Vehicle Type:</span>
+                    <span style="text-transform: capitalize;"><%= card?.vehicle?.vehicleType || 'Commercial' %> (<%= card?.vehicle?.make || 'Commercial' %>)</span>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted);">Tank Capacity:</span>
+                    <span><%= card?.vehicle?.tankCapacityLitres ? card.vehicle.tankCapacityLitres + ' Litres' : 'Not recorded' %></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fill Logging Form (PRD F4-AC2..F4-AC4, D11, D18, D22, D23) -->
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">Log Fuel Dispensation</h1>
+                <p class="wizard-card-desc">Confirm vehicle plate and enter forecourt dispensation details.</p>
+            </header>
+
+            <form action="/fill" method="POST" id="fillForm" novalidate>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="lookupSessionId" value="<%= card?.session?.id || '' %>">
+                <input type="hidden" name="stickerNumber" value="<%= card?.sticker?.number || '' %>">
+                <input type="hidden" name="plateNumber" value="<%= card?.vehicle?.plateNumber || '' %>">
+
+                <!-- 1. Plate Confirmation Check (D22, F4-AC3) -->
+                <div class="form-group">
+                    <label for="plateConfirm" class="form-label">
+                        Confirm Plate (Last 3 Characters) <span class="text-danger">*</span>
+                    </label>
+                    <div style="max-width: 220px;">
+                        <input type="text"
+                                id="plateConfirm"
+                                name="plateConfirm"
+                                class="form-control"
+                                required
+                                maxlength="3"
+                                autocapitalize="characters"
+                                placeholder="e.g. 2XA"
+                                value="<%= locals.formData ? (formData.plateConfirm || '') : '' %>"
+                                autofocus
+                                autocomplete="off"
+                                style="font-family: var(--font-mono); font-size: 1.375rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; text-align: center;">
+                    </div>
+                    <span class="form-hint">Type the last 3 characters visible on the vehicle plate to confirm identity (D22).</span>
+                </div>
+
+                <!-- 2. Fuel Product Selection -->
+                <%
+                    const defaultProd = card?.vehicle?.defaultProduct || (card?.vehicle?.vehicleType === 'car' ? 'PMS' : 'AGO');
+                    const selectedProduct = locals.formData ? formData.product : defaultProd;
+                %>
+                <div class="form-group">
+                    <label class="form-label">Fuel Product <span class="text-danger">*</span></label>
+                    <div style="display: flex; gap: 12px;">
+                        <label class="radio-card" style="flex: 1;">
+                            <input type="radio"
+                                   name="product"
+                                   value="AGO"
+                                   data-price="<%= prices.AGO || 0 %>"
+                                   <%= selectedProduct === 'AGO' ? 'checked' : '' %>>
+                            <span class="radio-card-label" style="text-align: center;">
+                                <span class="radio-title">AGO (Diesel)</span>
+                                <span class="radio-subtitle">₦<%= Number(prices.AGO || 0).toLocaleString() %> / Litre</span>
+                            </span>
+                        </label>
+                        <label class="radio-card" style="flex: 1;">
+                            <input type="radio"
+                                   name="product"
+                                   value="PMS"
+                                   data-price="<%= prices.PMS || 0 %>"
+                                   <%= selectedProduct === 'PMS' ? 'checked' : '' %>>
+                            <span class="radio-card-label" style="text-align: center;">
+                                <span class="radio-title">PMS (Petrol)</span>
+                                <span class="radio-subtitle">₦<%= Number(prices.PMS || 0).toLocaleString() %> / Litre</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 3. Litres Dispensed -->
+                <div class="form-group">
+                    <label for="litres" class="form-label">Volume Dispensed (Litres) <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <input type="number"
+                               step="0.01"
+                               min="0.1"
+                               inputmode="decimal"
+                               id="litres"
+                               name="litres"
+                               class="form-control"
+                               required
+                               placeholder="0.00"
+                               value="<%= locals.formData ? (formData.litres || '') : '' %>"
+                               style="font-size: 1.25rem; font-weight: 700;">
+                        <span class="input-addon input-addon-append">Litres</span>
+                    </div>
+
+                    <!-- Live Cost Preview -->
+                    <div id="costPreview" class="cost-preview-box" aria-live="polite">
+                        <div>
+                            <span style="color: var(--color-text-muted);">Estimated Total:</span>
+                            <span id="previewGross" style="font-weight: 600;">₦0.00</span>
+                            <span id="previewDiscountLine" style="color: #b45309; display: none;"> (-₦0.00 discount)</span>
+                        </div>
+                        <div class="cost-preview-total">
+                            To Pay: <span id="previewNet">₦0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Forecourt Pump Number -->
+                <div class="form-group">
+                    <label for="pumpNumber" class="form-label">Pump Number <span class="text-danger">*</span></label>
+                    <select id="pumpNumber" name="pumpNumber" class="form-select" required>
+                        <option value="">-- Select Active Pump --</option>
+                        <% if (locals.pumps && pumps.length > 0) { %>
+                            <% pumps.forEach(function(p) { %>
+                                <option value="<%= p.pumpNumber %>"
+                                        data-product="<%= p.product %>"
+                                        <%= locals.formData && Number(formData.pumpNumber) === Number(p.pumpNumber) ? 'selected' : '' %>>
+                                    Pump #<%= p.pumpNumber %> (<%= p.product %>)
+                                </option>
+                            <% }); %>
+                        <% } else { %>
+                            <option value="" disabled>-- No Active Pumps Available --</option>
+                        <% } %>
+                    </select>
+                </div>
+
+                <!-- 5. Pump Attendant Selection -->
+                <div class="form-group">
+                    <label for="attendantId" class="form-label">Pump Attendant <span class="text-danger">*</span></label>
+                    <select id="attendantId" name="attendantId" class="form-select" required>
+                        <option value="">-- Select Attendant Dispensing --</option>
+                        <% if (locals.attendants && attendants.length > 0) { %>
+                            <% attendants.forEach(function(a) { %>
+                                <%
+                                    const isSelected = locals.formData
+                                        ? (Number(formData.attendantId) === Number(a.id))
+                                        : (locals.lastAttendantByPump && Object.values(lastAttendantByPump).includes(Number(a.id)));
+                                %>
+                                <option value="<%= a.id %>" <%= isSelected ? 'selected' : '' %>>
+                                    <%= a.fullName %>
+                                </option>
+                            <% }); %>
+                        <% } else { %>
+                            <option value="" disabled>-- No Active Attendants Available --</option>
+                        <% } %>
+                    </select>
+                </div>
+
+                <!-- 6. Driver Selection -->
+                <div class="form-group">
+                    <label for="driverId" class="form-label">Driver In Vehicle</label>
+                    <select id="driverId" name="driverId" class="form-select">
+                        <% if (locals.card && card.drivers && card.drivers.length > 0) { %>
+                            <%
+                                const selectedDriverId = locals.formData ? (formData.driverId || '') : (card.drivers[0]?.id || '');
+                            %>
+                            <% card.drivers.forEach(function(d) { %>
+                                <option value="<%= d.id %>" <%= String(selectedDriverId) === String(d.id) ? 'selected' : '' %>>
+                                    <%= d.fullName %> (<%= d.phone %>)
+                                </option>
+                            <% }); %>
+                            <option value="" <%= selectedDriverId === '' ? 'selected' : '' %>>-- Other / Relief Driver --</option>
+                        <% } else { %>
+                            <option value="">-- No Registered Drivers (Fleet Account Receipt Only) --</option>
+                        <% } %>
+                    </select>
+                    <span class="form-hint">Selected driver will receive an automated SMS fill receipt.</span>
+                </div>
+
+                <!-- 7. 5 L Reward Voucher Redemption Toggle -->
+                <% const hasOpenVoucher = (card?.loyalty?.openVouchers && card.loyalty.openVouchers.length > 0) || (locals.hasOpenVoucher); %>
+                <% if (hasOpenVoucher) { %>
+                    <%
+                        const voucherChecked = locals.formData
+                            ? Boolean(formData.applyVoucher === 'true' || formData.applyVoucher === true || formData.applyVoucher === 'on' || formData.applyVoucher === '1')
+                            : true;
+                    %>
+                    <div class="form-group" style="margin-top: 20px;">
+                        <label class="checkbox-card" style="border: 2px solid #b45309; background-color: #fffbeb;">
+                            <input type="checkbox"
+                                   id="applyVoucher"
+                                   name="applyVoucher"
+                                   value="true"
+                                   <%= voucherChecked ? 'checked' : '' %>>
+                            <span class="checkbox-label" style="color: #92400e;">
+                                🎁 <strong>Apply 5 L Reward Voucher</strong> — Redeem earned milestone discount on this fill!
+                            </span>
+                        </label>
+                    </div>
+                <% } %>
+
+                <!-- 8. Manager Override Reason (Manager/Admin only) -->
+                <% if (locals.user && (user.role === 'manager' || user.role === 'admin')) { %>
+                    <div class="form-group" style="margin-top: 20px; background-color: #f8fafc; padding: 14px; border-radius: var(--radius-md); border: 1px dashed var(--color-border);">
+                        <label for="overrideReason" class="form-label" style="font-size: 0.875rem;">
+                            Manager Override Reason (Capacity / Rapid Refill)
+                        </label>
+                        <input type="text"
+                                id="overrideReason"
+                                name="overrideReason"
+                                class="form-control"
+                                placeholder="e.g. Authorized double fill or auxiliary tank"
+                                value="<%= locals.formData ? (formData.overrideReason || '') : '' %>">
+                        <span class="form-hint">Required only if fill exceeds tank capacity or repeats within 30 min (PRD F4-AC4, F4-AC5).</span>
+                    </div>
+                <% } %>
+
+                <div class="wizard-actions">
+                    <a href="/lookup" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary" style="font-weight: 700; height: 52px;">
+                        CONFIRM & LOG FUEL FILL ✓
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        var litresInput = document.getElementById('litres');
+        var productRadios = document.querySelectorAll('input[name="product"]');
+        var voucherToggle = document.getElementById('applyVoucher');
+        var previewGross = document.getElementById('previewGross');
+        var previewNet = document.getElementById('previewNet');
+        var previewDiscountLine = document.getElementById('previewDiscountLine');
+        var pumpSelect = document.getElementById('pumpNumber');
+
+        function getActivePrice() {
+            var selectedRadio = document.querySelector('input[name="product"]:checked');
+            return selectedRadio ? (Number(selectedRadio.getAttribute('data-price')) || 0) : 0;
+        }
+
+        function updateCalculations() {
+            var litres = Number(litresInput ? litresInput.value : 0) || 0;
+            var price = getActivePrice();
+            var applyVoucher = voucherToggle && voucherToggle.checked;
+
+            var gross = litres * price;
+            var discountLitres = (applyVoucher && litres >= 5) ? 5 : (applyVoucher ? litres : 0);
+            var discount = discountLitres * price;
+            var net = Math.max(0, gross - discount);
+
+            if (previewGross) previewGross.textContent = '₦' + gross.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (previewNet) previewNet.textContent = '₦' + net.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            if (previewDiscountLine) {
+                if (discount > 0) {
+                    previewDiscountLine.style.display = 'inline';
+                    previewDiscountLine.textContent = ' (-₦' + discount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' voucher discount)';
+                } else {
+                    previewDiscountLine.style.display = 'none';
+                }
+            }
+        }
+
+        function filterPumps() {
+            var selectedRadio = document.querySelector('input[name="product"]:checked');
+            var prod = selectedRadio ? selectedRadio.value : '';
+            if (!pumpSelect || !prod) return;
+
+            var options = pumpSelect.querySelectorAll('option[data-product]');
+            options.forEach(function(opt) {
+                var pumpProd = opt.getAttribute('data-product');
+                if (pumpProd === prod) {
+                    opt.style.display = '';
+                    opt.removeAttribute('disabled');
+                } else {
+                    opt.style.display = 'none';
+                    opt.setAttribute('disabled', 'disabled');
+                }
+            });
+        }
+
+        if (litresInput) litresInput.addEventListener('input', updateCalculations);
+        if (voucherToggle) voucherToggle.addEventListener('change', updateCalculations);
+        productRadios.forEach(function(r) {
+            r.addEventListener('change', function() {
+                updateCalculations();
+                filterPumps();
+            });
+        });
+
+        updateCalculations();
+        filterPumps();
+    })();
+</script>
+
+<%- include('../partials/footer') %>

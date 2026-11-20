@@ -1325,6 +1325,26 @@ body {
     text-align: right;
 }
 
+.cost-preview-box {
+    background-color: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    margin-top: 10px;
+    font-size: 0.9375rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cost-preview-total {
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: var(--color-primary);
+}
+
 /* ==========================================================================
    Footer
    ========================================================================== */

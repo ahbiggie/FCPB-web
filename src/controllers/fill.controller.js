@@ -1,0 +1,375 @@
+import crypto from 'crypto';
+import defaultApiClient from '../services/apiClient.js';
+import { getSessionToken } from '../middleware/auth.js';
+
+const VALID_PRODUCTS = ['PMS', 'AGO'];
+
+function getSafeCard(card, lookupSessionId, stickerNumber, plateNumber) {
+    if (card && card.fleet && card.vehicle && card.sticker) {
+        return card;
+    }
+    return {
+        session: { id: lookupSessionId || '' },
+        sticker: {
+            number: stickerNumber || '',
+            formattedNumber: String(stickerNumber || '').padStart(3, '0'),
+        },
+        vehicle: {
+            plateNumber: plateNumber || (card?.vehicle?.plateNumber) || 'COMMERCIAL',
+            vehicleType: (card?.vehicle?.vehicleType) || 'commercial',
+            make: (card?.vehicle?.make) || 'Commercial',
+            colour: (card?.vehicle?.colour) || '',
+            poolLevel: (card?.vehicle?.poolLevel) || 'vehicle',
+            tankCapacityLitres: (card?.vehicle?.tankCapacityLitres) || null,
+        },
+        fleet: {
+            companyName: (card?.fleet?.companyName) || 'Commercial Fleet',
+            ownerPhone: (card?.fleet?.ownerPhone) || '',
+        },
+        drivers: card?.drivers || [],
+        loyalty: card?.loyalty || { poolLevel: 'vehicle', openVouchers: [] },
+    };
+}
+
+export function createFillController(apiClient = defaultApiClient) {
+    return {
+        /**
+         * Step 1: Forecourt numeric keypad sticker lookup entry (PRD F4-AC1, Section 9)
+         */
+        showLookupKeypad(req, res) {
+            const stickerNumber = req.query.sticker || '';
+            const recentLookups = Array.isArray(req.session?.recentLookups) ? req.session.recentLookups : [];
+            return res.render('fill/lookup', {
+                title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                stickerNumber,
+                recentLookups,
+            });
+        },
+
+        /**
+         * Handle sticker keypad submission
+         */
+        handleLookupSubmit(req, res) {
+            const { stickerNumber } = req.body;
+            if (!stickerNumber || !String(stickerNumber).trim()) {
+                return res.status(400).render('fill/lookup', {
+                    title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                    errorMessage: 'Please enter a sticker number using the forecourt keypad.',
+                    stickerNumber: '',
+                    recentLookups: req.session?.recentLookups || [],
+                });
+            }
+
+            const cleanSticker = String(stickerNumber).trim().replace(/^#/, '');
+            if (!/^\d{1,6}$/.test(cleanSticker)) {
+                return res.status(400).render('fill/lookup', {
+                    title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                    errorMessage: 'Sticker number must be numeric digits only (1 to 6 digits, e.g. 023).',
+                    stickerNumber,
+                    recentLookups: req.session?.recentLookups || [],
+                });
+            }
+
+            return res.redirect(`/lookup/${cleanSticker}`);
+        },
+
+        /**
+         * Step 2: Show read-only identification card and fill logging form (PRD F4-AC1..F4-AC4, D11, D18, D22, D23)
+         */
+        async showFillForm(req, res) {
+            const token = getSessionToken(req);
+            const rawSticker = req.params.stickerNumber || req.query.sticker;
+
+            if (!rawSticker) {
+                return res.redirect('/lookup');
+            }
+
+            const cleanSticker = String(rawSticker).trim().replace(/^#/, '');
+            if (!/^\d{1,6}$/.test(cleanSticker)) {
+                return res.status(400).render('fill/lookup', {
+                    title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                    errorMessage: 'Invalid sticker number format.',
+                    stickerNumber: rawSticker,
+                    recentLookups: req.session?.recentLookups || [],
+                });
+            }
+
+            try {
+                // 1. Fetch sticker details and create a LookupSession on the server (PRD F4-AC1, D18)
+                const lookupRes = await apiClient.lookup.lookupSticker(token, cleanSticker);
+                const card = lookupRes?.data || lookupRes;
+
+                // 2. Fetch active prices, pumps, and attendants in parallel (strictly no error masking)
+                const [pricesRes, pumpsRes, attendantsRes] = await Promise.allSettled([
+                    apiClient.station.getPrices(token),
+                    apiClient.station.getPumps(token),
+                    apiClient.station.getAttendants(token),
+                ]);
+
+                if (pricesRes.status === 'rejected') {
+                    throw new Error(`Station pricing service unavailable: ${pricesRes.reason?.message || 'Failed to retrieve active fuel prices'}`);
+                }
+                if (pumpsRes.status === 'rejected') {
+                    throw new Error(`Forecourt pump service unavailable: ${pumpsRes.reason?.message || 'Failed to retrieve forecourt pumps'}`);
+                }
+                if (attendantsRes.status === 'rejected') {
+                    throw new Error(`Forecourt attendant service unavailable: ${attendantsRes.reason?.message || 'Failed to retrieve active attendants'}`);
+                }
+
+                const prices = {};
+                const priceList = Array.isArray(pricesRes.value?.data)
+                    ? pricesRes.value.data
+                    : (Array.isArray(pricesRes.value) ? pricesRes.value : []);
+                priceList.forEach((p) => {
+                    if (p.product) prices[p.product] = Number(p.pricePerLitre) || 0;
+                });
+
+                const rawPumps = (pumpsRes.value?.data || pumpsRes.value) || [];
+                const pumps = Array.isArray(rawPumps) ? rawPumps.filter((p) => p.isActive !== false) : [];
+
+                const rawAttendants = (attendantsRes.value?.data || attendantsRes.value) || [];
+                const attendants = Array.isArray(rawAttendants) ? rawAttendants.filter((a) => a.isActive !== false) : [];
+
+                if (pumps.length === 0) {
+                    return res.status(422).render('fill/lookup', {
+                        title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                        errorMessage: 'No active forecourt pumps configured for this station. Please notify station management.',
+                        stickerNumber: cleanSticker,
+                        recentLookups: req.session?.recentLookups || [],
+                    });
+                }
+
+                if (attendants.length === 0) {
+                    return res.status(422).render('fill/lookup', {
+                        title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                        errorMessage: 'No active pump attendants registered for this station. Please notify station management.',
+                        stickerNumber: cleanSticker,
+                        recentLookups: req.session?.recentLookups || [],
+                    });
+                }
+
+                // Update recent lookups in session (PRD Section 9 convenience)
+                const recents = Array.isArray(req.session?.recentLookups) ? req.session.recentLookups : [];
+                if (!recents.includes(cleanSticker)) {
+                    req.session.recentLookups = [cleanSticker, ...recents].slice(0, 5);
+                }
+
+                // Store current active session card in request session for form re-rendering on validation error
+                req.session.currentLookupCard = card;
+                req.session.currentStationData = { prices, pumps, attendants };
+
+                return res.render('fill/fill-form', {
+                    title: `Log Fill: #${card.sticker.formattedNumber || cleanSticker} | Fuel Fleet Loyalty`,
+                    card,
+                    prices,
+                    pumps,
+                    attendants,
+                    formData: null,
+                    user: req.session?.user || null,
+                    lastAttendantByPump: req.session?.lastAttendantByPump || {},
+                });
+            } catch (err) {
+                const statusCode = err.statusCode || 404;
+                return res.status(statusCode).render('fill/lookup', {
+                    title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                    errorMessage: err.message || `Active sticker #${cleanSticker} not found. Please verify the physical sticker number.`,
+                    stickerNumber: cleanSticker,
+                    recentLookups: req.session?.recentLookups || [],
+                });
+            }
+        },
+
+        /**
+         * Step 3: Record fuel dispensation purchase (PRD F4-AC2..F4-AC9, D18, D22, D23)
+         */
+        async handleFillSubmit(req, res) {
+            const token = getSessionToken(req);
+            const {
+                lookupSessionId,
+                stickerNumber,
+                plateNumber,
+                plateConfirm,
+                product,
+                litres,
+                pumpNumber,
+                attendantId,
+                driverId,
+                applyVoucher,
+                overrideReason,
+            } = req.body;
+
+            const card = getSafeCard(req.session?.currentLookupCard, lookupSessionId, stickerNumber, plateNumber);
+            const stationData = req.session?.currentStationData || { prices: {}, pumps: [], attendants: [] };
+
+            // Validate session presence to prevent unhandled TypeError and ensure active forecourt context
+            if (!lookupSessionId || !req.session?.currentLookupCard) {
+                return res.status(400).render('fill/lookup', {
+                    title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                    errorMessage: 'Lookup session expired or invalid. Please look up the vehicle sticker again.',
+                    stickerNumber: stickerNumber || '',
+                    recentLookups: req.session?.recentLookups || [],
+                });
+            }
+
+            if (!plateConfirm || !String(plateConfirm).trim()) {
+                return res.status(400).render('fill/fill-form', {
+                    title: `Log Fill: #${stickerNumber} | Fuel Fleet Loyalty`,
+                    errorMessage: 'Plate confirmation (last 3 characters) is required to verify vehicle identity.',
+                    card,
+                    prices: stationData.prices,
+                    pumps: stationData.pumps,
+                    attendants: stationData.attendants,
+                    formData: req.body,
+                    user: req.session?.user || null,
+                    lastAttendantByPump: req.session?.lastAttendantByPump || {},
+                });
+            }
+
+            if (!product || !VALID_PRODUCTS.includes(product)) {
+                return res.status(400).render('fill/fill-form', {
+                    title: `Log Fill: #${stickerNumber} | Fuel Fleet Loyalty`,
+                    errorMessage: `Invalid fuel product: ${product}. Allowed: ${VALID_PRODUCTS.join(', ')}`,
+                    card,
+                    prices: stationData.prices,
+                    pumps: stationData.pumps,
+                    attendants: stationData.attendants,
+                    formData: req.body,
+                    user: req.session?.user || null,
+                    lastAttendantByPump: req.session?.lastAttendantByPump || {},
+                });
+            }
+
+            const parsedLitres = Number(litres);
+            if (!litres || isNaN(parsedLitres) || parsedLitres <= 0) {
+                return res.status(400).render('fill/fill-form', {
+                    title: `Log Fill: #${stickerNumber} | Fuel Fleet Loyalty`,
+                    errorMessage: 'Litres dispensed must be a valid number greater than 0.',
+                    card,
+                    prices: stationData.prices,
+                    pumps: stationData.pumps,
+                    attendants: stationData.attendants,
+                    formData: req.body,
+                    user: req.session?.user || null,
+                    lastAttendantByPump: req.session?.lastAttendantByPump || {},
+                });
+            }
+
+            if (!pumpNumber || isNaN(Number(pumpNumber)) || Number(pumpNumber) <= 0) {
+                return res.status(400).render('fill/fill-form', {
+                    title: `Log Fill: #${stickerNumber} | Fuel Fleet Loyalty`,
+                    errorMessage: 'Please select a valid forecourt pump number.',
+                    card,
+                    prices: stationData.prices,
+                    pumps: stationData.pumps,
+                    attendants: stationData.attendants,
+                    formData: req.body,
+                    user: req.session?.user || null,
+                    lastAttendantByPump: req.session?.lastAttendantByPump || {},
+                });
+            }
+
+            if (!attendantId || isNaN(Number(attendantId)) || Number(attendantId) <= 0) {
+                return res.status(400).render('fill/fill-form', {
+                    title: `Log Fill: #${stickerNumber} | Fuel Fleet Loyalty`,
+                    errorMessage: 'Please select the forecourt pump attendant who dispensed the fuel.',
+                    card,
+                    prices: stationData.prices,
+                    pumps: stationData.pumps,
+                    attendants: stationData.attendants,
+                    formData: req.body,
+                    user: req.session?.user || null,
+                    lastAttendantByPump: req.session?.lastAttendantByPump || {},
+                });
+            }
+
+            const clientUuid = crypto.randomUUID();
+            const isVoucherChecked = Boolean(
+                applyVoucher === 'true' || applyVoucher === true || applyVoucher === 'on' || applyVoucher === '1'
+            );
+
+            try {
+                const apiRes = await apiClient.purchases.createPurchase(token, {
+                    lookupSessionId,
+                    plateConfirm: String(plateConfirm).trim().toUpperCase(),
+                    product,
+                    litres: parsedLitres,
+                    pumpNumber: Number(pumpNumber),
+                    attendantId: Number(attendantId),
+                    driverId: driverId ? Number(driverId) : null,
+                    applyVoucher: isVoucherChecked,
+                    overrideReason: overrideReason ? String(overrideReason).trim() : null,
+                    clientUuid,
+                });
+
+                const data = apiRes?.data || apiRes;
+
+                // Resolve names for receipt display
+                const attendantObj = stationData.attendants.find((a) => Number(a.id) === Number(attendantId));
+                const driverObj = card?.drivers?.find((d) => Number(d.id) === Number(driverId));
+
+                // Remember attendant per pump (PRD Section 9 convenience)
+                req.session.lastAttendantByPump = req.session.lastAttendantByPump || {};
+                req.session.lastAttendantByPump[pumpNumber] = Number(attendantId);
+
+                req.session.lastReceipt = {
+                    purchaseId: data.purchaseId,
+                    plateNumber: plateNumber || card?.vehicle?.plateNumber,
+                    stickerNumber: stickerNumber || card?.sticker?.number,
+                    product,
+                    litres: data.litres || parsedLitres,
+                    discountLitres: data.discountLitres || 0,
+                    paidLitres: data.paidLitres || parsedLitres,
+                    unitPrice: data.unitPrice,
+                    grossAmount: data.grossAmount,
+                    discountAmount: data.discountAmount || 0,
+                    netAmount: data.netAmount,
+                    pumpNumber,
+                    attendantName: attendantObj?.fullName || `Attendant #${attendantId}`,
+                    driverName: driverObj?.fullName || null,
+                    driverPhone: driverObj?.phone || null,
+                    lookupDurationMs: data.lookupDurationMs || 0,
+                    progress: data.progress || null,
+                    voucherIssued: data.voucherIssued || null,
+                    voucherRedeemed: data.voucherRedeemed || null,
+                };
+
+                // Clean temporary lookup session data
+                delete req.session.currentLookupCard;
+                delete req.session.currentStationData;
+
+                return res.redirect('/fill/success');
+            } catch (err) {
+                const statusCode = err.statusCode || 422;
+                return res.status(statusCode).render('fill/fill-form', {
+                    title: `Log Fill: #${stickerNumber} | Fuel Fleet Loyalty`,
+                    errorMessage: err.message || 'Failed to record fuel fill. Please verify inputs.',
+                    card,
+                    prices: stationData.prices,
+                    pumps: stationData.pumps,
+                    attendants: stationData.attendants,
+                    formData: req.body,
+                    user: req.session?.user || null,
+                    lastAttendantByPump: req.session?.lastAttendantByPump || {},
+                });
+            }
+        },
+
+        /**
+         * Receipt Confirmation Screen (PRD F4-AC2..F4-AC4, Section 9)
+         */
+        showFillSuccess(req, res) {
+            const receipt = req.session?.lastReceipt;
+            if (!receipt) {
+                return res.redirect('/lookup');
+            }
+
+            return res.render('fill/success', {
+                title: 'Fill Logged Successfully | Fuel Fleet Loyalty',
+                receipt,
+            });
+        },
+    };
+}
+
+export const defaultFillController = createFillController();
+export default defaultFillController;
