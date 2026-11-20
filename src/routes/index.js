@@ -11,6 +11,8 @@ import { createReportRouter } from './report.routes.js';
 import { createReportController } from '../controllers/report.controller.js';
 import { createProspectRouter } from './prospect.routes.js';
 import { createProspectController } from '../controllers/prospect.controller.js';
+import { createManagerRouter } from './manager.routes.js';
+import { createManagerController } from '../controllers/manager.controller.js';
 import defaultApiClient from '../services/apiClient.js';
 
 export function createMainRouter(apiClient = defaultApiClient) {
@@ -49,11 +51,14 @@ export function createMainRouter(apiClient = defaultApiClient) {
     const reportRouter = createReportRouter(reportController);
     const prospectController = createProspectController(apiClient);
     const prospectRouter = createProspectRouter(prospectController);
+    const managerController = createManagerController(apiClient);
+    const managerRouter = createManagerRouter(managerController);
 
-    // Mount Auth, Home, Fleet, Fill, Report, and Prospect routes
+    // Mount Auth, Home, Fleet, Fill, Report, Prospect, and Manager routes
     router.use('/', authRouter);
     router.use('/', homeRouter);
     router.use('/', fillRouter);
+    router.use('/', managerRouter);
     router.use('/fleets', fleetRouter);
     router.use('/reports', reportRouter);
     router.use('/prospects', prospectRouter);

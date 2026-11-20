@@ -85,13 +85,13 @@ describe('Layout, Mobile CSS & Navigation Tests (Layer W2)', () => {
         assert.match(homeRes.text, /<nav class="site-nav"/);
         assert.match(homeRes.text, /href="\/lookup"/, 'Must include Log Fill link');
         assert.match(homeRes.text, /href="\/fleets\/new"/, 'Must include New Fleet link');
-        assert.match(homeRes.text, /href="\/today"/, 'Must include Today link');
 
         // Home link must be marked active on /
         assert.match(homeRes.text, /class="nav-link active"/);
         assert.match(homeRes.text, /aria-current="page"/);
 
-        // Must NOT include Manager/Admin tabs
+        // Must NOT include Manager/Admin tabs (including Today summary)
+        assert.equal(homeRes.text.includes('href="/today"'), false, 'Supervisor must not see Today tab');
         assert.equal(homeRes.text.includes('href="/volume-watch"'), false, 'Supervisor must not see Volume Watch tab');
         assert.equal(homeRes.text.includes('href="/review-queue"'), false, 'Supervisor must not see Review Queue tab');
         assert.equal(homeRes.text.includes('href="/settings"'), false, 'Supervisor must not see Settings tab');
@@ -137,6 +137,7 @@ describe('Layout, Mobile CSS & Navigation Tests (Layer W2)', () => {
         assert.match(homeRes.text, /badge-manager/);
 
         // Manager administrative tabs
+        assert.match(homeRes.text, /href="\/today"/, 'Manager must see Today link');
         assert.match(homeRes.text, /href="\/volume-watch"/, 'Manager must see Volume Watch link');
         assert.match(homeRes.text, /href="\/review-queue"/, 'Manager must see Review Queue link');
         assert.match(homeRes.text, /href="\/reports\/top-customers"/, 'Manager must see Top Customers link');

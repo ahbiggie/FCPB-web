@@ -50,11 +50,11 @@
                 <span class="quick-icon" aria-hidden="true">📊</span>
                 <span class="quick-title">Top Customers</span>
             </a>
-            <a href="/today" class="quick-link-card">
-                <span class="quick-icon" aria-hidden="true">📅</span>
-                <span class="quick-title">Today's Summary</span>
-            </a>
             <% if (locals.user && (locals.user.role === 'manager' || locals.user.role === 'admin')) { %>
+                <a href="/today" class="quick-link-card">
+                    <span class="quick-icon" aria-hidden="true">📅</span>
+                    <span class="quick-title">Today's Summary</span>
+                </a>
                 <a href="/readings/daily" class="quick-link-card">
                     <span class="quick-icon" aria-hidden="true">📝</span>
                     <span class="quick-title">Daily Meter Close</span>

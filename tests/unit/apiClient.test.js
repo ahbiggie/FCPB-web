@@ -315,5 +315,18 @@ describe('ApiClient Unit Tests', () => {
         await client.station.getAttendants('tok-1');
         assert.equal(calls[17].url, 'http://test.api/station/attendants');
         assert.equal(calls[17].opts.method, 'GET');
+
+        // Readings
+        await client.readings.getDaily('tok-1', { date: '2026-11-20' });
+        assert.equal(calls[18].url, 'http://test.api/readings?date=2026-11-20');
+        assert.equal(calls[18].opts.method, 'GET');
+
+        await client.readings.recordDaily('tok-1', { date: '2026-11-20', pumpReadings: [] });
+        assert.equal(calls[19].url, 'http://test.api/readings/daily');
+        assert.equal(calls[19].opts.method, 'POST');
+
+        await client.readings.updateOpening('tok-1', 'pump', 1, { openingMeter: 12000, reason: 'Calibration' });
+        assert.equal(calls[20].url, 'http://test.api/readings/pump/1');
+        assert.equal(calls[20].opts.method, 'PATCH');
     });
 });

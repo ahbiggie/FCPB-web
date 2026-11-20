@@ -1,0 +1,141 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 960px;">
+        <!-- Header Card -->
+        <div class="card" style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px;">
+                <div>
+                    <span style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Manager Operations · Audit & Fraud Control
+                    </span>
+                    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                        Offline & Flagged Review Queue
+                    </h1>
+                </div>
+                <div>
+                    <span class="badge <%= purchases.length > 0 ? 'badge-warning' : 'badge-success' %>" style="font-size: 0.875rem; padding: 6px 12px;">
+                        <%= purchases.length %> pending review
+                    </span>
+                </div>
+            </div>
+
+            <p style="font-size: 0.875rem; color: var(--color-text-muted);">
+                Purchases recorded during network downtime (offline queue) or flagged by forecourt duplicate / capacity guards require manager review (PRD F15-AC4). Approving validates the fill and evaluates loyalty milestones; rejecting leaves a permanent audit trail.
+            </p>
+        </div>
+
+        <!-- Review Queue List -->
+        <% if (purchases && purchases.length > 0) { %>
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <% purchases.forEach(function(p) { %>
+                    <div class="card" style="border-left: 4px solid var(--color-warning);">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--color-border); padding-bottom: 8px;">
+                            <div>
+                                <div style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted);">
+                                    Purchase #<%= p.id %> · <%= p.purchasedAt ? new Date(p.purchasedAt).toLocaleString() : '' %>
+                                </div>
+                                <h2 style="font-size: 1.125rem; font-weight: 800; margin: 2px 0 0 0;">
+                                    <%= p.fleetAccount ? p.fleetAccount.companyName : (p.companyName || 'Fleet Account #' + p.fleetAccountId) %>
+                                </h2>
+                            </div>
+                            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                <span class="badge badge-warning" style="font-size: 0.75rem;">
+                                    <%= p.reviewStatus || 'pending_review' %>
+                                </span>
+                                <span class="badge <%= p.product === 'AGO' ? 'badge-warning' : 'badge-info' %>" style="font-size: 0.75rem;">
+                                    <%= p.product %>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Purchase Details Grid -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); font-size: 0.8125rem; margin-bottom: 12px;">
+                            <div>
+                                <span style="color: var(--color-text-muted);">Vehicle / Plate:</span>
+                                <strong><%= p.vehicle ? p.vehicle.plateNumber : (p.plateNumber || 'N/A') %></strong>
+                            </div>
+                            <div>
+                                <span style="color: var(--color-text-muted);">Sticker:</span>
+                                <strong>#<%= String(p.stickerNumber || p.sticker?.number || '').padStart(3, '0') %></strong>
+                            </div>
+                            <div>
+                                <span style="color: var(--color-text-muted);">Volume Dispensed:</span>
+                                <strong><%= p.litres %> L</strong>
+                            </div>
+                            <div>
+                                <span style="color: var(--color-text-muted);">Total Spend:</span>
+                                <strong>₦<%= Number(p.netAmount !== null && p.netAmount !== undefined ? p.netAmount : p.totalAmount || 0).toLocaleString() %></strong>
+                            </div>
+                        </div>
+
+                        <!-- Flag / Offline Reason -->
+                        <div style="font-size: 0.8125rem; background: #fffdf5; border: 1px solid #fae8a4; padding: 10px; border-radius: var(--border-radius); margin-bottom: 14px;">
+                            <strong style="color: #92400e;">Review Flag:</strong>
+                            <span style="color: #78350f;">
+                                <%= p.reviewReason || p.syncStatus || 'Offline forecourt fill awaiting manager authorization' %>
+                            </span>
+                            <% if (p.overrideReason) { %>
+                                <div style="margin-top: 4px; font-size: 0.75rem; color: var(--color-text-muted);">
+                                    Supervisor Override: <%= p.overrideReason %>
+                                </div>
+                            <% } %>
+                        </div>
+
+                        <!-- Review Action Form (PRD F15-AC4) -->
+                        <form action="/review-queue/<%= p.id %>" method="POST" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                            <div class="form-group" style="flex: 1; min-width: 240px; margin-bottom: 0;">
+                                <label for="reason_<%= p.id %>" class="form-label" style="font-size: 0.75rem;">
+                                    Review Note / Rejection Reason (Required if rejecting)
+                                </label>
+                                <input type="text"
+                                       id="reason_<%= p.id %>"
+                                       name="reason"
+                                       class="form-control"
+                                       style="min-height: 48px;"
+                                       placeholder="e.g. Cross-checked with shift paper log; confirmed valid.">
+                            </div>
+
+                            <div style="display: flex; gap: 8px;">
+                                <button type="submit"
+                                        name="decision"
+                                        value="approve"
+                                        class="btn btn-primary"
+                                        style="min-height: 48px; font-weight: 700; min-width: 120px;">
+                                    Approve ✓
+                                </button>
+                                <button type="submit"
+                                        name="decision"
+                                        value="reject"
+                                        class="btn btn-secondary text-danger"
+                                        style="min-height: 48px; font-weight: 700; min-width: 110px;">
+                                    Reject ✗
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                <% }); %>
+            </div>
+        <% } else { %>
+            <div class="card" style="text-align: center; padding: 40px 20px;">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">✓</div>
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 4px;">
+                    Review Queue Empty!
+                </h2>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted);">
+                    All offline forecourt transactions and flagged purchases have been verified and processed.
+                </p>
+                <div style="margin-top: 16px;">
+                    <a href="/today" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
+                        View Today Summary
+                    </a>
+                </div>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

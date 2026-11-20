@@ -31,11 +31,11 @@
                 <a href="/fleets/new" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/fleets') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/fleets') ? 'page' : 'false' %>">
                     <span>➕</span> New Fleet
                 </a>
-                <a href="/today" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'page' : 'false' %>">
-                    <span>📊</span> Today
-                </a>
 
                 <% if (user.role === 'manager' || user.role === 'admin') { %>
+                    <a href="/today" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'page' : 'false' %>">
+                        <span>📊</span> Today
+                    </a>
                     <a href="/volume-watch" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/volume-watch') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/volume-watch') ? 'page' : 'false' %>">
                         <span>📉</span> Volume Watch
                     </a>

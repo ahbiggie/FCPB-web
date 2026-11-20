@@ -1,0 +1,269 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 900px;">
+        <!-- Header Card -->
+        <div class="card" style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                <div>
+                    <span style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Manager Operations · Forecourt Reconciliation
+                    </span>
+                    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                        Daily Meter Close & Forecourt Readings
+                    </h1>
+                </div>
+                <div>
+                    <a href="/today?date=<%= date %>" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
+                        📊 Today Summary
+                    </a>
+                </div>
+            </div>
+
+            <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                Record closing pump meter readings at end of shift (PRD F13, D15). Opening meters are pre-filled automatically from previous close. Tank dips and delivered litres are optional.
+            </p>
+
+            <!-- Date Selector Form -->
+            <form method="GET" action="/readings/daily" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
+                <label for="readingDate" style="font-size: 0.875rem; font-weight: 700; min-width: 90px;">
+                    Sheet Date:
+                </label>
+                <input type="date"
+                       id="readingDate"
+                       name="date"
+                       class="form-control"
+                       style="max-width: 180px; min-height: 48px;"
+                       value="<%= date %>"
+                       max="<%= todayStr %>">
+                <button type="submit" class="btn btn-secondary" style="min-height: 48px; font-weight: 600; padding: 0 16px;">
+                    Load Date Sheet ➜
+                </button>
+            </form>
+        </div>
+
+        <form action="/readings/daily" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="date" value="<%= date %>">
+
+            <!-- Pump Meter Readings Section (PRD F13-AC1, D15) -->
+            <div class="card" style="margin-bottom: 20px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                    <span>⛽</span> Pump Closing Meters (PRD F13-AC1)
+                </h2>
+
+                <% if (pumps && pumps.length > 0) { %>
+                    <div style="display: flex; flex-direction: column; gap: 16px;">
+                        <% pumps.forEach(function(p) { %>
+                            <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 16px; background: var(--color-surface);">
+                                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--color-border); padding-bottom: 8px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <strong style="font-size: 1rem;">Pump #<%= p.pumpNumber %></strong>
+                                        <span class="badge <%= p.product === 'AGO' ? 'badge-warning' : 'badge-info' %>" style="font-size: 0.75rem;">
+                                            <%= p.product %>
+                                        </span>
+                                        <% if (p.tankId) { %>
+                                            <span style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                                (Tank #<%= p.tankId %>)
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                    <div>
+                                        <% if (p.isRecorded) { %>
+                                            <span class="badge badge-success" style="font-size: 0.75rem;">
+                                                ✓ Recorded: <%= p.throughputLitres %> L dispensed
+                                            </span>
+                                        <% } else { %>
+                                            <span class="badge badge-secondary" style="font-size: 0.75rem;">
+                                                Pending Close
+                                            </span>
+                                        <% } %>
+                                    </div>
+                                </div>
+
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="opening_<%= p.pumpId %>" class="form-label" style="font-size: 0.8125rem;">
+                                            Opening Meter (L)
+                                            <span style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: normal;">(Pre-filled)</span>
+                                        </label>
+                                        <input type="number"
+                                               step="0.01"
+                                               id="opening_<%= p.pumpId %>"
+                                               name="pumps[<%= p.pumpId %>][openingMeter]"
+                                               class="form-control"
+                                               value="<%= p.openingMeter !== null ? p.openingMeter : 0 %>"
+                                               readonly
+                                               style="background: var(--color-background); font-weight: 600; min-height: 48px;">
+                                    </div>
+
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label for="closing_<%= p.pumpId %>" class="form-label" style="font-size: 0.8125rem;">
+                                            Closing Meter (L) <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="number"
+                                               step="0.01"
+                                               inputmode="decimal"
+                                               id="closing_<%= p.pumpId %>"
+                                               name="pumps[<%= p.pumpId %>][closingMeter]"
+                                               class="form-control"
+                                               placeholder="e.g. <%= (Number(p.openingMeter || 0) + 250).toFixed(2) %>"
+                                               value="<%= p.closingMeter !== null && p.closingMeter !== undefined ? p.closingMeter : '' %>"
+                                               style="min-height: 48px;"
+                                               required>
+                                    </div>
+                                </div>
+
+                                <!-- Meter Reset Option (PRD F13-AC4) -->
+                                <div style="margin-top: 10px; padding-top: 8px; font-size: 0.8125rem;">
+                                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 32px;">
+                                        <input type="checkbox"
+                                               name="pumps[<%= p.pumpId %>][isMeterReset]"
+                                               value="true"
+                                               <%= p.isMeterReset ? 'checked' : '' %>>
+                                        <span>Meter was reset or replaced today (allows closing &lt; opening)</span>
+                                    </label>
+                                    <input type="text"
+                                           name="pumps[<%= p.pumpId %>][resetReason]"
+                                           class="form-control"
+                                           style="margin-top: 6px; font-size: 0.8125rem; min-height: 48px;"
+                                           placeholder="Required if reset: Reason (e.g. Totalizer replacement by technician)"
+                                           value="<%= p.resetReason || '' %>">
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } else { %>
+                    <p style="font-size: 0.875rem; color: var(--color-text-muted);">
+                        No active pumps found for this station.
+                    </p>
+                <% } %>
+            </div>
+
+            <!-- Optional Tank Dips & Receipts (PRD F13-AC2, D15) -->
+            <div class="card" style="margin-bottom: 20px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+                    <span>🛢️</span> Optional Tank Dips & Deliveries (PRD D15)
+                </h2>
+                <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 12px;">
+                    Tank dips are informational for physical stock variance checks and are not required to complete daily meter close.
+                </p>
+
+                <% if (tanks && tanks.length > 0) { %>
+                    <div style="display: flex; flex-direction: column; gap: 14px;">
+                        <% tanks.forEach(function(t) { %>
+                            <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 14px; background: var(--color-surface);">
+                                <div style="font-weight: 700; font-size: 0.9375rem; margin-bottom: 8px;">
+                                    Tank #<%= t.id || t.tankId %> (<%= t.product || 'Fuel' %> - <%= Number(t.capacityLitres || 30000).toLocaleString() %> L capacity)
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label class="form-label" style="font-size: 0.75rem;">Opening Dip (L)</label>
+                                        <input type="number"
+                                               step="0.01"
+                                               inputmode="decimal"
+                                               name="tanks[<%= t.id || t.tankId %>][openingDipLitres]"
+                                               class="form-control"
+                                               style="min-height: 48px;"
+                                               placeholder="Optional dip"
+                                               value="<%= t.openingDipLitres !== null && t.openingDipLitres !== undefined ? t.openingDipLitres : '' %>">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label class="form-label" style="font-size: 0.75rem;">Closing Dip (L)</label>
+                                        <input type="number"
+                                               step="0.01"
+                                               inputmode="decimal"
+                                               name="tanks[<%= t.id || t.tankId %>][closingDipLitres]"
+                                               class="form-control"
+                                               style="min-height: 48px;"
+                                               placeholder="Optional dip"
+                                               value="<%= t.closingDipLitres !== null && t.closingDipLitres !== undefined ? t.closingDipLitres : '' %>">
+                                    </div>
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label class="form-label" style="font-size: 0.75rem;">Delivered / Received (L)</label>
+                                        <input type="number"
+                                               step="0.01"
+                                               inputmode="decimal"
+                                               name="tanks[<%= t.id || t.tankId %>][deliveredLitres]"
+                                               class="form-control"
+                                               style="min-height: 48px;"
+                                               placeholder="0"
+                                               value="<%= t.deliveredLitres || '' %>">
+                                    </div>
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div>
+                <% } else { %>
+                    <p style="font-size: 0.8125rem; color: var(--color-text-muted);">
+                        No underground storage tanks configured.
+                    </p>
+                <% } %>
+            </div>
+
+            <!-- Daily Market Event Notes (PRD F13-AC6) -->
+            <div class="card" style="margin-bottom: 24px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+                    <span>📝</span> Daily Station & Market Event Notes (PRD F13-AC6)
+                </h2>
+                <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 12px;">
+                    Record external forecourt events affecting throughput: fuel scarcity, power outages, generator downtime, competitor pump pricing changes.
+                </p>
+
+                <!-- Existing recorded notes if present (Minor 12) -->
+                <% if (notes && notes.length > 0) { %>
+                    <div style="background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 12px; margin-bottom: 14px;">
+                        <div style="font-size: 0.75rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 6px;">
+                            Previously Recorded Notes for <%= date %>:
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <% notes.forEach(function(n) { %>
+                                <div style="font-size: 0.8125rem;">
+                                    <span class="badge badge-secondary" style="font-size: 0.6875rem; text-transform: uppercase;">
+                                        <%= n.category || 'General' %>
+                                    </span>
+                                    <%= n.note %>
+                                </div>
+                            <% }); %>
+                        </div>
+                    </div>
+                <% } %>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="noteCategory" class="form-label" style="font-size: 0.8125rem;">Event Category</label>
+                        <select id="noteCategory" name="noteCategory" class="form-select" style="min-height: 48px;">
+                            <option value="general" <%= locals.enteredNoteCategory === 'general' ? 'selected' : '' %>>General Forecourt Operations</option>
+                            <option value="scarcity" <%= locals.enteredNoteCategory === 'scarcity' ? 'selected' : '' %>>Fuel Scarcity / Depleted Stock</option>
+                            <option value="competitor_price" <%= locals.enteredNoteCategory === 'competitor_price' ? 'selected' : '' %>>Competitor Price Change</option>
+                            <option value="power_outage" <%= locals.enteredNoteCategory === 'power_outage' ? 'selected' : '' %>>Grid Failure / Power Outage</option>
+                            <option value="generator_downtime" <%= locals.enteredNoteCategory === 'generator_downtime' ? 'selected' : '' %>>Station Generator Downtime</option>
+                            <option value="weather" <%= locals.enteredNoteCategory === 'weather' ? 'selected' : '' %>>Severe Weather / Road Blockage</option>
+                            <option value="other" <%= locals.enteredNoteCategory === 'other' ? 'selected' : '' %>>Other Event</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="note" class="form-label" style="font-size: 0.8125rem;">Daily Note</label>
+                    <textarea id="note"
+                              name="note"
+                              class="form-control"
+                              rows="2"
+                              style="min-height: 48px;"
+                              placeholder="e.g. National grid outage between 11:00 and 15:30. Nearby TotalEnergies raised PMS to ₦1,050."><%= locals.enteredNote || '' %></textarea>
+                </div>
+            </div>
+
+            <!-- Submit Button (≥ 48px touch target) -->
+            <div style="margin-bottom: 30px;">
+                <button type="submit" class="btn btn-primary btn-block" style="min-height: 52px; font-size: 1rem; font-weight: 700;">
+                    Save Forecourt Meter Close & Reconcile ✓
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

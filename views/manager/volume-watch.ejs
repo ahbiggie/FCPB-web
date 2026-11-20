@@ -1,0 +1,205 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 960px;">
+        <!-- Header Card -->
+        <div class="card" style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                <div>
+                    <span style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Manager Dashboard · Customer Retention
+                    </span>
+                    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                        Volume Watch Proactive Outreach
+                    </h1>
+                </div>
+                <div>
+                    <span class="badge <%= uncontacted48hCount > 0 ? 'badge-danger' : 'badge-success' %>" style="font-size: 0.875rem; padding: 6px 12px;">
+                        <%= uncontacted48hCount %> uncontacted in 48h
+                    </span>
+                </div>
+            </div>
+
+            <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                Identifies pooling fleets with volume drop ≥ 30% or fill gap &gt; 2× expected median (PRD F14, D16). Replaces weekly owner SMS with proactive manager telephone and forecourt outreach.
+            </p>
+
+            <!-- Filter Tabs -->
+            <div class="tabs" style="margin-bottom: 0;">
+                <a href="/volume-watch?filter=uncontacted" class="tab-item <%= currentFilter === 'uncontacted' ? 'active' : '' %>" style="min-height: 48px; line-height: 46px;">
+                    ⚠️ Needs Outreach (<%= uncontacted48hCount %>)
+                </a>
+                <a href="/volume-watch?filter=all" class="tab-item <%= currentFilter === 'all' ? 'active' : '' %>" style="min-height: 48px; line-height: 46px;">
+                    📋 All Attention Accounts (<%= totalNeedingAttention %>)
+                </a>
+            </div>
+        </div>
+
+        <!-- Volume Watch List -->
+        <% if (rows && rows.length > 0) { %>
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <% rows.forEach(function(r) { %>
+                    <div class="card" style="border-left: 4px solid <%= r.needsContact ? 'var(--color-danger)' : 'var(--color-success)' %>;">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                            <div>
+                                <h2 style="font-size: 1.125rem; font-weight: 800; margin: 0 0 4px 0;">
+                                    <a href="/fleets/<%= r.fleetAccountId %>" style="color: var(--color-text); text-decoration: none;">
+                                        <%= r.companyName %>
+                                    </a>
+                                </h2>
+                                <div style="font-size: 0.8125rem; color: var(--color-text-muted);">
+                                    Owner: <strong><%= r.ownerName %></strong> ·
+                                    <a href="tel:<%= r.ownerPhone %>" style="color: var(--color-primary); font-weight: 700; text-decoration: none;">
+                                        <%= r.ownerPhone %>
+                                    </a>
+                                    · <%= r.vehicleCount %> vehicles
+                                    <% if (r.plateNumber || r.vehiclePlate) { %>
+                                        · <strong>Vehicle: <%= r.plateNumber || r.vehiclePlate %></strong>
+                                    <% } %>
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                                <% if (r.trigger === 'volume_drop') { %>
+                                    <span class="badge badge-danger" style="font-size: 0.75rem;">
+                                        Volume Drop: -<%= r.dropPct %>%
+                                    </span>
+                                <% } else { %>
+                                    <span class="badge badge-warning" style="font-size: 0.75rem;">
+                                        Fill Gap: <%= r.daysSinceLastFill %>d (Limit <%= r.allowedGapDays %>d)
+                                    </span>
+                                <% } %>
+
+                                <span class="badge badge-secondary" style="font-size: 0.75rem; text-transform: capitalize;">
+                                    <%= String(r.operatingPattern || 'standard').replace('_', ' ') %>
+                                </span>
+
+                                <% if (r.openVoucher) { %>
+                                    <span class="badge badge-info" style="font-size: 0.75rem;">
+                                        🎟️ <%= r.openVoucher.litresOff %> L voucher active
+                                    </span>
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <!-- Metrics Comparison -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); font-size: 0.8125rem; margin-bottom: 12px;">
+                            <div>
+                                <span style="color: var(--color-text-muted);">Last 14-day Litres:</span>
+                                <strong><%= r.litresLast14d %> L</strong>
+                            </div>
+                            <div>
+                                <span style="color: var(--color-text-muted);">Expected 14-day Litres:</span>
+                                <strong><%= r.expected14d %> L</strong>
+                            </div>
+                            <div>
+                                <span style="color: var(--color-text-muted);">Last Purchase:</span>
+                                <strong><%= r.lastFillDate %></strong> (<%= r.daysSinceLastFill %> days ago)
+                            </div>
+                            <div>
+                                <span style="color: var(--color-text-muted);">Contact Status:</span>
+                                <% if (r.needsContact) { %>
+                                    <strong style="color: var(--color-danger);">⚠️ Needs Outreach</strong>
+                                <% } else { %>
+                                    <strong style="color: var(--color-success);">✓ Contacted recently</strong>
+                                <% } %>
+                            </div>
+                        </div>
+
+                        <!-- Last Contact Info -->
+                        <% if (r.lastContact) { %>
+                            <div style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 12px; padding: 6px 10px; background: #fdfdfd; border-radius: var(--border-radius); border: 1px dashed var(--color-border);">
+                                <strong>Latest Touchpoint (<%= r.lastContact.type.toUpperCase() %>):</strong>
+                                <%= r.lastContact.note %>
+                                <span style="color: var(--color-text-muted); font-size: 0.75rem;">
+                                    · <%= r.lastContact.createdAt ? r.lastContact.createdAt.split('T')[0] : '' %>
+                                    <% if (r.lastContact.contactedBy) { %>by <%= r.lastContact.contactedBy %><% } %>
+                                </span>
+                            </div>
+                        <% } %>
+
+                        <!-- Proactive Contact Logging Form (PRD F14-AC4) -->
+                        <details style="border-top: 1px solid var(--color-border); padding-top: 10px;">
+                            <summary style="font-size: 0.875rem; font-weight: 700; color: var(--color-primary); cursor: pointer; min-height: 48px; line-height: 48px;">
+                                📞 Log Proactive Fleet Contact
+                            </summary>
+
+                            <form action="/volume-watch/contact" method="POST" style="margin-top: 12px;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="fleetAccountId" value="<%= r.fleetAccountId %>">
+                                <input type="hidden" name="trigger" value="<%= r.trigger || 'other' %>">
+
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px;">
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label class="form-label" style="font-size: 0.75rem;">Touchpoint Type</label>
+                                        <select name="type" class="form-select" style="min-height: 48px;">
+                                            <option value="call">📞 Phone Call</option>
+                                            <option value="visit">🚗 Forecourt Visit</option>
+                                            <option value="meeting">🤝 In-Person Meeting</option>
+                                            <option value="sms">💬 SMS Outreach</option>
+                                            <option value="note">📝 Internal Note</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label class="form-label" style="font-size: 0.75rem;">Outcome</label>
+                                        <select name="outcome" class="form-select" style="min-height: 48px;">
+                                            <option value="owner_reached">Owner Reached / Resolved</option>
+                                            <option value="vehicle_servicing">Vehicles in Workshop / Servicing</option>
+                                            <option value="trip_delay">Contract / Trip Delay</option>
+                                            <option value="competitor_pricing">Competitor Discount Issue</option>
+                                            <option value="no_answer">No Answer / Left Message</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group" style="margin-bottom: 0;">
+                                        <label class="form-label" style="font-size: 0.75rem;">Follow-up Date</label>
+                                        <input type="date"
+                                               name="followUpAt"
+                                               class="form-control"
+                                               style="min-height: 48px;">
+                                    </div>
+                                </div>
+
+                                <div class="form-group" style="margin-bottom: 12px;">
+                                    <label class="form-label" style="font-size: 0.75rem;">
+                                        Discussion Notes & Solution Offered <span class="text-danger">*</span>
+                                    </label>
+                                    <textarea name="note"
+                                              class="form-control"
+                                              rows="2"
+                                              style="min-height: 48px;"
+                                              placeholder="e.g. Spoke with fleet manager. Three trucks are undergoing brake overhaul in transit; expected to resume fills Friday."
+                                              required></textarea>
+                                </div>
+
+                                <button type="submit" class="btn btn-secondary" style="min-height: 48px; font-weight: 700; font-size: 0.875rem; padding: 0 18px;">
+                                    Save Outreach Record ✓
+                                </button>
+                            </form>
+                        </details>
+                    </div>
+                <% }); %>
+            </div>
+        <% } else { %>
+            <div class="card" style="text-align: center; padding: 40px 20px;">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">🎉</div>
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 4px;">
+                    All Fleets Healthy & Up to Date!
+                </h2>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted);">
+                    No pooling fleets currently exhibit a ≥ 30% volume drop or excessive fill gap needing manager outreach.
+                </p>
+                <div style="margin-top: 16px;">
+                    <a href="/volume-watch?filter=all" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
+                        View All Tracked Accounts
+                    </a>
+                </div>
+            </div>
+        <% } %>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

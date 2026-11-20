@@ -1,0 +1,263 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 900px;">
+        <!-- Header Card -->
+        <div class="card" style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                <div>
+                    <span style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Manager Dashboard · Daily Reconciliation
+                    </span>
+                    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                        Today Forecourt & Loyalty Summary
+                    </h1>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="/readings/daily?date=<%= date %>" class="btn btn-primary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
+                        ⛽ Enter Meter Readings
+                    </a>
+                    <% if (summary.offlinePendingReviewCount > 0) { %>
+                        <a href="/review-queue" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px; border-color: var(--color-warning);">
+                            📋 Review Queue (<%= summary.offlinePendingReviewCount %>)
+                        </a>
+                    <% } %>
+                </div>
+            </div>
+
+            <!-- Date Selector Form -->
+            <form method="GET" action="/today" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
+                <label for="summaryDate" style="font-size: 0.875rem; font-weight: 700; min-width: 90px;">
+                    Date:
+                </label>
+                <input type="date"
+                       id="summaryDate"
+                       name="date"
+                       class="form-control"
+                       style="max-width: 180px; min-height: 48px;"
+                       value="<%= date %>"
+                       max="<%= todayStr %>">
+                <button type="submit" class="btn btn-secondary" style="min-height: 48px; font-weight: 600; padding: 0 16px;">
+                    Load Summary ➜
+                </button>
+            </form>
+        </div>
+
+        <!-- Reconciliation Flags Alert (PRD F10-AC4) -->
+        <% if (summary.reconciliationFlags && summary.reconciliationFlags.length > 0) { %>
+            <div class="alert alert-error" style="margin-bottom: 20px; background: #fff5f5; border-left: 4px solid var(--color-danger); padding: 16px;">
+                <h2 style="font-size: 1rem; font-weight: 700; color: var(--color-danger); margin-bottom: 8px;">
+                    ⚠️ Attention: <%= summary.reconciliationFlags.length %> Reconciliation Flag(s) Raised
+                </h2>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <% summary.reconciliationFlags.forEach(function(f) { %>
+                        <div style="font-size: 0.875rem; color: var(--color-text);">
+                            <strong><%= f.type %></strong> (<%= f.product %>):
+                            Expected <%= f.expected %> L vs Actual <%= f.actual %> L.
+                            <% if (f.explanation) { %>
+                                <div style="font-size: 0.8125rem; color: var(--color-text-muted); margin-top: 2px;">
+                                    Note: <%= f.explanation %>
+                                </div>
+                            <% } %>
+                        </div>
+                    <% }); %>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- Core Operational Metrics Grid -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
+            <div class="card" style="text-align: center; padding: 18px 12px;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                    Verified Fills
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-primary); margin-top: 4px;">
+                    <%= summary.fillsCount || 0 %>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
+                    Overrides: <%= summary.overridesCount || 0 %>
+                </div>
+            </div>
+
+            <div class="card" style="text-align: center; padding: 18px 12px;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                    Total Fleet Litres
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                    <%= Number(summary.fleetLitres?.total || 0).toLocaleString() %> <span style="font-size: 1rem;">L</span>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
+                    PMS: <%= summary.fleetLitres?.PMS || 0 %> L · AGO: <%= summary.fleetLitres?.AGO || 0 %> L
+                </div>
+            </div>
+
+            <div class="card" style="text-align: center; padding: 18px 12px;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                    Fleets Onboarded
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-success); margin-top: 4px;">
+                    <%= summary.fleetsOnboardedCount || 0 %>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
+                    New commercial accounts
+                </div>
+            </div>
+
+            <div class="card" style="text-align: center; padding: 18px 12px;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                    Offline Pending Review
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: <%= summary.offlinePendingReviewCount > 0 ? 'var(--color-warning)' : 'var(--color-text-muted)' %>; margin-top: 4px;">
+                    <%= summary.offlinePendingReviewCount || 0 %>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
+                    Awaiting manager approval
+                </div>
+            </div>
+        </div>
+
+        <!-- Loyalty Share % Section (PRD F10-AC2, F13) -->
+        <div class="card" style="margin-bottom: 20px;">
+            <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                <span>📈</span> Loyalty Share % of Forecourt Throughput (PRD F10-AC2)
+            </h2>
+            <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                Calculated as <strong>Fleet Litres ÷ Pump Throughput</strong>. If daily meter close has not yet been recorded for today, status shows "Not available" (not an error).
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
+                <!-- PMS Loyalty Share -->
+                <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 16px; background: var(--color-surface);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <strong>PMS (Petrol)</strong>
+                        <span class="badge badge-info" style="font-size: 0.75rem;">PMS</span>
+                    </div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-primary); margin-bottom: 4px;">
+                        <% if (summary.loyaltySharePct && summary.loyaltySharePct.PMS !== null && summary.loyaltySharePct.PMS !== undefined) { %>
+                            <%= summary.loyaltySharePct.PMS %>%
+                        <% } else { %>
+                            <span style="font-size: 0.9375rem; font-weight: 600; color: var(--color-text-muted);">
+                                Not available
+                            </span>
+                        <% } %>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted);">
+                        Fleet: <%= summary.fleetLitres?.PMS || 0 %> L / Pump Total: <%= summary.pumpThroughput?.PMS !== null ? summary.pumpThroughput.PMS + ' L' : 'Pending meter close' %>
+                    </div>
+                </div>
+
+                <!-- AGO Loyalty Share -->
+                <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 16px; background: var(--color-surface);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <strong>AGO (Diesel)</strong>
+                        <span class="badge badge-warning" style="font-size: 0.75rem;">AGO</span>
+                    </div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-primary); margin-bottom: 4px;">
+                        <% if (summary.loyaltySharePct && summary.loyaltySharePct.AGO !== null && summary.loyaltySharePct.AGO !== undefined) { %>
+                            <%= summary.loyaltySharePct.AGO %>%
+                        <% } else { %>
+                            <span style="font-size: 0.9375rem; font-weight: 600; color: var(--color-text-muted);">
+                                Not available
+                            </span>
+                        <% } %>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted);">
+                        Fleet: <%= summary.fleetLitres?.AGO || 0 %> L / Pump Total: <%= summary.pumpThroughput?.AGO !== null ? summary.pumpThroughput.AGO + ' L' : 'Pending meter close' %>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Voucher Lifecycle Summary (PRD F10-AC1) -->
+        <div class="card" style="margin-bottom: 20px;">
+            <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                <span>🎟️</span> Reward Voucher Lifecycle (PRD F10-AC1)
+            </h2>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 14px;">
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                        Issued Today
+                    </div>
+                    <div style="font-size: 1.375rem; font-weight: 700; margin-top: 4px;">
+                        <%= summary.vouchers?.issued?.count || 0 %> vouchers
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                        <%= summary.vouchers?.issued?.litres || 0 %> L discount capacity
+                    </div>
+                </div>
+
+                <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 14px;">
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                        Redeemed Today
+                    </div>
+                    <div style="font-size: 1.375rem; font-weight: 700; margin-top: 4px; color: var(--color-success);">
+                        <%= summary.vouchers?.redeemed?.count || 0 %> vouchers
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                        <%= summary.vouchers?.redeemed?.litres || 0 %> L (₦<%= Number(summary.vouchers?.redeemed?.nairaValue || 0).toLocaleString() %> discount)
+                    </div>
+                </div>
+
+                <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 14px;">
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                        Expired Today
+                    </div>
+                    <div style="font-size: 1.375rem; font-weight: 700; margin-top: 4px; color: var(--color-text-muted);">
+                        <%= summary.vouchers?.expired?.count || 0 %> vouchers
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                        Unused after 30-day validity (PRD D14)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Confidential Net Margin Section (PRD F5-AC2, F10-AC3) -->
+        <% if (isAdmin) { %>
+            <div class="card" style="margin-bottom: 24px; border: 2px solid var(--color-primary); background: #fdfdfd;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <span class="badge badge-primary" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
+                    <h2 style="font-size: 1.125rem; font-weight: 800; margin: 0;">
+                        Net Loyalty Margin & Cost Analysis (PRD F10-AC3)
+                    </h2>
+                </div>
+                <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 14px;">
+                    Net margin = Σ fleet netAmount − Σ(fleet litres × unitCost). Voucher cost at cost price = Σ(discountLitres × unitCost).
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+                    <div style="background: var(--color-surface); padding: 14px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                            Net Loyalty Margin
+                        </div>
+                        <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-primary); margin-top: 4px;">
+                            ₦<%= Number(summary.netLoyaltyMargin || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--color-surface); padding: 14px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                            Voucher Cost at Cost Price
+                        </div>
+                        <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                            ₦<%= Number(summary.voucherCostAtCostPrice || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <% } %>
+
+        <div style="margin-top: 24px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+            <a href="/readings/daily?date=<%= date %>" class="btn btn-primary" style="min-height: 48px; line-height: 46px; padding: 0 16px;">
+                ⛽ Enter Closing Meter Readings
+            </a>
+            <a href="/" class="btn btn-secondary" style="min-height: 48px; line-height: 46px; padding: 0 16px;">
+                🏠 Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

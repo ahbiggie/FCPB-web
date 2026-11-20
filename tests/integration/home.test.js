@@ -151,9 +151,9 @@ describe('Home Dashboard & Navigation Badges Tests (Layer W3 Batch 1)', () => {
         assert.equal(homeRes.text.includes('Volume Watch (Not Contacted)'), false);
         assert.equal(homeRes.text.includes('Fills Pending Review'), false);
 
-        // Supervisor sees general quick links including Today
+        // Supervisor sees general quick links but not manager-only Today
         assert.match(homeRes.text, /href="\/fleets\/new"/);
-        assert.match(homeRes.text, /href="\/today"/);
+        assert.equal(homeRes.text.includes('href="/today"'), false, 'Supervisor must not see Today quick link');
         assert.equal(homeRes.text.includes('href="/settings"'), false, 'Supervisor must not see Settings quick link');
     });
 

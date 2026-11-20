@@ -233,6 +233,14 @@ export class ApiClient {
             getTanks: (token) => this.get('/station/tanks', { token }),
         };
     }
+
+    get readings() {
+        return {
+            getDaily: (token, query) => this.get('/readings', { token, query }),
+            recordDaily: (token, data) => this.post('/readings/daily', data, { token }),
+            updateOpening: (token, type, id, data) => this.patch(`/readings/${type}/${id}`, data, { token }),
+        };
+    }
 }
 
 export const defaultApiClient = new ApiClient();
