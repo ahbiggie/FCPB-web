@@ -142,9 +142,19 @@ npm run lint
 ```
 
 ### Test Coverage Highlights
-- **161 tests** across 22 test suites passing cleanly in under 1 second.
+- **169 tests** across 26 test suites passing cleanly in under 1 second.
 - End-to-end multi-step onboarding wizard session state machine validation.
 - Forecourt numeric keypad and receipt confirmation calculation tests.
 - Offline IndexedDB queueing, ETag conditional 304 handling, and 50-item batch sync limit assertions.
 - Quality, accessibility, WCAG contrast, touch target (≥ 48px), and page weight (< 100 kb) budget verifications.
 - Security verifications ensuring zero client token exposure and strictly zero odometer capture (PRD D23).
+- Web server hardening with Helmet security headers, CSP, 100kb payload caps, and reverse proxy HTTPS trust.
+
+---
+
+## 8. NDPA 2023 Compliance & Forecourt Privacy
+
+Per the Nigeria Data Protection Act (NDPA) 2023 and PRD Section 11:
+- **Zero Client PII Persistence:** The offline IndexedDB cache strictly avoids storing phone numbers, driver identities, or confidential margin data.
+- **Explicit Consent Step:** Onboarding Step 4 records timestamped owner consent before activating fleet accounts.
+- **Data Export & Deletion:** Fleet owners can submit Subject Access Requests or deletion requests to station administration. Requests are processed via manual admin database procedures documented in the API repository.

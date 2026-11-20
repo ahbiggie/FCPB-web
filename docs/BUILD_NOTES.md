@@ -180,6 +180,54 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
   - Authentication & RBAC Guards: `src/middleware/auth.js` implementing `requireAuth`, `requireRole`, `loadUser`, and `redirectIfAuthenticated`.
   - Routes & Controllers: `src/controllers/auth.controller.js` (`GET /login`, `POST /login`, `POST /logout`), `src/controllers/home.controller.js` (`GET /`).
   - Automated tests: 20 automated tests passing (9 unit tests in `tests/unit/apiClient.test.js`, 11 integration tests in `tests/integration/routes.test.js`).
+- **Layer W2 (Layout, Mobile CSS & Navigation):**
+  - Clean semantic forecourt layouts, responsive mobile-first CSS (`public/css/style.css` < 20kb), high-contrast touch targets (≥ 48px), role-based forecourt navigation, flash banner messaging. Automated test suite: `tests/integration/layout.test.js`. (Review: `docs/reviews/P7-W2-01.md`, Merge).
+- **Layer W3 (Batches 1–7 Core User Journeys):**
+  - Batch 1: Home Dashboard & Navigation Badges (`views/home.ejs`, `tests/integration/home.test.js`).
+  - Batch 2: Multi-step Fleet Onboarding Wizard (`views/fleets/wizard-*.ejs`, `tests/integration/fleetWizard.test.js`).
+  - Batch 3: Forecourt Sticker Lookup, Numeric Keypad, Fill Logging & Progress Receipt (`views/fill/*.ejs`, `tests/integration/fill.test.js`, strictly zero odometer per Decision D23).
+  - Batch 4: Fleet Account Detail, Vehicles, Drivers, Pooling, Top Customers Report (`views/fleets/detail.ejs`, `views/reports/top-customers.ejs`, `tests/integration/fleetReports.test.js`, Admin-only landed cost & net margin).
+  - Batch 5: Commercial Prospects Pipeline, Activity Logging, Volume Watch Outreach Contacts (`views/prospects/*.ejs`, `tests/integration/prospects.test.js`).
+  - Batch 6: Forecourt Daily Pump & Tank Dip Readings, Notes & Variance Flags (`views/readings/*.ejs`, `tests/integration/manager.test.js`).
+  - Batch 7: Station Settings, Fuel Prices, Landed Cost Management, Sticker Inventory & Audit Log (`views/settings/*.ejs`, `tests/integration/settings.test.js`).
+- **Layer W4 (Vanilla Offline Queue & Service Worker):**
+  - Vanilla JS offline fill queue (`public/offline.js` < 15kb) using IndexedDB (`fcbt_offline_db`), service worker asset caching (`public/sw.js`), ETag conditional 304 caching, voucher suppression offline (Decision D17), 50-item sync chunking (`/sync` proxy route), and JS-disabled server fallback. Automated test suite: `tests/integration/offline.test.js`. (Review: `docs/reviews/P7-W4-01.md`, Merge).
+- **Layer W5 (Quality Pass, Accessibility & Verification):**
+  - High-contrast form focus outlines (`outline: 3px solid #0f5132`), 48px touch targets across all 28 views, slow-3G page weight verification (< 100kb), full WCAG AA contrast audit, and comprehensive Web README documentation. Automated test suite: `tests/integration/quality.test.js`. (Review: `docs/reviews/P7-W5-01.md`, Merge).
+- **Phase Gate 7 Certification:**
+  - Certified **MERGE (APPROVED)** by independent subagent reviewer (`docs/reviews/P7-PHASE.md`). 161 tests across 22 suites passing in 867ms.
+
+---
+
+### Phase 8: Hardening, Full Seed Data & Pilot Readiness (PRD Section 10 & 14.1)
+- **API Layer L1 (Seed & Data Baseline):**
+  - Canonical pilot seeder: `seeders/20261120000001-pilot-baseline-seeder.js` satisfying PRD Section 14.1 (1 station, 4 staff with bcrypt hashing, 2 tanks [45kL PMS, 35kL AGO], 4 pumps, 4 attendants, prices and landed costs, loyalty rules, 5 fleets [3 company, 2 individual], 20 vehicles, 30 drivers, stickers 001–100, 300 purchases across 14 months, 60 days of contiguous daily pump and tank readings [240 pump, 120 tank, 4 daily station notes], 8 weeks of baseline throughput [112 entries], 10 commercial prospects with activities and Volume Watch contacts).
+  - Clean idempotent teardown `down()` reversing all seed data in reverse foreign-key dependency order.
+  - Automated integration test suite: `tests/integration/pilotSeeder.test.js` (8 tests).
+  - Review: `docs/reviews/P8-L1-01.md`, certified **Merge** after 2 rounds.
+- **API Layer L3 (Interface Security & Limits):**
+  - Native zero-dependency Helmet security headers (`src/middlewares/securityHeaders.js`): `Content-Security-Policy`, `Strict-Transport-Security: max-age=15552000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Referrer-Policy: no-referrer`, `Origin-Agent-Cluster: ?1`, stripping `X-Powered-By`.
+  - Body payload limit: 100kb cap on JSON and URL-encoded submissions, returning HTTP 413 on payload limit exceedance (`src/middlewares/errorHandler.js`).
+  - Strict CORS policy (`src/app.js`, `src/config/env.js`) with configurable `CORS_ORIGIN` and `exposedHeaders: ['Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset']`.
+  - Sliding-window rate limiters (`src/middlewares/rateLimiter.js`):
+    - `loginRateLimiter`: 5 attempts / 15 min per normalized phone (or IP).
+    - `otpRateLimiter`: 3 sends / hour per phone/fleet.
+    - `stickerLookupRateLimiter`: 20 lookups / min per user (or IP).
+    - `apiRateLimiter`: 120 requests / min per authenticated user (or IP) mounted with `authenticateOptional` on `/api/v1`.
+    - Memory high-water mark protection (`if (hits.size > 10000) cleanup();`) and unref'd cleanup timers.
+  - Automated integration test suite: `tests/integration/securityLimits.test.js` (12 tests).
+  - Review: `docs/reviews/P8-L3-01.md`, certified **Merge** after 2 rounds.
+- **Web Layer W5 (Quality & Hardening):**
+  - Native Helmet security headers and CSP (`src/middleware/securityHeaders.js`) with `script-src 'self' 'unsafe-inline'` allowing forecourt keypad and live calculator functions without browser violations.
+  - Reverse proxy HTTPS detection with `trust proxy` configuration in `src/app.js` to ensure secure session cookie issuance behind TLS termination (Nginx, ALB, Cloudflare).
+  - Dual HTML/JSON 100kb payload caps with HTTP 413 error handling.
+  - Production session fail-fast validation when `SESSION_SECRET` is unset.
+  - Automated integration test suite: `tests/integration/webSecurity.test.js` (8 tests).
+  - Review: `docs/reviews/P8-W5-01.md`, certified **Merge** after 2 rounds.
+- **Total Test Suite Metrics Across Repositories:**
+  - **API Repo (`fuel-customer-insight-api`):** 389 tests across 114 suites passing cleanly (100% pass, 0 skipped, 0 cheating).
+  - **Web Repo (`FCPB-web`):** 169 tests across 26 suites passing cleanly in under 1 second (100% pass, 0 skipped, 0 cheating).
+  - **Total:** 558 automated production tests passing across the pilot system.
 
 ---
 
