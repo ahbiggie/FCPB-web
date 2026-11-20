@@ -15,6 +15,8 @@ import { createManagerRouter } from './manager.routes.js';
 import { createManagerController } from '../controllers/manager.controller.js';
 import { createSettingsRouter } from './settings.routes.js';
 import { createSettingsController } from '../controllers/settings.controller.js';
+import { createOfflineRouter } from './offline.routes.js';
+import { createOfflineController } from '../controllers/offline.controller.js';
 import defaultApiClient from '../services/apiClient.js';
 
 export function createMainRouter(apiClient = defaultApiClient) {
@@ -57,12 +59,15 @@ export function createMainRouter(apiClient = defaultApiClient) {
     const managerRouter = createManagerRouter(managerController);
     const settingsController = createSettingsController(apiClient);
     const settingsRouter = createSettingsRouter(settingsController);
+    const offlineController = createOfflineController(apiClient);
+    const offlineRouter = createOfflineRouter(offlineController);
 
-    // Mount Auth, Home, Fleet, Fill, Report, Prospect, Manager, and Settings routes
+    // Mount Auth, Home, Fleet, Fill, Report, Prospect, Manager, Settings, and Offline routes
     router.use('/', authRouter);
     router.use('/', homeRouter);
     router.use('/', fillRouter);
     router.use('/', managerRouter);
+    router.use('/', offlineRouter);
     router.use('/fleets', fleetRouter);
     router.use('/reports', reportRouter);
     router.use('/prospects', prospectRouter);

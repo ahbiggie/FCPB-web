@@ -394,7 +394,7 @@ describe('Web Application Scaffolding & Route Tests (Layer W1)', () => {
             .send({ _csrf: logoutCsrf });
 
         assert.equal(logoutRes.status, 302);
-        assert.equal(logoutRes.headers.location, '/login');
+        assert.equal(logoutRes.headers.location, '/login?logout=1');
         assert.equal(logoutCalled, true);
 
         // Verify phone is still remembered on /login (PRD Section 9 requirement)

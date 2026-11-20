@@ -374,5 +374,49 @@ describe('ApiClient Unit Tests', () => {
         await client.readings.updateOpening('tok-1', 'pump', 1, { openingMeter: 12000, reason: 'Calibration' });
         assert.equal(calls[31].url, 'http://test.api/readings/pump/1');
         assert.equal(calls[31].opts.method, 'PATCH');
+
+        // Offline
+        await client.offline.getStickerCache('tok-1', '"etag-123"');
+        assert.equal(calls[32].url, 'http://test.api/offline/sticker-cache');
+        assert.equal(calls[32].opts.method, 'GET');
+        assert.equal(calls[32].opts.headers['If-None-Match'], '"etag-123"');
+    });
+
+    it('handles withMeta: true on 200 and conditional 304 responses (Layer W4)', async () => {
+        let returnStatus = 200;
+        let returnHeaders = new Headers({ 'content-type': 'application/json', etag: '"etag-meta-test"' });
+
+        const client = new ApiClient({
+            baseUrl: 'http://test.api',
+            fetch: async () => ({
+                ok: returnStatus === 200,
+                status: returnStatus,
+                headers: returnHeaders,
+                text: async () => JSON.stringify({ success: true, count: 5 }),
+                json: async () => ({ success: true, count: 5 }),
+            }),
+        });
+
+        // 1. 200 with withMeta: true returns data, etag, status, and notModified: false
+        const res200 = await client.get('/offline/sticker-cache', { withMeta: true });
+        assert.equal(res200.notModified, false);
+        assert.equal(res200.status, 200);
+        assert.equal(res200.etag, '"etag-meta-test"');
+        assert.equal(res200.data.count, 5);
+
+        // 2. 304 with withMeta: true returns notModified: true, status: 304, and etag
+        returnStatus = 304;
+        returnHeaders = new Headers({ etag: '"etag-meta-test"' });
+        const res304 = await client.get('/offline/sticker-cache', { withMeta: true });
+        assert.equal(res304.notModified, true);
+        assert.equal(res304.status, 304);
+        assert.equal(res304.etag, '"etag-meta-test"');
+        assert.equal(res304.data, null);
+
+        // 3. 304 without withMeta throws ApiError with status 304
+        await assert.rejects(
+            async () => client.get('/offline/sticker-cache'),
+            (err) => err.statusCode === 304 && err.message === 'Not Modified'
+        );
     });
 });

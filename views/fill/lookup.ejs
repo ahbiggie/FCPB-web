@@ -72,6 +72,109 @@
             </a>
         </div>
     </div>
+
+    <!-- Offline Fill Section (PRD F15, D13, D17) -->
+    <div id="offline-fill-section" class="wizard-container hidden" style="max-width: 560px;" role="region" aria-label="Offline Fill Form">
+        <div class="card" style="margin-bottom: 20px; border-left: 6px solid var(--color-primary);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                <div>
+                    <span class="badge badge-warning" style="font-weight: 700;">⚡ Offline Mode</span>
+                    <span id="offline-card-sticker" style="font-family: var(--font-mono); font-size: 1.25rem; font-weight: 800; color: var(--color-primary); margin-left: 8px;">#000</span>
+                </div>
+                <button type="button" id="offline-cancel-lookup" class="btn btn-outline" style="min-height: 36px; padding: 4px 12px; font-size: 0.875rem;">Change</button>
+            </div>
+            <div style="display: flex; gap: 16px; align-items: center;">
+                <div id="offline-card-plate" class="license-plate-display" style="font-size: 1.25rem; padding: 6px 14px;">---</div>
+                <div>
+                    <div id="offline-card-fleet" style="font-weight: 700; font-size: 1.125rem;">Fleet</div>
+                    <div id="offline-card-capacity" style="color: var(--color-text-muted); font-size: 0.875rem;">Tank Capacity: 50 L</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 16px;">Log Offline Fuel Dispensation</h2>
+            <form id="offlineRenderedFillForm" novalidate>
+                <div class="form-group">
+                    <label for="offPlateConfirm" class="form-label">
+                        Confirm Plate (Last 3 Characters) <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" id="offPlateConfirm" name="plateConfirm" class="form-control" maxlength="4" autocapitalize="characters" placeholder="e.g. 2XA" required style="font-family: var(--font-mono); font-size: 1.25rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; text-align: center; max-width: 200px;">
+                    <span class="form-hint">Type the last 3 characters visible on the vehicle plate to confirm identity (D22).</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Fuel Product <span class="text-danger">*</span></label>
+                    <div style="display: flex; gap: 12px;">
+                        <label class="radio-card" style="flex: 1;">
+                            <input type="radio" id="offProductAgo" name="product" value="AGO">
+                            <span class="radio-card-label" style="text-align: center;">
+                                <span class="radio-title">AGO (Diesel)</span>
+                            </span>
+                        </label>
+                        <label class="radio-card" style="flex: 1;">
+                            <input type="radio" id="offProductPms" name="product" value="PMS" checked>
+                            <span class="radio-card-label" style="text-align: center;">
+                                <span class="radio-title">PMS (Petrol)</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="offLitres" class="form-label">Volume Dispensed (Litres) <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <input type="number" step="0.01" min="0.1" inputmode="decimal" id="offLitres" name="litres" class="form-control" required placeholder="0.00" style="font-size: 1.25rem; font-weight: 700;">
+                        <span class="input-addon input-addon-append">Litres</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="offPumpNumber" class="form-label">Pump Number <span class="text-danger">*</span></label>
+                    <input type="number" id="offPumpNumber" name="pumpNumber" class="form-control" value="1" min="1" max="16" required style="max-width: 140px;">
+                </div>
+
+                <div class="form-group">
+                    <label for="offOverrideReason" class="form-label">Override Reason (Optional)</label>
+                    <input type="text" id="offOverrideReason" name="overrideReason" class="form-control" placeholder="Required only if volume exceeds tank capacity cap">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" style="min-height: 48px; font-weight: 800; font-size: 1.125rem;">
+                    ⚡ Log Offline Fill
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Offline Receipt Section (PRD Section 8.1, F15) -->
+    <div id="offline-receipt-section" class="wizard-container hidden" style="max-width: 560px;" role="status" aria-live="polite">
+        <div class="card" style="text-align: center; border: 2px solid var(--color-primary); padding: 24px;">
+            <span style="font-size: 2.5rem;">⚡</span>
+            <h1 class="wizard-card-title" style="color: var(--color-primary); margin: 8px 0;">Offline Fill Queued!</h1>
+            <p class="wizard-card-desc">Saved locally. Will sync automatically when online (PRD F15).</p>
+            <div class="summary-details-card" style="text-align: left; margin: 16px 0;">
+                <div class="summary-row">
+                    <span class="summary-label">Plate:</span>
+                    <strong id="offline-rec-plate" class="summary-value">---</strong>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Volume:</span>
+                    <strong id="offline-rec-litres" class="summary-value">0.00 L</strong>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Fleet:</span>
+                    <span id="offline-rec-fleet" class="summary-value">---</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Captured:</span>
+                    <span id="offline-rec-time" class="summary-value">--:--:--</span>
+                </div>
+            </div>
+            <button type="button" id="offline-next-fill-btn" class="btn btn-primary btn-block" style="min-height: 48px; font-weight: 700; font-size: 1rem;">
+                ⛽ Next Fill
+            </button>
+        </div>
+    </div>
 </div>
 
 <script>

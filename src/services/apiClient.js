@@ -93,12 +93,21 @@ export class ApiClient {
                 signal,
             });
 
+            const etag = response.headers?.get?.('etag') || response.headers?.get?.('ETag') || null;
+
+            if (response.status === 304) {
+                if (options.withMeta) {
+                    return { notModified: true, status: 304, etag, data: null };
+                }
+                throw new ApiError('Not Modified', 304);
+            }
+
             const contentType = response.headers?.get?.('content-type') || '';
             let responseData = null;
 
             if (contentType.includes('application/json')) {
                 responseData = await response.json().catch(() => null);
-            } else {
+            } else if (typeof response.text === 'function') {
                 responseData = await response.text().catch(() => null);
             }
 
@@ -111,6 +120,15 @@ export class ApiClient {
                     || null;
 
                 throw new ApiError(message, response.status, details, responseData);
+            }
+
+            if (options.withMeta) {
+                return {
+                    data: responseData,
+                    etag,
+                    status: response.status,
+                    notModified: false,
+                };
             }
 
             return responseData;
@@ -259,6 +277,16 @@ export class ApiClient {
             getDaily: (token, query) => this.get('/readings', { token, query }),
             recordDaily: (token, data) => this.post('/readings/daily', data, { token }),
             updateOpening: (token, type, id, data) => this.patch(`/readings/${type}/${id}`, data, { token }),
+        };
+    }
+
+    get offline() {
+        return {
+            getStickerCache: (token, ifNoneMatch = null) => this.get('/offline/sticker-cache', {
+                token,
+                headers: ifNoneMatch ? { 'If-None-Match': ifNoneMatch } : {},
+                withMeta: true,
+            }),
         };
     }
 }

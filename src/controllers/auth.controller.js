@@ -89,7 +89,7 @@ export function createAuthController(apiClient = defaultApiClient) {
                 req.session.csrfToken = generateCsrfToken();
             }
 
-            return res.redirect('/login');
+            return res.redirect('/login?logout=1');
         },
     };
 }
