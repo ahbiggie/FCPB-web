@@ -20,6 +20,6 @@ export default {
     isTest,
     port: parseInt(process.env.PORT || '4000', 10),
     apiBaseUrl: process.env.API_BASE_URL || 'http://localhost:3000/api/v1',
-    sessionSecret: sessionSecret || 'fcpb-test-session-secret',
+    sessionSecret,
     apiTimeoutMs: parseInt(process.env.API_TIMEOUT_MS || '10000', 10),
 };

@@ -7,6 +7,7 @@ import { loadUser } from './middleware/auth.js';
 import { createMainRouter } from './routes/index.js';
 import defaultApiClient from './services/apiClient.js';
 import config from './config/env.js';
+import securityHeaders from './middleware/securityHeaders.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,8 +21,14 @@ export function createApp(options = {}) {
     app.set('view engine', 'ejs');
     app.set('views', path.join(rootDir, 'views'));
 
-    // Disable x-powered-by header
+    // Trust reverse proxy (Nginx, ALB, Cloudflare) in production for HTTPS detection (PRD Section 10)
+    if (config.isProduction || options.trustProxy) {
+        app.set('trust proxy', 1);
+    }
+
+    // Disable x-powered-by header and apply security headers (PRD Section 10)
     app.disable('x-powered-by');
+    app.use(securityHeaders());
 
     // Body parsing middleware (enforcing PRD Section 10 line 550 limit: 100kb)
     app.use(express.urlencoded({ extended: true, limit: '100kb' }));
@@ -67,6 +74,20 @@ export function createApp(options = {}) {
         if (statusCode >= 500) {
             // eslint-disable-next-line no-console
             console.error('[FCPB-web] Server Error:', err);
+        }
+
+        if (err.type === 'entity.too.large' || statusCode === 413) {
+            if (req.accepts('html')) {
+                return res.status(413).render('error', {
+                    title: 'Payload Too Large',
+                    message: 'Request payload exceeds 100kb limit',
+                    statusCode: 413,
+                });
+            }
+            return res.status(413).json({
+                success: false,
+                error: 'Request payload exceeds 100kb limit',
+            });
         }
 
         const displayMessage = (statusCode >= 500 && config.isProduction)
