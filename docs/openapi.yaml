@@ -2563,6 +2563,112 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /fleets/{id}/win-back-sms:
+    post:
+      summary: Send manager-triggered win-back SMS to fleet owner from Volume Watch
+      description: 'Dispatches a templated win-back SMS to the fleet owner, logged in SmsLog and as a FleetContact, and audited (PRD Section 2 D16, Section 5, F16-AC1). Strictly requires Manager action; never automatic. Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Fleet Account ID
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                vehicleId:
+                  type: integer
+                  nullable: true
+                  description: Optional specific stickered vehicle
+                trigger:
+                  type: string
+                  enum: [volume_drop, no_fill, other]
+                  default: volume_drop
+                  description: Volume Watch trigger reason
+                note:
+                  type: string
+                  nullable: true
+                  description: Optional manager outreach note
+                followUpAt:
+                  type: string
+                  format: date
+                  nullable: true
+                  description: Optional follow-up date (YYYY-MM-DD)
+                dedupeKey:
+                  type: string
+                  nullable: true
+                  description: Optional custom idempotency deduplication key
+                dryRun:
+                  type: boolean
+                  default: false
+                  description: Explicit dry-run override
+      responses:
+        '200':
+          description: Win-back SMS dispatched successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      success:
+                        type: boolean
+                        example: true
+                      recipient:
+                        type: string
+                        example: '+2348055550001'
+                      message:
+                        type: string
+                        example: 'Hello Rivers Logistics, we miss your fleet at Station Delta! We value your business and hope to see you back soon.'
+                      duplicate:
+                        type: boolean
+                        example: false
+                      smsLog:
+                        type: object
+                      fleetContact:
+                        $ref: '#/components/schemas/FleetContact'
+        '400':
+          description: Validation error (e.g. fleet suspended or inactive)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden (requires Manager or Admin role, or cross-station boundary violation)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Fleet account not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: SMS delivery failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /readings/daily:
     post:
       summary: Record daily forecourt pump and tank readings (Manager+)

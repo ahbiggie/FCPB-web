@@ -231,6 +231,30 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
 
 ---
 
+### Phase 9: P1 Win-Back SMS from Volume Watch (PRD Section 2 D16, Section 5, F16-AC1)
+- **Layer L2 (Domain: Win-Back SMS Trigger & Contact Logging):**
+  - Added `TEMPLATES.WIN_BACK` to `src/templates/smsTemplates.js` with concise GSM-160 compliant messaging (max 131 chars for non-voucher, 139 chars for voucher; guaranteed zero truncation).
+  - Implemented `volumeWatchService.sendWinBackSms`: strictly requires `staffUserId` (Manager/Admin action only; never automatic per PRD D16 & F16-AC1).
+  - Enforces station tenancy (D12) and manager role verification (`StaffUser` must be manager or admin at the station).
+  - Checks for valid, chronologically unexpired open voucher (`expiresAt > now`).
+  - Generates deterministic daily deduplication key (`win_back:${stationId}:${fleetId}:${vehicleId || 'fleet'}:${date}`) per PRD F7-AC2.
+  - Dispatches SMS via `notificationService.sendSms`, logs outreach in `FleetContact` (outcome: `win_back_sms_sent`), and creates `AuditLog` (`WIN_BACK_SMS_SENT`).
+  - Graceful delivery failure handling: on Termii delivery failure, records `FleetContact` with outcome `win_back_sms_failed`, suppresses `followUpAt` (keeping row in Volume Watch for attention), and logs `WIN_BACK_SMS_FAILED`.
+  - Comprehensive unit test coverage in `tests/unit/volumeWatchService.test.js` (15 tests) and `tests/unit/notificationService.test.js` (23 tests).
+  - Certified **Merge** by independent subagent reviewer (`docs/reviews/P9-L2-01.md`).
+- **Layer L3 (Interface: Win-Back SMS Endpoint):**
+  - Implemented `POST /api/v1/fleets/:id/win-back-sms` in `src/controllers/fleet.controller.js` and `src/routes/fleet.routes.js`.
+  - RBAC gate: restricted strictly to `manager` and `admin` roles (`requireManagerPlus`). Supervisor and attendant roles blocked with 403 Forbidden.
+  - Cross-station tenant isolation: Manager cannot trigger outreach for other stations' fleets (403); Admin has multi-station authority.
+  - Returns 404 for non-existent fleet; 400 for suspended or inactive fleet; 422 if SMS delivery fails.
+  - Automated integration tests: `tests/integration/winBackSms.test.js` (9 tests).
+  - Certified **Merge** by independent subagent reviewer (`docs/reviews/P9-L3-01.md`).
+- **Layer L4 (Contract & Documentation):**
+  - Updated `docs/openapi.yaml` with `POST /fleets/{id}/win-back-sms` specification, parameters, request body schema, and 200/400/401/403/404/422 response schemas.
+  - Updated `docs/BUILD_NOTES.md` and `README.md` across both repositories.
+
+---
+
 ## Vetted Packages Log
 *(Rule 8: needed, maintained, widely used, correctly spelled, compatible licence, pinned in lockfile)*
 
