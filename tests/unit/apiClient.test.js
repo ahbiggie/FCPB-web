@@ -181,4 +181,37 @@ describe('ApiClient Unit Tests', () => {
             }
         );
     });
+
+    it('reports and purchases service methods inject Bearer token and format endpoints correctly', async () => {
+        const calls = [];
+        const mockFetch = async (url, opts) => {
+            calls.push({ url, opts });
+            return {
+                ok: true,
+                status: 200,
+                headers: new Headers({ 'content-type': 'application/json' }),
+                json: async () => ({ success: true }),
+            };
+        };
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', fetch: mockFetch });
+
+        await client.reports.getVolumeWatchBadge('test-token');
+        assert.equal(calls[0].url, 'http://test.api/reports/volume-watch/badge');
+        assert.equal(calls[0].opts.headers.Authorization, 'Bearer test-token');
+
+        await client.purchases.getReviewQueue('test-token', { limit: 10, page: 2 });
+        assert.equal(calls[1].url, 'http://test.api/purchases/review?limit=10&page=2');
+        assert.equal(calls[1].opts.headers.Authorization, 'Bearer test-token');
+
+        await client.purchases.reviewPurchase('test-token', 42, { action: 'approve', reason: 'Verified' });
+        assert.equal(calls[2].url, 'http://test.api/purchases/42/review');
+        assert.equal(calls[2].opts.method, 'POST');
+        assert.match(calls[2].opts.body, /"action":"approve"/);
+
+        await client.purchases.voidPurchase('test-token', 42, { reason: 'Wrong pump' });
+        assert.equal(calls[3].url, 'http://test.api/purchases/42/void');
+        assert.equal(calls[3].opts.method, 'POST');
+        assert.match(calls[3].opts.body, /"reason":"Wrong pump"/);
+    });
 });

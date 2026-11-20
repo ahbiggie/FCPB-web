@@ -93,7 +93,7 @@ export class ApiClient {
                 signal,
             });
 
-            const contentType = response.headers.get('content-type') || '';
+            const contentType = response.headers?.get?.('content-type') || '';
             let responseData = null;
 
             if (contentType.includes('application/json')) {
@@ -160,6 +160,26 @@ export class ApiClient {
 
     get health() {
         return () => this.get('/health');
+    }
+
+    get reports() {
+        return {
+            getVolumeWatchBadge: (token) => this.get('/reports/volume-watch/badge', { token }),
+            getVolumeWatch: (token, query) => this.get('/reports/volume-watch', { token, query }),
+            getTopCustomers: (token, query) => this.get('/reports/top-customers', { token, query }),
+            getDailySummary: (token, query) => this.get('/reports/daily', { token, query }),
+            getVolumeVsBaseline: (token, query) => this.get('/reports/volume-vs-baseline', { token, query }),
+        };
+    }
+
+    get purchases() {
+        return {
+            getReviewQueue: (token, query) => this.get('/purchases/review', { token, query }),
+            reviewPurchase: (token, id, data) => this.post(`/purchases/${id}/review`, data, { token }),
+            voidPurchase: (token, id, data) => this.post(`/purchases/${id}/void`, data, { token }),
+            createPurchase: (token, data) => this.post('/purchases', data, { token }),
+            syncPurchases: (token, data) => this.post('/purchases/sync', data, { token }),
+        };
     }
 }
 

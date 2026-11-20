@@ -8,18 +8,18 @@
             <span class="status-text">Online</span>
         </div>
         <div class="sync-status">
-            <span class="sync-count"><%= badges.offlineQueuedFills %></span> queued fills
+            <span class="sync-count" id="offline-queued-count"><%= badges.offlineQueuedFills %></span> queued fills
         </div>
     </div>
 
     <section class="hero-action">
         <a href="/lookup" class="btn btn-hero btn-block">
-            <span class="hero-icon">⛽</span>
+            <span class="hero-icon" aria-hidden="true">⛽</span>
             <span class="action-text">LOG FILL</span>
         </a>
     </section>
 
-    <% if (user.role === 'manager' || user.role === 'admin') { %>
+    <% if (locals.user && (locals.user.role === 'manager' || locals.user.role === 'admin')) { %>
         <section class="manager-badges-section">
             <h2 class="section-title">Forecourt Attention</h2>
             <div class="badge-cards-grid">
@@ -39,28 +39,28 @@
         <h2 class="section-title">Quick Actions</h2>
         <div class="quick-links-grid">
             <a href="/fleets/new" class="quick-link-card">
-                <span class="quick-icon">📋</span>
+                <span class="quick-icon" aria-hidden="true">📋</span>
                 <span class="quick-title">New Fleet Onboarding</span>
             </a>
             <a href="/prospects" class="quick-link-card">
-                <span class="quick-icon">💼</span>
+                <span class="quick-icon" aria-hidden="true">💼</span>
                 <span class="quick-title">Prospects Pipeline</span>
             </a>
             <a href="/reports/top-customers" class="quick-link-card">
-                <span class="quick-icon">📊</span>
+                <span class="quick-icon" aria-hidden="true">📊</span>
                 <span class="quick-title">Top Customers</span>
             </a>
-            <% if (user.role === 'manager' || user.role === 'admin') { %>
-                <a href="/today" class="quick-link-card">
-                    <span class="quick-icon">📅</span>
-                    <span class="quick-title">Today's Summary</span>
-                </a>
+            <a href="/today" class="quick-link-card">
+                <span class="quick-icon" aria-hidden="true">📅</span>
+                <span class="quick-title">Today's Summary</span>
+            </a>
+            <% if (locals.user && (locals.user.role === 'manager' || locals.user.role === 'admin')) { %>
                 <a href="/readings/daily" class="quick-link-card">
-                    <span class="quick-icon">📝</span>
+                    <span class="quick-icon" aria-hidden="true">📝</span>
                     <span class="quick-title">Daily Meter Close</span>
                 </a>
                 <a href="/settings" class="quick-link-card">
-                    <span class="quick-icon">⚙️</span>
+                    <span class="quick-icon" aria-hidden="true">⚙️</span>
                     <span class="quick-title">Station Settings</span>
                 </a>
             <% } %>
