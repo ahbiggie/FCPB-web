@@ -45,11 +45,14 @@
                     <a href="/reports/top-customers" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/reports') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/reports') ? 'page' : 'false' %>">
                         <span>🏆</span> Top Customers
                     </a>
-                    <a href="/prospects" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/prospects') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/prospects') ? 'page' : 'false' %>">
-                        <span>🎯</span> Prospects
-                    </a>
                     <a href="/settings" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/settings') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/settings') ? 'page' : 'false' %>">
                         <span>⚙️</span> Settings
+                    </a>
+                <% } %>
+
+                <% if (user.role === 'supervisor' || user.role === 'manager' || user.role === 'admin') { %>
+                    <a href="/prospects" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/prospects') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/prospects') ? 'page' : 'false' %>">
+                        <span>🎯</span> Prospects
                     </a>
                 <% } %>
             </div>

@@ -1,0 +1,315 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 860px;">
+        <!-- Header Card -->
+        <div class="card" style="margin-bottom: 24px;">
+            <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--color-border); padding-bottom: 16px;">
+                <div>
+                    <div style="font-size: 0.8125rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px;">
+                        Target Acquisition Prospect #<%= prospect.id %>
+                    </div>
+                    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-bottom: 8px;">
+                        <%= prospect.companyName %>
+                    </h1>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <%
+                            const stLower = String(prospect.stage || '').toLowerCase();
+                            let badgeClass = 'badge-secondary';
+                            if (stLower === 'new') badgeClass = 'badge-info';
+                            else if (stLower === 'contacted') badgeClass = 'badge-warning';
+                            else if (stLower === 'interested') badgeClass = 'badge-primary';
+                            else if (stLower === 'onboarded') badgeClass = 'badge-success';
+                            else if (stLower === 'lost') badgeClass = 'badge-danger';
+                            const displayStage = prospect.stage ? (prospect.stage.charAt(0).toUpperCase() + prospect.stage.slice(1).toLowerCase()) : 'New';
+                        %>
+                        <span class="badge <%= badgeClass %>" style="font-size: 0.8125rem; padding: 4px 10px;">
+                            Stage: <%= displayStage %>
+                        </span>
+                        <span class="badge badge-info" style="font-size: 0.8125rem; text-transform: capitalize;">
+                            <%= String(prospect.industrySegment || 'Other').replace('_', ' ') %>
+                        </span>
+                    </div>
+                </div>
+
+                <div style="text-align: right;">
+                    <div style="font-size: 0.8125rem; color: var(--color-text-muted); font-weight: 600;">Next Follow-Up</div>
+                    <div style="font-family: var(--font-mono); font-size: 1.125rem; font-weight: 800; color: var(--color-primary); margin-top: 2px;">
+                        <%= prospect.nextFollowUpAt ? prospect.nextFollowUpAt.split('T')[0] : 'None Scheduled' %>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
+                        Created: <%= prospect.createdAt ? new Date(prospect.createdAt).toLocaleDateString() : 'Active' %>
+                    </div>
+                </div>
+            </header>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; font-size: 0.9375rem;">
+                <div>
+                    <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Contact Person:</span>
+                    <strong><%= prospect.contactName %></strong>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Mobile Phone:</span>
+                    <a href="tel:<%= prospect.phone %>" style="color: var(--color-primary); font-weight: 700; text-decoration: none;">
+                        📞 <%= prospect.phone %>
+                    </a>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Fleet Size & Volume:</span>
+                    <strong><%= prospect.fleetSize || 1 %> vehicles</strong>
+                    <span style="color: var(--color-text-muted); font-size: 0.8125rem;">
+                        (<%= prospect.estMonthlyLitres ? Number(prospect.estMonthlyLitres).toLocaleString() + ' L/mo' : 'Volume unstated' %>)
+                    </span>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Route Corridor:</span>
+                    <strong><%= prospect.corridor || 'Not specified' %></strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conversion to Active Fleet Section (PRD F9-AC5) -->
+        <div class="card" style="margin-bottom: 24px; border: 2px solid var(--color-primary-light); background-color: #f8fafc;">
+            <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                <div>
+                    <h2 style="font-size: 1.125rem; font-weight: 700; color: var(--color-primary-dark);">
+                        Fleet Account Onboarding (F9-AC5)
+                    </h2>
+                    <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-top: 2px;">
+                        Convert this acquisition prospect into an active fleet loyalty account.
+                    </p>
+                </div>
+
+                <% const isConvertedOrOnboarded = String(prospect.stage || '').toLowerCase() === 'onboarded' || Boolean(prospect.convertedFleetId); %>
+                <% if (isConvertedOrOnboarded) { %>
+                    <span class="badge badge-success" style="font-size: 0.875rem; padding: 6px 14px;">
+                        ✓ Converted to Active Fleet
+                    </span>
+                <% } %>
+            </header>
+
+            <% if (isConvertedOrOnboarded) { %>
+                <div style="display: flex; gap: 12px; align-items: center; margin-top: 8px;">
+                    <span style="font-size: 0.9375rem;">
+                        This prospect has been converted to <strong>Fleet Account #<%= prospect.convertedFleetId || '' %></strong>.
+                    </span>
+                    <% if (prospect.convertedFleetId) { %>
+                        <a href="/fleets/<%= prospect.convertedFleetId %>" class="btn btn-primary" style="font-size: 0.8125rem; padding: 6px 14px;">
+                            View Fleet Account ➜
+                        </a>
+                    <% } %>
+                </div>
+            <% } else { %>
+                <form action="/prospects/<%= prospect.id %>/convert" method="POST" style="margin-top: 8px;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                        <button type="submit" class="btn btn-primary" style="font-weight: 700; height: 44px;">
+                            🚀 Convert to Active Fleet Account
+                        </button>
+                        <a href="/fleets/new?prospectId=<%= prospect.id %>" class="btn btn-secondary" style="font-size: 0.875rem; height: 44px; line-height: 42px;">
+                            Launch Guided Onboarding Wizard
+                        </a>
+                    </div>
+                </form>
+            <% } %>
+        </div>
+
+        <!-- Stage Update Form (PRD F9-AC2) -->
+        <% if (!isConvertedOrOnboarded) { %>
+            <div class="card" style="margin-bottom: 24px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px;">
+                    Update Pipeline Stage (PRD F9-AC2)
+                </h2>
+
+                <form action="/prospects/<%= prospect.id %>/stage" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: flex-end;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="stageSelect" class="form-label" style="font-size: 0.8125rem;">New Stage</label>
+                            <select id="stageSelect" name="stage" class="form-select" onchange="toggleLossReason(this.value)">
+                                <option value="New" <%= stLower === 'new' ? 'selected' : '' %>>New</option>
+                                <option value="Contacted" <%= stLower === 'contacted' ? 'selected' : '' %>>Contacted</option>
+                                <option value="Interested" <%= stLower === 'interested' ? 'selected' : '' %>>Interested</option>
+                                <option value="Lost" <%= stLower === 'lost' ? 'selected' : '' %>>Lost (Requires Reason)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="lossReasonGroup" style="margin-bottom: 0;">
+                            <label for="lossReason" class="form-label" style="font-size: 0.8125rem;">
+                                Loss Reason <span class="text-danger">*</span> <span style="font-size: 0.75rem; color: var(--color-text-muted);">(Required if stage is Lost)</span>
+                            </label>
+                            <input type="text"
+                                   id="lossReason"
+                                   name="lossReason"
+                                   class="form-control"
+                                   placeholder="e.g. Existing corporate card contract or competitor discount"
+                                   value="<%= prospect.lostReason || prospect.lossReason || '' %>">
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <button type="submit" class="btn btn-secondary" style="height: 48px; min-width: 120px; font-weight: 700;">
+                                Save Stage ✓
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        <% } %>
+
+        <!-- Log Activity Form (PRD F9-AC3) -->
+        <div class="card" style="margin-bottom: 24px;">
+            <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">
+                Log Outreach Activity Touchpoint
+            </h2>
+            <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                Record phone calls, visits, and meetings. Every touchpoint is append-only (PRD F9-AC3).
+            </p>
+
+            <form action="/prospects/<%= prospect.id %>/activities" method="POST" id="activityForm">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="activityType" class="form-label" style="font-size: 0.8125rem;">Touchpoint Type <span class="text-danger">*</span></label>
+                        <select id="activityType" name="type" class="form-select" required>
+                            <option value="call">📞 Phone Call</option>
+                            <option value="visit">🚗 Forecourt / Office Visit</option>
+                            <option value="meeting">🤝 In-Person Meeting</option>
+                            <option value="sms">💬 SMS Follow-up</option>
+                            <option value="other">📝 Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="outcome" class="form-label" style="font-size: 0.8125rem;">Outcome</label>
+                        <select id="outcome" name="outcome" class="form-select">
+                            <option value="reached">Contact Reached / Discussed</option>
+                            <option value="interested">Interested in Loyalty Program</option>
+                            <option value="meeting_scheduled">Meeting Scheduled</option>
+                            <option value="callback_requested">Call Back Requested</option>
+                            <option value="no_answer">No Answer / Left Message</option>
+                            <option value="not_interested">Not Interested</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nextFollowUpAt" class="form-label" style="font-size: 0.8125rem;">Next Follow-Up</label>
+                        <input type="date"
+                               id="nextFollowUpAt"
+                               name="nextFollowUpAt"
+                               class="form-control"
+                               min="<%= locals.todayStr || '' %>">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="note" class="form-label" style="font-size: 0.8125rem;">
+                        Outreach Notes & Next Steps <span class="text-danger">*</span>
+                    </label>
+                    <textarea id="note"
+                              name="note"
+                              class="form-control"
+                              rows="3"
+                              required
+                              placeholder="Describe discussion, customer reaction, sticker interest, or agreed next steps..."></textarea>
+                </div>
+
+                <div>
+                    <button type="submit" class="btn btn-primary" style="font-weight: 700; height: 44px;">
+                        📌 Log Activity Touchpoint
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Activity Timeline Section (PRD F9-AC3) -->
+        <div class="card">
+            <header style="margin-bottom: 16px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700;">
+                    Activity History Timeline (<%= activities ? activities.length : 0 %>)
+                </h2>
+            </header>
+
+            <% if (activities && activities.length > 0) { %>
+                <div class="activity-timeline" style="display: flex; flex-direction: column; gap: 16px;">
+                    <% activities.forEach(function(act) { %>
+                        <%
+                            let icon = '📝';
+                            if (act.type === 'call') icon = '📞';
+                            else if (act.type === 'visit') icon = '🚗';
+                            else if (act.type === 'meeting') icon = '🤝';
+                            else if (act.type === 'SMS') icon = '💬';
+                        %>
+                        <div style="border-left: 3px solid var(--color-primary); padding-left: 14px; position: relative;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                <div style="font-weight: 700; font-size: 0.9375rem;">
+                                    <span style="margin-right: 4px;"><%= icon %></span>
+                                    <span style="text-transform: uppercase;"><%= act.type %></span>
+                                    <span class="badge badge-secondary" style="font-size: 0.6875rem; text-transform: capitalize; margin-left: 6px;">
+                                        <%= String(act.outcome || '').replace('_', ' ') %>
+                                    </span>
+                                </div>
+                                <div style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                    <%= act.createdAt ? new Date(act.createdAt).toLocaleString() : 'Recent' %>
+                                </div>
+                            </div>
+                            <div style="font-size: 0.875rem; color: var(--color-text); margin-top: 4px; line-height: 1.4;">
+                                <%= act.note %>
+                            </div>
+                            <% if (act.nextFollowUpAt) { %>
+                                <div style="font-size: 0.75rem; color: var(--color-primary); font-weight: 600; margin-top: 4px;">
+                                    ⏰ Next Follow-up: <%= act.nextFollowUpAt.split('T')[0] %>
+                                </div>
+                            <% } %>
+                        </div>
+                    <% }); %>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 24px; color: var(--color-text-muted);">
+                    <div>No activities logged yet for this target prospect.</div>
+                    <div style="font-size: 0.8125rem; margin-top: 4px;">
+                        Use the form above to record your first phone call or forecourt visit.
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <div style="margin-top: 24px; text-align: center; display: flex; gap: 12px; justify-content: center;">
+            <a href="/prospects" class="btn btn-secondary">
+                🎯 Prospects Board
+            </a>
+            <a href="/" class="btn btn-secondary">
+                🏠 Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleLossReason(stage) {
+        var group = document.getElementById('lossReasonGroup');
+        var input = document.getElementById('lossReason');
+        if (!group) return;
+        var isLost = String(stage || '').toLowerCase() === 'lost';
+        if (isLost) {
+            group.style.display = 'block';
+            if (input) input.setAttribute('required', 'required');
+        } else {
+            group.style.display = 'none';
+            if (input) input.removeAttribute('required');
+        }
+    }
+
+    // Progressive enhancement: if JS is enabled, synchronize lossReason visibility with initial selection
+    document.addEventListener('DOMContentLoaded', function() {
+        var select = document.getElementById('stageSelect');
+        if (select) {
+            toggleLossReason(select.value);
+        }
+    });
+</script>
+
+<%- include('../partials/footer') %>

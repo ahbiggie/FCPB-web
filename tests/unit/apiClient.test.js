@@ -274,26 +274,46 @@ describe('ApiClient Unit Tests', () => {
         assert.equal(calls[7].url, 'http://test.api/prospects/99');
         assert.equal(calls[7].opts.method, 'GET');
 
-        // Lookup
-        await client.lookup.lookupSticker('tok-1', '023');
-        assert.equal(calls[8].url, 'http://test.api/lookup/023');
+        await client.prospects.list('tok-1', { stage: 'New' });
+        assert.equal(calls[8].url, 'http://test.api/prospects?stage=New');
         assert.equal(calls[8].opts.method, 'GET');
 
-        await client.lookup.verifyPlateConfirm('tok-1', { sessionId: 'uuid-1', plateConfirm: '2XA' });
-        assert.equal(calls[9].url, 'http://test.api/lookup/plate-confirm');
+        await client.prospects.create('tok-1', { companyName: 'Transit Ltd' });
+        assert.equal(calls[9].url, 'http://test.api/prospects');
         assert.equal(calls[9].opts.method, 'POST');
+
+        await client.prospects.update('tok-1', 99, { stage: 'Contacted' });
+        assert.equal(calls[10].url, 'http://test.api/prospects/99');
+        assert.equal(calls[10].opts.method, 'PATCH');
+
+        await client.prospects.addActivity('tok-1', 99, { type: 'call', note: 'Discussed' });
+        assert.equal(calls[11].url, 'http://test.api/prospects/99/activities');
+        assert.equal(calls[11].opts.method, 'POST');
+
+        await client.prospects.convert('tok-1', 99, {});
+        assert.equal(calls[12].url, 'http://test.api/prospects/99/convert');
+        assert.equal(calls[12].opts.method, 'POST');
+
+        // Lookup
+        await client.lookup.lookupSticker('tok-1', '023');
+        assert.equal(calls[13].url, 'http://test.api/lookup/023');
+        assert.equal(calls[13].opts.method, 'GET');
+
+        await client.lookup.verifyPlateConfirm('tok-1', { sessionId: 'uuid-1', plateConfirm: '2XA' });
+        assert.equal(calls[14].url, 'http://test.api/lookup/plate-confirm');
+        assert.equal(calls[14].opts.method, 'POST');
 
         // Station
         await client.station.getPrices('tok-1');
-        assert.equal(calls[10].url, 'http://test.api/station/prices');
-        assert.equal(calls[10].opts.method, 'GET');
+        assert.equal(calls[15].url, 'http://test.api/station/prices');
+        assert.equal(calls[15].opts.method, 'GET');
 
         await client.station.getPumps('tok-1');
-        assert.equal(calls[11].url, 'http://test.api/station/pumps');
-        assert.equal(calls[11].opts.method, 'GET');
+        assert.equal(calls[16].url, 'http://test.api/station/pumps');
+        assert.equal(calls[16].opts.method, 'GET');
 
         await client.station.getAttendants('tok-1');
-        assert.equal(calls[12].url, 'http://test.api/station/attendants');
-        assert.equal(calls[12].opts.method, 'GET');
+        assert.equal(calls[17].url, 'http://test.api/station/attendants');
+        assert.equal(calls[17].opts.method, 'GET');
     });
 });

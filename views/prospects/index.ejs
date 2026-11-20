@@ -1,0 +1,178 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 960px;">
+        <!-- Header -->
+        <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 1.625rem; font-weight: 800; color: var(--color-text);">
+                    🎯 Commercial Prospects Pipeline
+                </h1>
+                <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 4px;">
+                    Track target commercial fleets from outreach through onboarding.
+                </p>
+            </div>
+            <div>
+                <a href="/prospects/new" class="btn btn-primary" style="font-weight: 700; height: 44px; display: inline-flex; align-items: center; gap: 6px;">
+                    <span>➕</span> Register New Prospect
+                </a>
+            </div>
+        </header>
+
+        <!-- Stage Filter Navigation Tabs (PRD F9-AC4) -->
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+            <% const stages = ['all', 'New', 'Contacted', 'Interested', 'Onboarded', 'Lost']; %>
+            <% stages.forEach(function(s) { %>
+                <a href="/prospects?stage=<%= s %>&dueFollowUpsOnly=<%= dueFollowUpsOnly %>&search=<%= encodeURIComponent(search) %>"
+                   class="btn <%= selectedStage === s ? 'btn-primary' : 'btn-secondary' %>"
+                   style="font-size: 0.8125rem; height: 38px; line-height: 26px; padding: 4px 12px;">
+                    <%= s === 'all' ? 'All Prospects' : s %>
+                    <span class="badge" style="background-color: rgba(255,255,255,0.25); margin-left: 4px; font-size: 0.75rem;">
+                        <%= stageCounts[s] || 0 %>
+                    </span>
+                </a>
+            <% }); %>
+
+            <a href="/prospects?stage=<%= selectedStage %>&dueFollowUpsOnly=<%= dueFollowUpsOnly ? 'false' : 'true' %>&search=<%= encodeURIComponent(search) %>"
+               class="btn <%= dueFollowUpsOnly ? 'btn-danger' : 'btn-outline' %>"
+               style="font-size: 0.8125rem; height: 38px; line-height: 26px; padding: 4px 12px; margin-left: auto;">
+                ⏰ Due / Overdue Follow-ups (<%= stageCounts.dueFollowUps || 0 %>)
+            </a>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="card" style="margin-bottom: 20px; padding: 14px;">
+            <form action="/prospects" method="GET" style="display: flex; gap: 10px; align-items: center;">
+                <input type="hidden" name="stage" value="<%= selectedStage %>">
+                <input type="hidden" name="dueFollowUpsOnly" value="<%= dueFollowUpsOnly %>">
+                <input type="text"
+                       name="search"
+                       class="form-control"
+                       placeholder="Search by company name, contact, or phone..."
+                       value="<%= search || '' %>"
+                       style="flex: 1;">
+                <button type="submit" class="btn btn-secondary" style="height: 48px; min-width: 90px; font-weight: 700;">
+                    🔍 Search
+                </button>
+                <% if (search) { %>
+                    <a href="/prospects?stage=<%= selectedStage %>&dueFollowUpsOnly=<%= dueFollowUpsOnly %>" class="btn btn-outline" style="height: 48px; line-height: 46px; text-decoration: none;">
+                        Clear
+                    </a>
+                <% } %>
+            </form>
+        </div>
+
+        <!-- Prospects Table -->
+        <div class="card">
+            <% if (prospects && prospects.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Company / Contact</th>
+                                <th>Phone</th>
+                                <th>Segment & Corridor</th>
+                                <th class="num-cell">Fleet Size</th>
+                                <th>Stage</th>
+                                <th>Next Follow-up</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% prospects.forEach(function(p) { %>
+                                <%
+                                    const stageLower = String(p.stage || '').toLowerCase();
+                                    const isOverdue = p.nextFollowUpAt && p.nextFollowUpAt.split('T')[0] <= todayStr && stageLower !== 'onboarded' && stageLower !== 'lost';
+                                    let stageBadgeClass = 'badge-secondary';
+                                    if (stageLower === 'new') stageBadgeClass = 'badge-info';
+                                    else if (stageLower === 'contacted') stageBadgeClass = 'badge-warning';
+                                    else if (stageLower === 'interested') stageBadgeClass = 'badge-primary';
+                                    else if (stageLower === 'onboarded') stageBadgeClass = 'badge-success';
+                                    else if (stageLower === 'lost') stageBadgeClass = 'badge-danger';
+                                    const displayStage = p.stage ? (p.stage.charAt(0).toUpperCase() + p.stage.slice(1).toLowerCase()) : 'New';
+                                %>
+                                <tr>
+                                    <td>
+                                        <a href="/prospects/<%= p.id %>" style="color: var(--color-text); font-weight: 700; text-decoration: none;">
+                                            <%= p.companyName %>
+                                        </a>
+                                        <div style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                            Contact: <%= p.contactName %>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a href="tel:<%= p.phone %>" style="color: var(--color-primary); font-weight: 600; text-decoration: none; font-size: 0.8125rem;">
+                                            <%= p.phone %>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <div style="font-size: 0.8125rem; font-weight: 600; text-transform: capitalize;">
+                                            <%= String(p.industrySegment || 'Other').replace('_', ' ') %>
+                                        </div>
+                                        <% if (p.corridor) { %>
+                                            <div style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                                Corridor: <%= p.corridor %>
+                                            </div>
+                                        <% } %>
+                                    </td>
+                                    <td class="num-cell">
+                                        <strong><%= p.fleetSize || 1 %> vehicles</strong>
+                                        <% if (p.estMonthlyLitres) { %>
+                                            <div style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                                ~<%= Number(p.estMonthlyLitres).toLocaleString() %> L/mo
+                                            </div>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <span class="badge <%= stageBadgeClass %>" style="font-size: 0.75rem;">
+                                            <%= displayStage %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <% if (p.nextFollowUpAt) { %>
+                                            <div style="font-size: 0.8125rem; font-weight: <%= isOverdue ? '800' : '600' %>; color: <%= isOverdue ? 'var(--color-danger)' : 'var(--color-text)' %>;">
+                                                <%= p.nextFollowUpAt.split('T')[0] %>
+                                                <% if (isOverdue) { %>
+                                                    <span class="badge badge-danger" style="font-size: 0.6875rem; padding: 1px 4px;">DUE</span>
+                                                <% } %>
+                                            </div>
+                                        <% } else { %>
+                                            <span style="color: var(--color-text-muted); font-size: 0.8125rem;">—</span>
+                                        <% } %>
+                                    </td>
+                                    <td style="text-align: right; white-space: nowrap;">
+                                        <a href="/prospects/<%= p.id %>" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 10px; height: 34px; line-height: 24px;">
+                                            View & Activity ➜
+                                        </a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 40px 16px; color: var(--color-text-muted);">
+                    <div style="font-size: 2.5rem; margin-bottom: 8px;">🎯</div>
+                    <div style="font-weight: 700; font-size: 1.125rem; color: var(--color-text);">No Prospects Found</div>
+                    <p style="margin-top: 4px; font-size: 0.875rem;">
+                        No commercial prospects matching the selected stage filter or search criteria.
+                    </p>
+                    <div style="margin-top: 16px;">
+                        <a href="/prospects/new" class="btn btn-primary">
+                            ➕ Register First Target Prospect
+                        </a>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <div style="margin-top: 24px; text-align: center;">
+            <a href="/" class="btn btn-secondary">
+                🏠 Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

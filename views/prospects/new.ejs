@@ -1,0 +1,172 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 680px;">
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">Register Target Prospect</h1>
+                <p class="wizard-card-desc">Add a commercial fleet target to the station acquisition pipeline (PRD F9).</p>
+            </header>
+
+            <form action="/prospects/new" method="POST" id="prospectForm" novalidate>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <!-- 1. Company Information -->
+                <div class="form-group">
+                    <label for="companyName" class="form-label">
+                        Company / Fleet Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="companyName"
+                           name="companyName"
+                           class="form-control"
+                           required
+                           placeholder="e.g. Dantata Commercial Haulage Ltd"
+                           value="<%= locals.formData ? (formData.companyName || '') : '' %>"
+                           autofocus>
+                </div>
+
+                <!-- 2. Contact Person & Phone -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+                    <div class="form-group">
+                        <label for="contactName" class="form-label">
+                            Contact Person / Fleet Manager <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               id="contactName"
+                               name="contactName"
+                               class="form-control"
+                               required
+                               placeholder="e.g. Alhaji Garba Sani"
+                               value="<%= locals.formData ? (formData.contactName || '') : '' %>">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone" class="form-label">
+                            Contact Mobile Phone <span class="text-danger">*</span>
+                        </label>
+                        <input type="tel"
+                               id="phone"
+                               name="phone"
+                               class="form-control"
+                               required
+                               placeholder="e.g. +2348031234567"
+                               value="<%= locals.formData ? (formData.phone || '') : '' %>">
+                        <span class="form-hint">Used for outreach logging and SMS notifications.</span>
+                    </div>
+                </div>
+
+                <!-- 3. Fleet Size & Est Volume -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+                    <div class="form-group">
+                        <label for="fleetSize" class="form-label">
+                            Estimated Fleet Size (Vehicles) <span class="text-danger">*</span>
+                        </label>
+                        <input type="number"
+                               id="fleetSize"
+                               name="fleetSize"
+                               class="form-control"
+                               required
+                               min="1"
+                               placeholder="e.g. 15"
+                               value="<%= locals.formData ? (formData.fleetSize || '1') : '1' %>">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="estMonthlyLitres" class="form-label">
+                            Est. Monthly Consumption (Litres)
+                        </label>
+                        <input type="number"
+                               id="estMonthlyLitres"
+                               name="estMonthlyLitres"
+                               class="form-control"
+                               placeholder="e.g. 4500"
+                               value="<%= locals.formData ? (formData.estMonthlyLitres || '') : '' %>">
+                    </div>
+                </div>
+
+                <!-- 4. Industry Segment & Route Corridor -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+                    <div class="form-group">
+                        <label for="industrySegment" class="form-label">Industry Segment</label>
+                        <select id="industrySegment" name="industrySegment" class="form-select">
+                            <%
+                                const segments = [
+                                    { value: 'logistics', label: 'Logistics & Delivery' },
+                                    { value: 'haulage', label: 'Heavy Haulage & Freight' },
+                                    { value: 'passenger_transport', label: 'Commercial Passenger Transport' },
+                                    { value: 'construction', label: 'Construction & Earthmoving' },
+                                    { value: 'agriculture', label: 'Agriculture & Farm Transit' },
+                                    { value: 'other', label: 'General / Other Corporate' },
+                                ];
+                                const selectedSeg = locals.formData ? formData.industrySegment : 'logistics';
+                            %>
+                            <% segments.forEach(function(s) { %>
+                                <option value="<%= s.value %>" <%= selectedSeg === s.value ? 'selected' : '' %>>
+                                    <%= s.label %>
+                                </option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="corridor" class="form-label">Primary Route Corridor</label>
+                        <input type="text"
+                               id="corridor"
+                               name="corridor"
+                               class="form-control"
+                               placeholder="e.g. Kaduna–Abuja Expressway"
+                               value="<%= locals.formData ? (formData.corridor || '') : '' %>">
+                        <span class="form-hint">Regular route pattern for fuel refilling.</span>
+                    </div>
+                </div>
+
+                <!-- 5. Fuel Products Used -->
+                <div class="form-group">
+                    <label class="form-label">Primary Fuel Products Required</label>
+                    <div style="display: flex; gap: 16px; margin-top: 6px;">
+                        <label class="checkbox-card" style="flex: 1;">
+                            <input type="checkbox"
+                                   name="products"
+                                   value="AGO"
+                                   <%= (!locals.formData) || (locals.formData && Array.isArray(formData.products) && formData.products.includes('AGO')) || (locals.formData && formData.products === 'AGO') ? 'checked' : '' %>>
+                            <span class="checkbox-label">
+                                <strong>AGO</strong> (Automotive Gas Oil / Diesel)
+                            </span>
+                        </label>
+                        <label class="checkbox-card" style="flex: 1;">
+                            <input type="checkbox"
+                                   name="products"
+                                   value="PMS"
+                                   <%= (!locals.formData) || (locals.formData && Array.isArray(formData.products) && formData.products.includes('PMS')) || (locals.formData && formData.products === 'PMS') ? 'checked' : '' %>>
+                            <span class="checkbox-label">
+                                <strong>PMS</strong> (Premium Motor Spirit / Petrol)
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 6. Next Follow-Up Date -->
+                <div class="form-group">
+                    <label for="nextFollowUpAt" class="form-label">Initial Follow-Up Date</label>
+                    <input type="date"
+                           id="nextFollowUpAt"
+                           name="nextFollowUpAt"
+                           class="form-control"
+                           value="<%= locals.formData ? (formData.nextFollowUpAt || '') : '' %>">
+                    <span class="form-hint">Set scheduled reminder for outreach visit or phone call.</span>
+                </div>
+
+                <div class="wizard-actions">
+                    <a href="/prospects" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary" style="font-weight: 700; height: 50px;">
+                        REGISTER PROSPECT ✓
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
