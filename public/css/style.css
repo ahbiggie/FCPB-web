@@ -1,0 +1,416 @@
+/* Fuel Station Forecourt Fleet Loyalty - Mobile-First Stylesheet */
+:root {
+    --color-primary: #0f5132;
+    --color-primary-dark: #0a3622;
+    --color-primary-light: #d1e7dd;
+    --color-accent: #ffc107;
+    --color-danger: #842029;
+    --color-danger-bg: #f8d7da;
+    --color-warning: #664d03;
+    --color-warning-bg: #fff3cd;
+    --color-info: #055160;
+    --color-info-bg: #cff4fc;
+    --color-bg: #f8f9fa;
+    --color-surface: #ffffff;
+    --color-text: #212529;
+    --color-text-muted: #6c757d;
+    --color-border: #dee2e6;
+    --font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --touch-min: 48px;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-family);
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    line-height: 1.5;
+    font-size: 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.site-header {
+    background-color: var(--color-primary);
+    color: #ffffff;
+    padding: 12px 16px;
+}
+
+.header-container {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.brand-link {
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1.125rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--touch-min);
+}
+
+.user-menu {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-info {
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+}
+
+.badge-supervisor { background-color: var(--color-info-bg); color: var(--color-info); }
+.badge-manager { background-color: var(--color-warning-bg); color: var(--color-warning); }
+.badge-admin { background-color: var(--color-danger-bg); color: var(--color-danger); }
+
+.main-container {
+    flex: 1;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+/* Buttons (touch target >= 48px) */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-min);
+    min-width: var(--touch-min);
+    padding: 12px 20px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+    transition: background-color 0.15s ease-in-out;
+}
+
+.btn-primary {
+    background-color: var(--color-primary);
+    color: #ffffff;
+}
+
+.btn-primary:hover, .btn-primary:focus {
+    background-color: var(--color-primary-dark);
+}
+
+.btn-outline {
+    background-color: transparent;
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+.btn-sm {
+    min-height: var(--touch-min);
+    min-width: var(--touch-min);
+    padding: 8px 14px;
+    font-size: 0.875rem;
+}
+
+.btn-lg {
+    min-height: 54px;
+    font-size: 1.125rem;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.btn-action-hero {
+    background-color: var(--color-primary);
+    color: #ffffff;
+    padding: 24px;
+    font-size: 1.5rem;
+    letter-spacing: 0.5px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(15, 81, 50, 0.25);
+}
+
+.action-icon {
+    font-size: 2.25rem;
+}
+
+/* Forms */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 0.9375rem;
+}
+
+.form-control {
+    width: 100%;
+    min-height: var(--touch-min);
+    padding: 12px 14px;
+    font-size: 1rem;
+    font-family: inherit;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.2);
+}
+
+.form-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+}
+
+/* Alerts */
+.alert {
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9375rem;
+}
+
+.alert-danger {
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger);
+    border: 1px solid #f5c2c7;
+}
+
+/* Auth Cards */
+.auth-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+    padding: 24px 16px;
+}
+
+.auth-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.auth-icon {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 8px;
+}
+
+.auth-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.auth-subtitle {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
+
+/* Dashboard */
+.status-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    margin-bottom: 20px;
+    font-size: 0.875rem;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.status-online { background-color: #198754; }
+.status-offline { background-color: #dc3545; }
+
+.section-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin: 24px 0 12px;
+}
+
+.badge-cards-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+@media (min-width: 480px) {
+    .badge-cards-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.badge-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    min-height: var(--touch-min);
+}
+
+.badge-card-warning {
+    background-color: var(--color-warning-bg);
+    color: var(--color-warning);
+    border: 1px solid #ffe69c;
+}
+
+.badge-card-info {
+    background-color: var(--color-info-bg);
+    color: var(--color-info);
+    border: 1px solid #b6effb;
+}
+
+.badge-count {
+    font-size: 1.75rem;
+    font-weight: 800;
+}
+
+.badge-label {
+    font-weight: 600;
+    font-size: 0.9375rem;
+}
+
+.quick-links-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.quick-link-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    padding: 20px 12px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    color: var(--color-text);
+    min-height: 90px;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.quick-link-card:hover, .quick-link-card:focus {
+    border-color: var(--color-primary);
+    background-color: #f1f8f4;
+}
+
+.quick-icon {
+    font-size: 1.75rem;
+}
+
+/* Error page */
+.error-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 16px;
+}
+
+.error-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 32px 24px;
+    text-align: center;
+    max-width: 480px;
+    width: 100%;
+}
+
+.error-code {
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: var(--color-primary);
+    line-height: 1;
+    margin-bottom: 12px;
+}
+
+.error-title {
+    font-size: 1.375rem;
+    margin-bottom: 8px;
+}
+
+.error-message {
+    color: var(--color-text-muted);
+    margin-bottom: 24px;
+}
+
+/* Footer */
+.site-footer {
+    padding: 20px 16px;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    margin-top: auto;
+}

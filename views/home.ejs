@@ -1,0 +1,71 @@
+<%- include('partials/head', { title: title }) %>
+<%- include('partials/header') %>
+
+<div class="dashboard-page">
+    <div class="status-banner">
+        <div class="connection-status">
+            <span class="status-dot status-online" aria-label="Status: Online"></span>
+            <span class="status-text">Online</span>
+        </div>
+        <div class="sync-status">
+            <span class="sync-count"><%= badges.offlineQueuedFills %></span> queued fills
+        </div>
+    </div>
+
+    <section class="hero-action">
+        <a href="/fill" class="btn btn-action-hero btn-block">
+            <span class="action-icon">⛽</span>
+            <span class="action-text">LOG FILL</span>
+        </a>
+    </section>
+
+    <% if (user.role === 'manager' || user.role === 'admin') { %>
+        <section class="manager-badges-section">
+            <h2 class="section-title">Forecourt Attention</h2>
+            <div class="badge-cards-grid">
+                <a href="/volume-watch" class="badge-card badge-card-warning">
+                    <span class="badge-count"><%= badges.volumeWatchUncontacted %></span>
+                    <span class="badge-label">Volume Watch (Not Contacted)</span>
+                </a>
+                <a href="/review-queue" class="badge-card badge-card-info">
+                    <span class="badge-count"><%= badges.fillsToReview %></span>
+                    <span class="badge-label">Fills Pending Review</span>
+                </a>
+            </div>
+        </section>
+    <% } %>
+
+    <section class="quick-links-section">
+        <h2 class="section-title">Quick Actions</h2>
+        <div class="quick-links-grid">
+            <a href="/fleets/new" class="quick-link-card">
+                <span class="quick-icon">📋</span>
+                <span class="quick-title">New Fleet Onboarding</span>
+            </a>
+            <a href="/prospects" class="quick-link-card">
+                <span class="quick-icon">💼</span>
+                <span class="quick-title">Prospects Pipeline</span>
+            </a>
+            <a href="/reports/top-customers" class="quick-link-card">
+                <span class="quick-icon">📊</span>
+                <span class="quick-title">Top Customers</span>
+            </a>
+            <% if (user.role === 'manager' || user.role === 'admin') { %>
+                <a href="/today" class="quick-link-card">
+                    <span class="quick-icon">📅</span>
+                    <span class="quick-title">Today's Summary</span>
+                </a>
+                <a href="/readings/daily" class="quick-link-card">
+                    <span class="quick-icon">📝</span>
+                    <span class="quick-title">Daily Meter Close</span>
+                </a>
+                <a href="/settings" class="quick-link-card">
+                    <span class="quick-icon">⚙️</span>
+                    <span class="quick-title">Station Settings</span>
+                </a>
+            <% } %>
+        </div>
+    </section>
+</div>
+
+<%- include('partials/footer') %>

@@ -172,13 +172,29 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
 
 ---
 
+### Phase 7: Web Application (PRD Section 9, D13, ADR-003)
+- **Layer W1 (Scaffolding & Auth Client):**
+  - Application Scaffolding: Node/Express server in `FCPB-web` configured with EJS template engine (auto-escaping enabled), semantic layout views, and static assets.
+  - Server-to-Server API Client: `src/services/apiClient.js` implementing typed `ApiError`, 10-second timeout (`AbortSignal.timeout`), and server-to-server HTTP proxying to `/api/v1` without exposing tokens to browser storage.
+  - Session & CSRF Security: `cookie-session` with `httpOnly`, `SameSite=Lax`, and `secure: isProduction`. Double-submit crypto-secure CSRF middleware (`src/middleware/csrf.js`) protecting all form posts.
+  - Authentication & RBAC Guards: `src/middleware/auth.js` implementing `requireAuth`, `requireRole`, `loadUser`, and `redirectIfAuthenticated`.
+  - Routes & Controllers: `src/controllers/auth.controller.js` (`GET /login`, `POST /login`, `POST /logout`), `src/controllers/home.controller.js` (`GET /`).
+  - Automated tests: 20 automated tests passing (9 unit tests in `tests/unit/apiClient.test.js`, 11 integration tests in `tests/integration/routes.test.js`).
+
+---
+
 ## Vetted Packages Log
 *(Rule 8: needed, maintained, widely used, correctly spelled, compatible licence, pinned in lockfile)*
 
-| Package | Version | Purpose | Why standard library was insufficient | Vetted Date |
-|---|---|---|---|---|
-| `bcryptjs` | 2.4.3 | Password hashing with cost ≥ 10 per PRD F1-AC1 | PRD explicitly mandates bcrypt compatibility; pure JS avoids native build issues | 2026-11-18 |
-| `jsonwebtoken` | 9.0.2 | JWT generation & verification for 15-minute access tokens (F1-AC2) | Industry standard RFC 7519 implementation with robust expiry & signature checks | 2026-11-18 |
+| Package | Version | License | Purpose | Why standard library was insufficient | Vetted Date |
+|---|---|---|---|---|---|
+| `bcryptjs` | 2.4.3 | MIT | Password hashing with cost ≥ 10 per PRD F1-AC1 | PRD explicitly mandates bcrypt compatibility; pure JS avoids native build issues | 2026-11-18 |
+| `jsonwebtoken` | 9.0.2 | MIT | JWT generation & verification for 15-minute access tokens (F1-AC2) | Industry standard RFC 7519 implementation with robust expiry & signature checks | 2026-11-18 |
+| `express` | 5.3.0 | MIT | Web server framework for server-rendered HTML/CSS (PRD Section 9, D13, ADR-003) | Standard production Node HTTP framework with robust middleware ecosystem | 2026-11-20 |
+| `ejs` | 7.0.2 | Apache-2.0 | Server-side template engine with automatic HTML escaping (PRD Section 9) | Fast, minimal template engine with auto-escaping; no client-side runtime | 2026-11-20 |
+| `cookie-session` | 2.1.1 | MIT | Stateless signed cookie sessions for httpOnly session management (ADR-003) | Lightweight cookie-based session storage; no external Redis requirement on low-cost single-node deployment | 2026-11-20 |
+| `dotenv` | 18.0.10 | BSD-2-Clause | Environment configuration management | Loads `.env` configuration securely | 2026-11-20 |
+| `supertest` | 7.3.2 | MIT | HTTP route and middleware integration testing (devDependency) | Industry-standard Express integration testing harness | 2026-11-20 |
 
 ---
 

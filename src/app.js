@@ -1,0 +1,95 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
+import express from 'express';
+import sessionMiddleware from './middleware/session.js';
+import csrfProtection from './middleware/csrf.js';
+import { loadUser } from './middleware/auth.js';
+import { createMainRouter } from './routes/index.js';
+import defaultApiClient from './services/apiClient.js';
+import config from './config/env.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
+
+export function createApp(options = {}) {
+    const app = express();
+    const apiClient = options.apiClient || defaultApiClient;
+
+    // View engine setup (EJS with auto-escaping)
+    app.set('view engine', 'ejs');
+    app.set('views', path.join(rootDir, 'views'));
+
+    // Disable x-powered-by header
+    app.disable('x-powered-by');
+
+    // Body parsing middleware (enforcing PRD Section 10 line 550 limit: 100kb)
+    app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+    app.use(express.json({ limit: '100kb' }));
+
+    // Static assets
+    app.use(express.static(path.join(rootDir, 'public')));
+
+    // Session management (httpOnly, SameSite=Lax cookie per ADR-003)
+    app.use(sessionMiddleware);
+
+    // CSRF protection on all form submissions and API state-changing routes
+    app.use(csrfProtection);
+
+    // Load user session profile into view locals
+    app.use(loadUser);
+
+    // Mount application routes
+    const mainRouter = options.router || createMainRouter(apiClient);
+    app.use('/', mainRouter);
+
+    // 404 Handler
+    app.use((req, res) => {
+        if (req.accepts('html')) {
+            return res.status(404).render('error', {
+                title: 'Page Not Found',
+                message: `The requested page (${req.originalUrl}) could not be found.`,
+                statusCode: 404,
+            });
+        }
+        return res.status(404).json({
+            success: false,
+            error: 'Endpoint not found',
+        });
+    });
+
+    // Central Error Handler
+    // eslint-disable-next-line no-unused-vars
+    app.use((err, req, res, next) => {
+        const statusCode = err.status || err.statusCode || 500;
+        const message = err.message || 'An unexpected internal server error occurred';
+
+        if (statusCode >= 500) {
+            // eslint-disable-next-line no-console
+            console.error('[FCPB-web] Server Error:', err);
+        }
+
+        const displayMessage = (statusCode >= 500 && config.isProduction)
+            ? 'An unexpected internal server error occurred. Please contact technical support.'
+            : message;
+
+        if (req.accepts('html')) {
+            return res.status(statusCode).render('error', {
+                title: statusCode === 403 ? 'Access Forbidden' : 'Application Error',
+                message: displayMessage,
+                statusCode,
+            });
+        }
+
+        return res.status(statusCode).json({
+            success: false,
+            error: displayMessage,
+            code: err.code || null,
+        });
+    });
+
+    return app;
+}
+
+export const defaultApp = createApp();
+export default defaultApp;

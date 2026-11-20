@@ -1,0 +1,184 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { ApiClient, ApiError } from '../../src/services/apiClient.js';
+
+describe('ApiClient Unit Tests', () => {
+    it('initializes with default base URL and timeout', () => {
+        const client = new ApiClient({ baseUrl: 'http://example.com/api/v1', timeoutMs: 5000 });
+        assert.equal(client.baseUrl, 'http://example.com/api/v1');
+        assert.equal(client.timeoutMs, 5000);
+    });
+
+    it('strips trailing slashes from base URL', () => {
+        const client = new ApiClient({ baseUrl: 'http://example.com/api/v1///' });
+        assert.equal(client.baseUrl, 'http://example.com/api/v1');
+    });
+
+    it('serializes query parameters correctly', async () => {
+        let requestedUrl = null;
+        const mockFetch = async (url) => {
+            requestedUrl = url;
+            return {
+                ok: true,
+                status: 200,
+                headers: new Headers({ 'content-type': 'application/json' }),
+                json: async () => ({ success: true }),
+            };
+        };
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', fetch: mockFetch });
+        await client.get('/items', { query: { page: 1, filter: 'active', empty: '' } });
+
+        assert.equal(requestedUrl, 'http://test.api/items?page=1&filter=active');
+    });
+
+    it('injects Bearer token into Authorization header', async () => {
+        let requestedHeaders = null;
+        const mockFetch = async (url, options) => {
+            requestedHeaders = options.headers;
+            return {
+                ok: true,
+                status: 200,
+                headers: new Headers({ 'content-type': 'application/json' }),
+                json: async () => ({ success: true }),
+            };
+        };
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', fetch: mockFetch });
+        await client.get('/protected', { token: 'jwt.token.abc' });
+
+        assert.equal(requestedHeaders.Authorization, 'Bearer jwt.token.abc');
+    });
+
+    it('serializes JSON data payload on POST requests', async () => {
+        let sentBody = null;
+        let sentHeaders = null;
+        const mockFetch = async (url, options) => {
+            sentBody = options.body;
+            sentHeaders = options.headers;
+            return {
+                ok: true,
+                status: 201,
+                headers: new Headers({ 'content-type': 'application/json' }),
+                json: async () => ({ success: true, id: 10 }),
+            };
+        };
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', fetch: mockFetch });
+        const res = await client.post('/items', { name: 'Fuel', litres: 50 });
+
+        assert.equal(sentHeaders['Content-Type'], 'application/json');
+        assert.deepEqual(JSON.parse(sentBody), { name: 'Fuel', litres: 50 });
+        assert.equal(res.id, 10);
+    });
+
+    it('transforms non-200 HTTP responses into typed ApiError with status and details', async () => {
+        const mockFetch = async () => ({
+            ok: false,
+            status: 422,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => ({
+                success: false,
+                message: 'Closing meter cannot be less than opening meter',
+                details: [{ field: 'closingMeter', error: 'Too low' }],
+            }),
+        });
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', fetch: mockFetch });
+
+        await assert.rejects(
+            async () => client.post('/readings', {}),
+            (err) => {
+                assert.ok(err instanceof ApiError);
+                assert.equal(err.statusCode, 422);
+                assert.equal(err.message, 'Closing meter cannot be less than opening meter');
+                assert.equal(err.isValidationError, true);
+                assert.deepEqual(err.details, [{ field: 'closingMeter', error: 'Too low' }]);
+                return true;
+            }
+        );
+    });
+
+    it('handles 401 Unauthenticated correctly', async () => {
+        const mockFetch = async () => ({
+            ok: false,
+            status: 401,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => ({ message: 'Invalid credentials' }),
+        });
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', fetch: mockFetch });
+
+        await assert.rejects(
+            async () => client.auth.login('+2348011223344', 'badpass'),
+            (err) => {
+                assert.ok(err instanceof ApiError);
+                assert.equal(err.statusCode, 401);
+                assert.equal(err.isUnauthorized, true);
+                assert.equal(err.message, 'Invalid credentials');
+                return true;
+            }
+        );
+    });
+
+    it('handles 403 Forbidden correctly', async () => {
+        const mockFetch = async () => ({
+            ok: false,
+            status: 403,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => ({ message: 'Admin role required' }),
+        });
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', fetch: mockFetch });
+
+        await assert.rejects(
+            async () => client.get('/admin/costs', { token: 'supervisor-token' }),
+            (err) => {
+                assert.ok(err instanceof ApiError);
+                assert.equal(err.statusCode, 403);
+                assert.equal(err.isForbidden, true);
+                return true;
+            }
+        );
+    });
+
+    it('handles request timeout by aborting with 504 error on AbortError', async () => {
+        const mockFetch = async () => {
+            const abortErr = new Error('The operation was aborted');
+            abortErr.name = 'AbortError';
+            throw abortErr;
+        };
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', timeoutMs: 50, fetch: mockFetch });
+
+        await assert.rejects(
+            async () => client.get('/slow-endpoint'),
+            (err) => {
+                assert.ok(err instanceof ApiError);
+                assert.equal(err.statusCode, 504);
+                assert.match(err.message, /timed out/);
+                return true;
+            }
+        );
+    });
+
+    it('handles native Node TimeoutError with 504 status code', async () => {
+        const mockFetch = async () => {
+            const timeoutErr = new Error('The operation was aborted due to timeout');
+            timeoutErr.name = 'TimeoutError';
+            throw timeoutErr;
+        };
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', timeoutMs: 50, fetch: mockFetch });
+
+        await assert.rejects(
+            async () => client.get('/timeout-endpoint'),
+            (err) => {
+                assert.ok(err instanceof ApiError);
+                assert.equal(err.statusCode, 504);
+                assert.match(err.message, /timed out/);
+                return true;
+            }
+        );
+    });
+});

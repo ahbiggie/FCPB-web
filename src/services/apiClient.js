@@ -1,0 +1,167 @@
+import config from '../config/env.js';
+
+export class ApiError extends Error {
+    constructor(message, statusCode, details = null, raw = null) {
+        super(message);
+        this.name = 'ApiError';
+        this.statusCode = statusCode;
+        this.details = details;
+        this.raw = raw;
+    }
+
+    get isNotFound() {
+        return this.statusCode === 404;
+    }
+
+    get isUnauthorized() {
+        return this.statusCode === 401;
+    }
+
+    get isForbidden() {
+        return this.statusCode === 403;
+    }
+
+    get isConflict() {
+        return this.statusCode === 409;
+    }
+
+    get isValidationError() {
+        return this.statusCode === 400 || this.statusCode === 422;
+    }
+}
+
+export class ApiClient {
+    constructor(options = {}) {
+        this.baseUrl = (options.baseUrl || config.apiBaseUrl).replace(/\/+$/, '');
+        this.timeoutMs = options.timeoutMs || config.apiTimeoutMs;
+        // Injected fetch function (useful for mocking in unit tests)
+        this._fetch = options.fetch || globalThis.fetch;
+    }
+
+    async request(endpoint, options = {}) {
+        const {
+            method = 'GET',
+            data = null,
+            token = null,
+            query = null,
+            headers = {},
+            timeout = this.timeoutMs,
+        } = options;
+
+        let url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+
+        if (query && Object.keys(query).length > 0) {
+            const searchParams = new URLSearchParams();
+            for (const [key, val] of Object.entries(query)) {
+                if (val !== undefined && val !== null && val !== '') {
+                    searchParams.append(key, String(val));
+                }
+            }
+            const qs = searchParams.toString();
+            if (qs) {
+                url += (url.includes('?') ? '&' : '?') + qs;
+            }
+        }
+
+        const requestHeaders = {
+            Accept: 'application/json',
+            ...headers,
+        };
+
+        if (token) {
+            requestHeaders.Authorization = `Bearer ${token}`;
+        }
+
+        let body = null;
+        if (data !== null && data !== undefined) {
+            if (typeof data === 'object') {
+                requestHeaders['Content-Type'] = 'application/json';
+                body = JSON.stringify(data);
+            } else {
+                body = String(data);
+            }
+        }
+
+        // Use native AbortSignal.timeout (PRD Section 9, Rule 7: 10s ceiling on cellular forecourt 3G)
+        const signal = AbortSignal.timeout(timeout);
+
+        try {
+            const response = await this._fetch(url, {
+                method,
+                headers: requestHeaders,
+                body,
+                signal,
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+            let responseData = null;
+
+            if (contentType.includes('application/json')) {
+                responseData = await response.json().catch(() => null);
+            } else {
+                responseData = await response.text().catch(() => null);
+            }
+
+            if (!response.ok) {
+                const message = (responseData && typeof responseData === 'object' && (responseData.message || responseData.error))
+                    ? (responseData.message || responseData.error)
+                    : `API request failed with status ${response.status}`;
+
+                const details = (responseData && typeof responseData === 'object' && (responseData.details || responseData.errors))
+                    || null;
+
+                throw new ApiError(message, response.status, details, responseData);
+            }
+
+            return responseData;
+        } catch (err) {
+            // Check for both AbortError and native Node TimeoutError
+            if (err.name === 'AbortError' || err.name === 'TimeoutError' || err.code === 23) {
+                throw new ApiError(`API request timed out after ${timeout}ms`, 504);
+            }
+            if (err instanceof ApiError) {
+                throw err;
+            }
+            throw new ApiError(`Network or connection error: ${err.message}`, 503, null, err);
+        }
+    }
+
+    get(endpoint, options = {}) {
+        return this.request(endpoint, { ...options, method: 'GET' });
+    }
+
+    post(endpoint, data = null, options = {}) {
+        return this.request(endpoint, { ...options, method: 'POST', data });
+    }
+
+    patch(endpoint, data = null, options = {}) {
+        return this.request(endpoint, { ...options, method: 'PATCH', data });
+    }
+
+    put(endpoint, data = null, options = {}) {
+        return this.request(endpoint, { ...options, method: 'PUT', data });
+    }
+
+    delete(endpoint, options = {}) {
+        return this.request(endpoint, { ...options, method: 'DELETE' });
+    }
+
+    // High-level service methods
+    get auth() {
+        return {
+            login: (phone, password) => this.post('/auth/login', { phone, password }),
+            me: (token) => this.get('/auth/me', { token }),
+            refresh: (refreshToken) => this.post('/auth/refresh', {}, {
+                headers: { Cookie: `refreshToken=${refreshToken}` },
+            }),
+            logout: (token) => this.post('/auth/logout', {}, { token }),
+        };
+    }
+
+    get health() {
+        return () => this.get('/health');
+    }
+}
+
+export const defaultApiClient = new ApiClient();
+export default defaultApiClient;

@@ -1,0 +1,22 @@
+<header class="site-header">
+    <div class="header-container">
+        <a href="/" class="brand-link">
+            <span class="brand-logo">⛽</span>
+            <span class="brand-title">Fleet Loyalty</span>
+        </a>
+
+        <% if (locals.user) { %>
+            <div class="user-menu">
+                <span class="user-info">
+                    <strong><%= user.fullName %></strong>
+                    <span class="badge badge-<%= user.role %>"><%= user.role.toUpperCase() %></span>
+                </span>
+                <form action="/logout" method="POST" class="logout-form">
+                    <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+                    <button type="submit" class="btn btn-outline">Log out</button>
+                </form>
+            </div>
+        <% } %>
+    </div>
+</header>
+<main class="main-container">

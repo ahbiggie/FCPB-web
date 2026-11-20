@@ -1,0 +1,15 @@
+<%- include('partials/head', { title: typeof title !== 'undefined' ? title : 'Error' }) %>
+<%- include('partials/header') %>
+
+<div class="error-container">
+    <div class="error-card">
+        <div class="error-code"><%= typeof statusCode !== 'undefined' ? statusCode : 500 %></div>
+        <h1 class="error-title"><%= typeof title !== 'undefined' ? title : 'Something went wrong' %></h1>
+        <p class="error-message"><%= typeof message !== 'undefined' ? message : 'An unexpected error occurred while processing your request.' %></p>
+        <div class="error-actions">
+            <a href="/" class="btn btn-primary">Return to Home</a>
+        </div>
+    </div>
+</div>
+
+<%- include('partials/footer') %>
