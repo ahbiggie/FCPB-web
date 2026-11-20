@@ -75,6 +75,22 @@ body {
     flex-direction: column;
 }
 
+/* Accessible High-Contrast Focus Visible Outline for Outdoor Forecourt Use (WCAG 2.4.7) */
+:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* Accessibility: Respect Reduced Motion Preferences (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
 /* ==========================================================================
    Header & Navigation
    ========================================================================== */
@@ -401,6 +417,11 @@ body {
     outline: none;
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.2);
+}
+
+.form-control:focus-visible, .form-select:focus-visible, .form-textarea:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 1px;
 }
 
 .form-control.is-invalid, .form-select.is-invalid {

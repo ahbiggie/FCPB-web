@@ -14,7 +14,7 @@
                 </p>
             </div>
             <div>
-                <a href="/prospects/new" class="btn btn-primary" style="font-weight: 700; height: 44px; display: inline-flex; align-items: center; gap: 6px;">
+                <a href="/prospects/new" class="btn btn-primary" style="font-weight: 700; min-height: var(--touch-min); height: 48px; line-height: 46px; display: inline-flex; align-items: center; gap: 6px;">
                     <span>➕</span> Register New Prospect
                 </a>
             </div>
@@ -26,7 +26,7 @@
             <% stages.forEach(function(s) { %>
                 <a href="/prospects?stage=<%= s %>&dueFollowUpsOnly=<%= dueFollowUpsOnly %>&search=<%= encodeURIComponent(search) %>"
                    class="btn <%= selectedStage === s ? 'btn-primary' : 'btn-secondary' %>"
-                   style="font-size: 0.8125rem; height: 38px; line-height: 26px; padding: 4px 12px;">
+                   style="font-size: 0.8125rem; min-height: var(--touch-min); height: 48px; line-height: 46px; padding: 0 14px;">
                     <%= s === 'all' ? 'All Prospects' : s %>
                     <span class="badge" style="background-color: rgba(255,255,255,0.25); margin-left: 4px; font-size: 0.75rem;">
                         <%= stageCounts[s] || 0 %>
@@ -36,7 +36,7 @@
 
             <a href="/prospects?stage=<%= selectedStage %>&dueFollowUpsOnly=<%= dueFollowUpsOnly ? 'false' : 'true' %>&search=<%= encodeURIComponent(search) %>"
                class="btn <%= dueFollowUpsOnly ? 'btn-danger' : 'btn-outline' %>"
-               style="font-size: 0.8125rem; height: 38px; line-height: 26px; padding: 4px 12px; margin-left: auto;">
+               style="font-size: 0.8125rem; min-height: var(--touch-min); height: 48px; line-height: 46px; padding: 0 14px; margin-left: auto;">
                 ⏰ Due / Overdue Follow-ups (<%= stageCounts.dueFollowUps || 0 %>)
             </a>
         </div>
@@ -142,7 +142,7 @@
                                         <% } %>
                                     </td>
                                     <td style="text-align: right; white-space: nowrap;">
-                                        <a href="/prospects/<%= p.id %>" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 10px; height: 34px; line-height: 24px;">
+                                        <a href="/prospects/<%= p.id %>" class="btn btn-secondary" style="font-size: 0.8125rem; padding: 0 14px; min-height: var(--touch-min); height: 48px; line-height: 46px;">
                                             View & Activity ➜
                                         </a>
                                     </td>

@@ -90,7 +90,7 @@
                                         </span>
                                     </td>
                                     <td style="text-align: right;">
-                                        <a href="/fleets/<%= f.id %>" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 10px; height: 36px; line-height: 26px;">
+                                        <a href="/fleets/<%= f.id %>" class="btn btn-secondary" style="font-size: 0.8125rem; padding: 0 14px; min-height: var(--touch-min); height: 48px; line-height: 46px;">
                                             Details ➜
                                         </a>
                                     </td>
@@ -103,7 +103,7 @@
                 <% if (locals.pages && pages > 1) { %>
                     <div class="pagination-controls" style="display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-border);">
                         <% if (page > 1) { %>
-                            <a href="/fleets?page=<%= page - 1 %>&search=<%= encodeURIComponent(search || '') %>" class="btn btn-secondary" style="font-size: 0.8125rem; height: 38px; line-height: 26px;">
+                            <a href="/fleets?page=<%= page - 1 %>&search=<%= encodeURIComponent(search || '') %>" class="btn btn-secondary" style="font-size: 0.8125rem; min-height: var(--touch-min); height: 48px; line-height: 46px; padding: 0 14px;">
                                 Previous
                             </a>
                         <% } %>
@@ -111,7 +111,7 @@
                             Page <strong><%= page %></strong> of <strong><%= pages %></strong>
                         </span>
                         <% if (page < pages) { %>
-                            <a href="/fleets?page=<%= page + 1 %>&search=<%= encodeURIComponent(search || '') %>" class="btn btn-secondary" style="font-size: 0.8125rem; height: 38px; line-height: 26px;">
+                            <a href="/fleets?page=<%= page + 1 %>&search=<%= encodeURIComponent(search || '') %>" class="btn btn-secondary" style="font-size: 0.8125rem; min-height: var(--touch-min); height: 48px; line-height: 46px; padding: 0 14px;">
                                 Next
                             </a>
                         <% } %>

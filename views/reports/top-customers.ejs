@@ -16,7 +16,7 @@
             <div style="display: flex; gap: 10px; align-items: center;">
                 <a href="/reports/top-customers?period=<%= period %>&product=<%= product %>&groupBy=<%= groupBy %>&format=csv"
                    class="btn btn-secondary"
-                   style="font-weight: 700; height: 44px; display: inline-flex; align-items: center; gap: 6px;">
+                   style="font-weight: 700; min-height: var(--touch-min); height: 48px; line-height: 46px; display: inline-flex; align-items: center; gap: 6px;">
                     <span>📥</span> Export CSV
                 </a>
             </div>
@@ -61,7 +61,7 @@
                 </div>
 
                 <div>
-                    <button type="submit" class="btn btn-primary" style="height: 44px; min-width: 90px; font-weight: 700;">
+                    <button type="submit" class="btn btn-primary" style="min-height: var(--touch-min); height: 48px; min-width: 90px; font-weight: 700;">
                         Filter
                     </button>
                 </div>

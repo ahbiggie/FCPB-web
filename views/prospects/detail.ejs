@@ -104,10 +104,10 @@
                 <form action="/prospects/<%= prospect.id %>/convert" method="POST" style="margin-top: 8px;">
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                        <button type="submit" class="btn btn-primary" style="font-weight: 700; height: 44px;">
+                        <button type="submit" class="btn btn-primary" style="font-weight: 700; min-height: var(--touch-min); height: 48px; line-height: 46px;">
                             🚀 Convert to Active Fleet Account
                         </button>
-                        <a href="/fleets/new?prospectId=<%= prospect.id %>" class="btn btn-secondary" style="font-size: 0.875rem; height: 44px; line-height: 42px;">
+                        <a href="/fleets/new?prospectId=<%= prospect.id %>" class="btn btn-secondary" style="font-size: 0.875rem; min-height: var(--touch-min); height: 48px; line-height: 46px;">
                             Launch Guided Onboarding Wizard
                         </a>
                     </div>
@@ -218,7 +218,7 @@
                 </div>
 
                 <div>
-                    <button type="submit" class="btn btn-primary" style="font-weight: 700; height: 44px;">
+                    <button type="submit" class="btn btn-primary" style="font-weight: 700; min-height: var(--touch-min); height: 48px; line-height: 46px;">
                         📌 Log Activity Touchpoint
                     </button>
                 </div>
