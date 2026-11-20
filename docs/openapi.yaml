@@ -2,18 +2,17 @@ openapi: 3.0.3
 info:
   title: Fuel Station Customer Insight & Fleet Loyalty API
   version: 1.0.0
-  description: >
-    Production pilot REST API for commercial fleet loyalty, sticker lookup,
-    and pump/tank readings at a Nigerian fuel retail station (PRD v1.4).
+  description: 'Production pilot REST API for commercial fleet loyalty, sticker lookup, and pump/tank readings at a Nigerian
+    fuel retail station (PRD v1.4).
+
+    '
 servers:
-  - url: http://localhost:3000/api/v1
-    description: Local development server
-  - url: /api/v1
-    description: Current host
-
+- url: http://localhost:3000/api/v1
+  description: Local development server
+- url: /api/v1
+  description: Current host
 security:
-  - BearerAuth: []
-
+- BearerAuth: []
 paths:
   /health:
     get:
@@ -43,11 +42,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /auth/login:
     post:
       summary: Staff login
-      description: Authenticates staff via phone number and password. Returns a short-lived access token (15m) and sets an httpOnly refresh cookie (7d).
+      description: Authenticates staff via phone number and password. Returns a short-lived access token (15m) and sets an
+        httpOnly refresh cookie (7d).
       security: []
       requestBody:
         required: true
@@ -56,17 +55,17 @@ paths:
             schema:
               type: object
               required:
-                - phone
-                - password
+              - phone
+              - password
               properties:
                 phone:
                   type: string
-                  example: "+2348011223344"
+                  example: '+2348011223344'
                   description: E.164 normalized phone number
                 password:
                   type: string
                   format: password
-                  example: "StationPassword123!"
+                  example: StationPassword123!
       responses:
         '200':
           description: Successful authentication
@@ -74,7 +73,7 @@ paths:
             Set-Cookie:
               schema:
                 type: string
-                example: "refreshToken=abc123...; Path=/api/v1/auth; HttpOnly; SameSite=Lax"
+                example: refreshToken=abc123...; Path=/api/v1/auth; HttpOnly; SameSite=Lax
           content:
             application/json:
               schema:
@@ -90,7 +89,7 @@ paths:
                         $ref: '#/components/schemas/StaffUserProfile'
                       accessToken:
                         type: string
-                        example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
         '400':
           description: Validation error
           content:
@@ -109,14 +108,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /auth/refresh:
     post:
       summary: Refresh access token
       description: Rotates the refresh token and issues a new access token. Accepts token via cookie or request body.
       security:
-        - CookieAuth: []
-        - {}
+      - CookieAuth: []
+      - {}
       requestBody:
         required: false
         content:
@@ -134,7 +132,7 @@ paths:
             Set-Cookie:
               schema:
                 type: string
-                example: "refreshToken=xyz789...; Path=/api/v1/auth; HttpOnly; SameSite=Lax"
+                example: refreshToken=xyz789...; Path=/api/v1/auth; HttpOnly; SameSite=Lax
           content:
             application/json:
               schema:
@@ -156,15 +154,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /auth/logout:
     post:
       summary: Staff logout
-      description: Revokes the refresh token and clears the authentication cookie. Requires Bearer token or refresh cookie. Accepts optional refreshToken in request body.
+      description: Revokes the refresh token and clears the authentication cookie. Requires Bearer token or refresh cookie.
+        Accepts optional refreshToken in request body.
       security:
-        - BearerAuth: []
-        - CookieAuth: []
-        - {}
+      - BearerAuth: []
+      - CookieAuth: []
+      - {}
       requestBody:
         required: false
         content:
@@ -182,7 +180,7 @@ paths:
             Set-Cookie:
               schema:
                 type: string
-                example: "refreshToken=; Path=/api/v1/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                example: refreshToken=; Path=/api/v1/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT
           content:
             application/json:
               schema:
@@ -200,7 +198,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /auth/me:
     get:
       summary: Current staff profile
@@ -227,32 +224,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /fleets:
     get:
       summary: List fleet accounts
-      description: Returns paginated fleet accounts for the authenticated user's station (Supervisor+ per PRD F2, Section 8).
+      description: Returns paginated fleet accounts for the authenticated user's station (Supervisor+ per PRD F2, Section
+        8).
       parameters:
-        - in: query
-          name: page
-          schema:
-            type: integer
-            default: 1
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 20
-        - in: query
-          name: status
-          schema:
-            type: string
-            enum: [pending, active, suspended]
-        - in: query
-          name: search
-          schema:
-            type: string
-            description: Search term matching company, owner name, owner phone, or vehicle plate
+      - in: query
+        name: page
+        schema:
+          type: integer
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 20
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - pending
+          - active
+          - suspended
+      - in: query
+        name: search
+        schema:
+          type: string
+          description: Search term matching company, owner name, owner phone, or vehicle plate
       responses:
         '200':
           description: List of fleet accounts
@@ -288,10 +288,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
     post:
       summary: Onboard a commercial fleet account
-      description: Registers a new fleet account in pending status, triggers an initial 6-digit OTP, and records an audit log (PRD F2-AC1, F2-AC4, D2, D23).
+      description: Registers a new fleet account in pending status, triggers an initial 6-digit OTP, and records an audit
+        log (PRD F2-AC1, F2-AC4, D2, D23).
       requestBody:
         required: true
         content:
@@ -299,26 +299,32 @@ paths:
             schema:
               type: object
               required:
-                - companyName
-                - ownerName
-                - ownerPhone
+              - companyName
+              - ownerName
+              - ownerPhone
               properties:
                 companyName:
                   type: string
-                  example: "Kano Haulage Ltd"
+                  example: Kano Haulage Ltd
                 ownerName:
                   type: string
-                  example: "Alhaji Musa Sani"
+                  example: Alhaji Musa Sani
                 ownerPhone:
                   type: string
-                  example: "+2348033334455"
+                  example: '+2348033334455'
                 operatingPattern:
                   type: string
-                  enum: [daily, weekdays, haulage_trips, irregular]
+                  enum:
+                  - daily
+                  - weekdays
+                  - haulage_trips
+                  - irregular
                   default: daily
                 ownerType:
                   type: string
-                  enum: [company, individual]
+                  enum:
+                  - company
+                  - individual
                   default: company
                   description: PRD D2 & ADR-005 pooling determinant
                 vehicleCountDeclared:
@@ -330,8 +336,11 @@ paths:
                   type: array
                   items:
                     type: string
-                    enum: [PMS, AGO]
-                  default: [PMS]
+                    enum:
+                    - PMS
+                    - AGO
+                  default:
+                  - PMS
                 prospectId:
                   type: integer
                   nullable: true
@@ -365,17 +374,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /fleets/{id}:
     get:
       summary: Get fleet details
       description: Returns fleet account details, associated vehicles (with computed poolLevel), and drivers (PRD F2).
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
       responses:
         '200':
           description: Fleet details
@@ -401,17 +409,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /fleets/{id}/otp/send:
     post:
       summary: Request verification OTP
-      description: Re-sends a 6-digit verification OTP to the fleet owner phone with a 10m TTL and rate limiting (PRD F2-AC2, Section 8).
+      description: Re-sends a 6-digit verification OTP to the fleet owner phone with a 10m TTL and rate limiting (PRD F2-AC2,
+        Section 8).
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
       responses:
         '200':
           description: OTP dispatched
@@ -434,17 +442,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /fleets/{id}/otp/verify:
     post:
       summary: Verify fleet onboarding OTP
-      description: Verifies 6-digit OTP. If NDPA consent is already recorded, transitions fleet status to active (PRD F2-AC2, F2-AC5, Section 8).
+      description: Verifies 6-digit OTP. If NDPA consent is already recorded, transitions fleet status to active (PRD F2-AC2,
+        F2-AC5, Section 8).
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
       requestBody:
         required: true
         content:
@@ -452,11 +460,11 @@ paths:
             schema:
               type: object
               required:
-                - code
+              - code
               properties:
                 code:
                   type: string
-                  example: "123456"
+                  example: '123456'
       responses:
         '200':
           description: OTP verified
@@ -485,17 +493,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /fleets/{id}/consent:
     post:
       summary: Record NDPA consent
-      description: Records NDPA privacy consent. If OTP is already verified, transitions fleet status to active (PRD F2-AC2, F2-AC5).
+      description: Records NDPA privacy consent. If OTP is already verified, transitions fleet status to active (PRD F2-AC2,
+        F2-AC5).
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
       requestBody:
         required: false
         content:
@@ -505,8 +513,8 @@ paths:
               properties:
                 consentVersion:
                   type: string
-                  default: "1.0"
-                  example: "1.0"
+                  default: '1.0'
+                  example: '1.0'
       responses:
         '200':
           description: Consent recorded
@@ -523,17 +531,17 @@ paths:
                     example: NDPA consent recorded successfully
                   data:
                     $ref: '#/components/schemas/FleetAccount'
-
   /fleets/{id}/vehicles:
     post:
       summary: Add vehicle to fleet
-      description: Adds a vehicle to the fleet, normalizes plate number (uppercase without spaces), enforces tank capacity (1–60,000L for trucks/tankers), and evaluates poolLevel (PRD F2-AC3, F2-AC6, D2, D23).
+      description: Adds a vehicle to the fleet, normalizes plate number (uppercase without spaces), enforces tank capacity
+        (1–60,000L for trucks/tankers), and evaluates poolLevel (PRD F2-AC3, F2-AC6, D2, D23).
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
       requestBody:
         required: true
         content:
@@ -541,30 +549,40 @@ paths:
             schema:
               type: object
               required:
-                - plateNumber
-                - vehicleType
+              - plateNumber
+              - vehicleType
               properties:
                 plateNumber:
                   type: string
-                  example: "KBC123AA"
+                  example: KBC123AA
                 vehicleType:
                   type: string
-                  enum: [car, bus, truck, tanker, other]
+                  enum:
+                  - car
+                  - bus
+                  - truck
+                  - tanker
+                  - other
                   example: truck
                 usageCategory:
                   type: string
-                  enum: [road_transport, haulage, other]
+                  enum:
+                  - road_transport
+                  - haulage
+                  - other
                   default: other
                   description: PRD D2 & ADR-005 pooling determinant
                 make:
                   type: string
-                  example: "Mack"
+                  example: Mack
                 colour:
                   type: string
-                  example: "White"
+                  example: White
                 defaultProduct:
                   type: string
-                  enum: [PMS, AGO]
+                  enum:
+                  - PMS
+                  - AGO
                   example: AGO
                 tankCapacityLitres:
                   type: number
@@ -573,7 +591,7 @@ paths:
                 photoUrl:
                   type: string
                   nullable: true
-                  example: "https://storage.station.ng/vehicles/kbc123aa.jpg"
+                  example: https://storage.station.ng/vehicles/kbc123aa.jpg
       responses:
         '201':
           description: Vehicle created successfully
@@ -599,17 +617,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /fleets/{id}/drivers:
     post:
       summary: Add driver to fleet
       description: Adds a driver, normalizes phone number, and links them to fleet vehicles (PRD F2).
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
       requestBody:
         required: true
         content:
@@ -617,20 +634,22 @@ paths:
             schema:
               type: object
               required:
-                - fullName
-                - phone
+              - fullName
+              - phone
               properties:
                 fullName:
                   type: string
-                  example: "Garba Usman"
+                  example: Garba Usman
                 phone:
                   type: string
-                  example: "+2348022223344"
+                  example: '+2348022223344'
                 vehicleIds:
                   type: array
                   items:
                     type: integer
-                  example: [1, 2]
+                  example:
+                  - 1
+                  - 2
                 defaultVehicleId:
                   type: integer
                   nullable: true
@@ -660,11 +679,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /station/prices:
     get:
       summary: Get current active fuel prices
-      description: Returns the currently effective retail prices for PMS and AGO for the station. Landed cost is included only if caller is Admin (PRD F5-AC1, F5-AC2).
+      description: Returns the currently effective retail prices for PMS and AGO for the station. Landed cost is included
+        only if caller is Admin (PRD F5-AC1, F5-AC2).
       responses:
         '200':
           description: Current prices for station products
@@ -680,10 +699,10 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/StationPrice'
-
     put:
       summary: Update retail fuel price
-      description: Sets a new effective retail price per litre for PMS or AGO in Naira (Manager+). Dealer landed cost is stripped from response for non-admin callers (PRD Section 3.1, F5-AC1).
+      description: Sets a new effective retail price per litre for PMS or AGO in Naira (Manager+). Dealer landed cost is stripped
+        from response for non-admin callers (PRD Section 3.1, F5-AC1).
       requestBody:
         required: true
         content:
@@ -691,16 +710,18 @@ paths:
             schema:
               type: object
               required:
-                - product
-                - pricePerLitre
+              - product
+              - pricePerLitre
               properties:
                 product:
                   type: string
-                  enum: [PMS, AGO]
+                  enum:
+                  - PMS
+                  - AGO
                 pricePerLitre:
                   type: number
                   description: Retail price in Naira (e.g. 650.00 or 950.00; stored in integer kobo internally per ADR-004)
-                  example: 650.00
+                  example: 650.0
                 effectiveFrom:
                   type: string
                   format: date-time
@@ -732,7 +753,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /station/costs:
     put:
       summary: Update dealer landed cost
@@ -744,16 +764,18 @@ paths:
             schema:
               type: object
               required:
-                - product
-                - costPerLitre
+              - product
+              - costPerLitre
               properties:
                 product:
                   type: string
-                  enum: [PMS, AGO]
+                  enum:
+                  - PMS
+                  - AGO
                 costPerLitre:
                   type: number
                   description: Landed cost in Naira (e.g. 580.00; stored in integer kobo internally per ADR-004)
-                  example: 580.00
+                  example: 580.0
                 effectiveFrom:
                   type: string
                   format: date-time
@@ -779,7 +801,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /station/pumps:
     get:
       summary: List forecourt pumps
@@ -799,7 +820,6 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Pump'
-
     post:
       summary: Create forecourt pump
       description: Registers a new pump associated with an underground tank of matching product (Manager+).
@@ -810,15 +830,17 @@ paths:
             schema:
               type: object
               required:
-                - pumpNumber
-                - product
+              - pumpNumber
+              - product
               properties:
                 pumpNumber:
                   type: integer
                   example: 1
                 product:
                   type: string
-                  enum: [PMS, AGO]
+                  enum:
+                  - PMS
+                  - AGO
                 tankId:
                   type: integer
                   nullable: true
@@ -854,7 +876,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /station/tanks:
     get:
       summary: List underground tanks
@@ -874,7 +895,6 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Tank'
-
     post:
       summary: Create underground tank
       description: Registers an underground storage tank with capacity in litres (Manager+).
@@ -885,16 +905,18 @@ paths:
             schema:
               type: object
               required:
-                - name
-                - product
-                - capacityLitres
+              - name
+              - product
+              - capacityLitres
               properties:
                 name:
                   type: string
-                  example: "Tank 1"
+                  example: Tank 1
                 product:
                   type: string
-                  enum: [PMS, AGO]
+                  enum:
+                  - PMS
+                  - AGO
                 capacityLitres:
                   type: number
                   example: 45000
@@ -929,7 +951,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /station/attendants:
     get:
       summary: List pump attendants
@@ -949,7 +970,6 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/PumpAttendant'
-
     post:
       summary: Register pump attendant
       description: Registers a new forecourt pump attendant (Manager+). Attendants are non-authenticated forecourt personnel.
@@ -960,15 +980,15 @@ paths:
             schema:
               type: object
               required:
-                - fullName
+              - fullName
               properties:
                 fullName:
                   type: string
-                  example: "Suleiman Bello"
+                  example: Suleiman Bello
                 phone:
                   type: string
                   nullable: true
-                  example: "+2348055556677"
+                  example: '+2348055556677'
       responses:
         '201':
           description: Attendant registered
@@ -988,7 +1008,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /stickers/ranges:
     post:
       summary: Register printed sticker range (PRD F3-AC1)
@@ -1000,9 +1019,9 @@ paths:
             schema:
               type: object
               required:
-                - startNumber
-                - endNumber
-                - batchLabel
+              - startNumber
+              - endNumber
+              - batchLabel
               properties:
                 startNumber:
                   type: integer
@@ -1014,7 +1033,7 @@ paths:
                   example: 50
                 batchLabel:
                   type: string
-                  example: "Batch 1 - Forecourt 2026"
+                  example: Batch 1 - Forecourt 2026
                 generateTokens:
                   type: boolean
                   default: false
@@ -1044,7 +1063,7 @@ paths:
                         example: 50
                       batchLabel:
                         type: string
-                        example: "Batch 1 - Forecourt 2026"
+                        example: Batch 1 - Forecourt 2026
         '400':
           description: Invalid range or parameters
           content:
@@ -1063,35 +1082,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /stickers:
     get:
       summary: List stickers (PRD F3, Section 8)
       description: Returns paginated stickers with optional status, batchLabel, and search filter. Restricted to Manager+.
       parameters:
-        - in: query
-          name: page
-          schema:
-            type: integer
-            default: 1
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 20
-        - in: query
-          name: status
-          schema:
-            type: string
-            enum: [unassigned, active, lost, void]
-        - in: query
-          name: batchLabel
-          schema:
-            type: string
-        - in: query
-          name: search
-          schema:
-            type: string
+      - in: query
+        name: page
+        schema:
+          type: integer
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 20
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - unassigned
+          - active
+          - lost
+          - void
+      - in: query
+        name: batchLabel
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
       responses:
         '200':
           description: Paginated sticker list
@@ -1131,18 +1153,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /stickers/{number}:
     get:
       summary: Get sticker details (PRD F3)
       description: Returns sticker details, associated vehicle, and binding staff user. Restricted to Manager+.
       parameters:
-        - in: path
-          name: number
-          required: true
-          schema:
-            type: string
-          description: Printed sticker number (e.g. 023 or 23)
+      - in: path
+        name: number
+        required: true
+        schema:
+          type: string
+        description: Printed sticker number (e.g. 023 or 23)
       responses:
         '200':
           description: Sticker details
@@ -1168,18 +1189,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /stickers/{number}/bind:
     post:
       summary: Bind sticker to vehicle (PRD F3-AC3)
       description: Binds an unassigned sticker to an active vehicle. Restricted to Supervisor+.
       parameters:
-        - in: path
-          name: number
-          required: true
-          schema:
-            type: string
-          description: Printed sticker number
+      - in: path
+        name: number
+        required: true
+        schema:
+          type: string
+        description: Printed sticker number
       requestBody:
         required: true
         content:
@@ -1187,7 +1207,7 @@ paths:
             schema:
               type: object
               required:
-                - vehicleId
+              - vehicleId
               properties:
                 vehicleId:
                   type: integer
@@ -1223,18 +1243,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /stickers/{number}/status:
     patch:
       summary: Update sticker status to lost or void (PRD F3-AC4)
-      description: Marks a sticker as lost or void, freeing the associated vehicle for rebinding. Old number stops working forever. Restricted to Manager+.
+      description: Marks a sticker as lost or void, freeing the associated vehicle for rebinding. Old number stops working
+        forever. Restricted to Manager+.
       parameters:
-        - in: path
-          name: number
-          required: true
-          schema:
-            type: string
-          description: Printed sticker number
+      - in: path
+        name: number
+        required: true
+        schema:
+          type: string
+        description: Printed sticker number
       requestBody:
         required: true
         content:
@@ -1242,15 +1262,17 @@ paths:
             schema:
               type: object
               required:
-                - status
+              - status
               properties:
                 status:
                   type: string
-                  enum: [lost, void]
-                  example: "lost"
+                  enum:
+                  - lost
+                  - void
+                  example: lost
                 reason:
                   type: string
-                  example: "Damaged windshield during haulage trip"
+                  example: Damaged windshield during haulage trip
       responses:
         '200':
           description: Sticker status updated
@@ -1282,18 +1304,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /lookup/{stickerNumber}:
     get:
       summary: Lookup sticker and initiate session (PRD F4-AC1, D11, D18)
-      description: Returns read-only card with vehicle, fleet, and driver information. Creates a 10-minute LookupSession. Enforces 20 lookups/min rate limit per user. Restricted to Supervisor+.
+      description: Returns read-only card with vehicle, fleet, and driver information. Creates a 10-minute LookupSession.
+        Enforces 20 lookups/min rate limit per user. Restricted to Supervisor+.
       parameters:
-        - in: path
-          name: stickerNumber
-          required: true
-          schema:
-            type: string
-          description: Printed sticker number (with or without leading zeros, e.g. "023" or "23")
+      - in: path
+        name: stickerNumber
+        required: true
+        schema:
+          type: string
+        description: Printed sticker number (with or without leading zeros, e.g. "023" or "23")
       responses:
         '200':
           description: Read-only card with session details
@@ -1325,18 +1347,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /lookup/qr/{token}:
     get:
       summary: Lookup sticker by QR token (PRD F3-AC5, F4-AC1)
-      description: Lookup by QR token for future sticker batches. Returns identical read-only card and creates 10-minute LookupSession. Restricted to Supervisor+.
+      description: Lookup by QR token for future sticker batches. Returns identical read-only card and creates 10-minute LookupSession.
+        Restricted to Supervisor+.
       parameters:
-        - in: path
-          name: token
-          required: true
-          schema:
-            type: string
-          description: 22-character QR base64url token
+      - in: path
+        name: token
+        required: true
+        schema:
+          type: string
+        description: 22-character QR base64url token
       responses:
         '200':
           description: Read-only card with session details
@@ -1362,11 +1384,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /lookup/plate-confirm:
     post:
       summary: Verify vehicle plate confirmation (PRD D22, F4-AC3, T18)
-      description: Verifies last 3 alphanumeric characters of plate against the active lookup session. Session locks out after 3 failed attempts (audited). Restricted to Supervisor+.
+      description: Verifies last 3 alphanumeric characters of plate against the active lookup session. Session locks out after
+        3 failed attempts (audited). Restricted to Supervisor+.
       requestBody:
         required: true
         content:
@@ -1374,18 +1396,18 @@ paths:
             schema:
               type: object
               required:
-                - sessionId
-                - plateConfirm
+              - sessionId
+              - plateConfirm
               properties:
                 sessionId:
                   type: string
                   format: uuid
-                  example: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                  example: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
                 plateConfirm:
                   type: string
                   minLength: 3
                   maxLength: 3
-                  example: "2XA"
+                  example: 2XA
                   description: Last 3 alphanumeric characters of vehicle plate (case-insensitive)
       responses:
         '200':
@@ -1412,29 +1434,30 @@ paths:
                         example: 5
                       plateNumber:
                         type: string
-                        example: "KND-452-XA"
+                        example: KND-452-XA
         '422':
           description: Session invalid, expired, already consumed, locked out, or plate characters mismatch
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /offline/sticker-cache:
     get:
       summary: Forecourt offline active sticker cache (PRD F15-AC1, D13)
-      description: Returns minimal active sticker list for offline forecourt operations. Customer and driver phone numbers are strictly omitted for privacy. Supports conditional HTTP 304 via ETag. Restricted to Supervisor+ (isolated to own station unless Admin).
+      description: Returns minimal active sticker list for offline forecourt operations. Customer and driver phone numbers
+        are strictly omitted for privacy. Supports conditional HTTP 304 via ETag. Restricted to Supervisor+ (isolated to own
+        station unless Admin).
       parameters:
-        - in: query
-          name: stationId
-          schema:
-            type: integer
-          description: Station filter (Admin only; non-admin queries for other stations return 403)
-        - in: header
-          name: If-None-Match
-          schema:
-            type: string
-          description: ETag from prior cache sync
+      - in: query
+        name: stationId
+        schema:
+          type: integer
+        description: Station filter (Admin only; non-admin queries for other stations return 403)
+      - in: header
+        name: If-None-Match
+        schema:
+          type: string
+        description: ETag from prior cache sync
       responses:
         '200':
           description: Active sticker cache payload
@@ -1446,7 +1469,7 @@ paths:
             Cache-Control:
               schema:
                 type: string
-                example: "private, must-revalidate"
+                example: private, must-revalidate
           content:
             application/json:
               schema:
@@ -1476,19 +1499,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /purchases:
     post:
       summary: Log fuel fill online
-      description: >
-        Logs a retail fuel fill online inside a single ACID database transaction (PRD F4-AC2..F4-AC9, Section 8.1).
-        Verifies plate confirmation via single-use LookupSession (F4-AC3), snapshots poolLevel (ADR-005),
-        enforces vehicle litre cap (F4-AC4), prevents duplicate fills within 30 minutes (F4-AC5),
-        redeems vouchers with remainder forfeiture (D9), applies integer kobo arithmetic (ADR-004),
-        and derives loyalty progress / issues vouchers (D8).
-        Supervisor+ only.
+      description: 'Logs a retail fuel fill online inside a single ACID database transaction (PRD F4-AC2..F4-AC9, Section
+        8.1). Verifies plate confirmation via single-use LookupSession (F4-AC3), snapshots poolLevel (ADR-005), enforces vehicle
+        litre cap (F4-AC4), prevents duplicate fills within 30 minutes (F4-AC5), redeems vouchers with remainder forfeiture
+        (D9), applies integer kobo arithmetic (ADR-004), and derives loyalty progress / issues vouchers (D8). Supervisor+
+        only.
+
+        '
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -1496,26 +1518,28 @@ paths:
             schema:
               type: object
               required:
-                - lookupSessionId
-                - plateConfirm
-                - product
-                - litres
-                - pumpNumber
-                - attendantId
+              - lookupSessionId
+              - plateConfirm
+              - product
+              - litres
+              - pumpNumber
+              - attendantId
               properties:
                 lookupSessionId:
                   type: string
                   format: uuid
                   description: Active LookupSession UUID from sticker or QR lookup
-                  example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                  example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
                 plateConfirm:
                   type: string
                   description: Last 3 characters of vehicle plate number (case-insensitive)
-                  example: "2XA"
+                  example: 2XA
                 product:
                   type: string
-                  enum: [PMS, AGO]
-                  example: "PMS"
+                  enum:
+                  - PMS
+                  - AGO
+                  example: PMS
                 litres:
                   type: number
                   minimum: 0.01
@@ -1545,14 +1569,15 @@ paths:
                 overrideReason:
                   type: string
                   nullable: true
-                  description: Required for duplicate fill (<30m) or volume exceeding vehicle cap. Manager+ authorization required.
-                  example: "Commercial tanker extended route"
+                  description: Required for duplicate fill (<30m) or volume exceeding vehicle cap. Manager+ authorization
+                    required.
+                  example: Commercial tanker extended route
                 clientUuid:
                   type: string
                   format: uuid
                   nullable: true
                   description: Optional client idempotency UUID
-                  example: "c79435b8-5cf7-4f81-9b16-5bcbfbe9d1ef"
+                  example: c79435b8-5cf7-4f81-9b16-5bcbfbe9d1ef
       responses:
         '201':
           description: Purchase logged and loyalty evaluated successfully
@@ -1596,90 +1621,98 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
     get:
       summary: List purchases with filters & pagination
-      description: >
-        Lists fuel purchases with multi-attribute filtering (PRD Section 7, Section 8.1).
-        Supports pagination via ?page=&limit= (max 100) or ?offset=&limit=.
-        Non-admin staff are strictly scoped to their assigned station (D12).
-        Landed cost (unitCost) is strictly confidential and stripped for supervisor/manager roles (F5-AC2).
-        Manager+ only.
+      description: 'Lists fuel purchases with multi-attribute filtering (PRD Section 7, Section 8.1). Supports pagination
+        via ?page=&limit= (max 100) or ?offset=&limit=. Non-admin staff are strictly scoped to their assigned station (D12).
+        Landed cost (unitCost) is strictly confidential and stripped for supervisor/manager roles (F5-AC2). Manager+ only.
+
+        '
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: query
-          name: stationId
-          schema:
-            type: integer
-          description: Station ID filter (Admin only; non-admins are pinned to own station)
-        - in: query
-          name: product
-          schema:
-            type: string
-            enum: [PMS, AGO]
-          description: Product filter
-        - in: query
-          name: vehicleId
-          schema:
-            type: integer
-          description: Filter by vehicle ID
-        - in: query
-          name: fleetAccountId
-          schema:
-            type: integer
-          description: Filter by fleet account ID
-        - in: query
-          name: status
-          schema:
-            type: string
-            enum: [valid, voided]
-          description: Status filter
-        - in: query
-          name: reviewStatus
-          schema:
-            type: string
-            enum: [none, pending_review, approved, rejected]
-          description: Review status filter
-        - in: query
-          name: source
-          schema:
-            type: string
-            enum: [online, offline_sync]
-          description: Originating source
-        - in: query
-          name: from
-          schema:
-            type: string
-            format: date-time
-          description: Start timestamp (purchasedAt >= from)
-        - in: query
-          name: to
-          schema:
-            type: string
-            format: date-time
-          description: End timestamp (purchasedAt <= to)
-        - in: query
-          name: page
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-          description: Page number (1-based)
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 50
-          description: Items per page (max 100)
-        - in: query
-          name: offset
-          schema:
-            type: integer
-            minimum: 0
-          description: Optional raw offset (overrides page)
+      - in: query
+        name: stationId
+        schema:
+          type: integer
+        description: Station ID filter (Admin only; non-admins are pinned to own station)
+      - in: query
+        name: product
+        schema:
+          type: string
+          enum:
+          - PMS
+          - AGO
+        description: Product filter
+      - in: query
+        name: vehicleId
+        schema:
+          type: integer
+        description: Filter by vehicle ID
+      - in: query
+        name: fleetAccountId
+        schema:
+          type: integer
+        description: Filter by fleet account ID
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - valid
+          - voided
+        description: Status filter
+      - in: query
+        name: reviewStatus
+        schema:
+          type: string
+          enum:
+          - none
+          - pending_review
+          - approved
+          - rejected
+        description: Review status filter
+      - in: query
+        name: source
+        schema:
+          type: string
+          enum:
+          - online
+          - offline_sync
+        description: Originating source
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date-time
+        description: Start timestamp (purchasedAt >= from)
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date-time
+        description: End timestamp (purchasedAt <= to)
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+        description: Page number (1-based)
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+        description: Items per page (max 100)
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+        description: Optional raw offset (overrides page)
       responses:
         '200':
           description: Filtered purchases list
@@ -1719,18 +1752,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /purchases/sync:
     post:
       summary: Synchronize batch of offline fills
-      description: >
-        Synchronizes a batch of offline fills logged in forecourt IndexedDB (PRD F15-AC3..F15-AC6).
-        Max 50 items per batch. Deduplicates on clientUuid (F15-AC6).
-        Offline fills past station settings offlineMaxAgeHours or with stale timestamps are routed
-        to pending_review without rejection (F15-AC4).
-        Supervisor+ only.
+      description: 'Synchronizes a batch of offline fills logged in forecourt IndexedDB (PRD F15-AC3..F15-AC6). Max 50 items
+        per batch. Deduplicates on clientUuid (F15-AC6). Offline fills past station settings offlineMaxAgeHours or with stale
+        timestamps are routed to pending_review without rejection (F15-AC4). Supervisor+ only.
+
+        '
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -1738,7 +1769,7 @@ paths:
             schema:
               type: object
               required:
-                - items
+              - items
               properties:
                 items:
                   type: array
@@ -1770,40 +1801,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /purchases/review:
     get:
       summary: Retrieve pending review queue
-      description: >
-        Retrieves purchases awaiting manager review (PRD F15-AC4, Manager+).
-        Includes offline fills flagged for stale timestamps, queue age exceedance, or validation warnings.
-        Confidential unitCost is stripped for manager/supervisor roles (F5-AC2).
+      description: 'Retrieves purchases awaiting manager review (PRD F15-AC4, Manager+). Includes offline fills flagged for
+        stale timestamps, queue age exceedance, or validation warnings. Confidential unitCost is stripped for manager/supervisor
+        roles (F5-AC2).
+
+        '
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: query
-          name: stationId
-          schema:
-            type: integer
-          description: Station filter (Admin only)
-        - in: query
-          name: page
-          schema:
-            type: integer
-            minimum: 1
-            default: 1
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 100
-            default: 50
-        - in: query
-          name: offset
-          schema:
-            type: integer
-            minimum: 0
+      - in: query
+        name: stationId
+        schema:
+          type: integer
+        description: Station filter (Admin only)
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
       responses:
         '200':
           description: Review queue items
@@ -1843,24 +1874,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /purchases/{id}/review:
     post:
       summary: Approve or reject pending purchase
-      description: >
-        Manager decision on a pending_review purchase (PRD F15-AC4, T16).
-        Approving an offline purchase marks it valid, evaluates loyalty, and issues vouchers.
-        Rejecting marks it voided and records reason and manager audit trail.
+      description: 'Manager decision on a pending_review purchase (PRD F15-AC4, T16). Approving an offline purchase marks
+        it valid, evaluates loyalty, and issues vouchers. Rejecting marks it voided and records reason and manager audit trail.
         Manager+ only.
+
+        '
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-          description: Purchase ID
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Purchase ID
       requestBody:
         required: true
         content:
@@ -1868,17 +1898,19 @@ paths:
             schema:
               type: object
               required:
-                - decision
-                - reason
+              - decision
+              - reason
               properties:
                 decision:
                   type: string
-                  enum: [approve, reject]
-                  example: "approve"
+                  enum:
+                  - approve
+                  - reject
+                  example: approve
                 reason:
                   type: string
                   description: Manager justification note (required for both approval and rejection audit logs)
-                  example: "Plate confirmation mismatch confirmed on forecourt CCTV"
+                  example: Plate confirmation mismatch confirmed on forecourt CCTV
       responses:
         '200':
           description: Review completed successfully
@@ -1931,25 +1963,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /purchases/{id}/void:
     post:
       summary: Void a purchase
-      description: >
-        Voids an existing purchase and recalculates loyalty (PRD F11-AC1..F11-AC3, T12).
-        If an open voucher was applied during the original purchase, the voucher is restored to open (T12).
-        Issued vouchers are NOT clawed back (Open-Q4).
-        Creates an immutable audit log entry.
-        Manager+ only.
+      description: 'Voids an existing purchase and recalculates loyalty (PRD F11-AC1..F11-AC3, T12). If an open voucher was
+        applied during the original purchase, the voucher is restored to open (T12). Issued vouchers are NOT clawed back (Open-Q4).
+        Creates an immutable audit log entry. Manager+ only.
+
+        '
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-          description: Purchase ID
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Purchase ID
       requestBody:
         required: true
         content:
@@ -1957,13 +1987,13 @@ paths:
             schema:
               type: object
               required:
-                - reason
+              - reason
               properties:
                 reason:
                   type: string
                   minLength: 3
                   description: Manager justification for voiding
-                  example: "Attendant entered pump 4 instead of pump 2"
+                  example: Attendant entered pump 4 instead of pump 2
       responses:
         '200':
           description: Purchase voided successfully
@@ -2013,24 +2043,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /purchases/{id}:
     get:
       summary: Get purchase detail
-      description: >
-        Retrieves detailed information for a single purchase.
-        Confidential landed cost (unitCost) is strictly stripped for non-admin users (PRD F5-AC2).
-        Cross-station access is prohibited for non-admins (D12).
-        Supervisor+ only.
+      description: 'Retrieves detailed information for a single purchase. Confidential landed cost (unitCost) is strictly
+        stripped for non-admin users (PRD F5-AC2). Cross-station access is prohibited for non-admins (D12). Supervisor+ only.
+
+        '
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-          description: Purchase ID
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Purchase ID
       responses:
         '200':
           description: Purchase details
@@ -2068,20 +2096,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /purchases/customer/{id}:
     get:
       summary: Get customer purchases (legacy compatibility)
       description: Legacy customer purchase lookup for backward compatibility. Supervisor+ only.
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-          description: Customer ID
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Customer ID
       responses:
         '200':
           description: List of purchases for customer
@@ -2124,13 +2151,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /notifications/sms:
     post:
       summary: Send a manual or template-rendered SMS notification (Admin only)
-      description: Sends or simulates an SMS notification via Termii gateway with retry and deduplication (PRD Section 8, F7-AC1..F7-AC4).
+      description: Sends or simulates an SMS notification via Termii gateway with retry and deduplication (PRD Section 8,
+        F7-AC1..F7-AC4).
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -2166,57 +2193,65 @@ paths:
       summary: Query SMS delivery audit logs (Admin and Manager)
       description: Retrieves paginated SMS logs with station isolation (PRD Section 7, D12).
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: query
-          name: stationId
-          schema:
-            type: integer
-          description: Filter by station (Admin only; Managers are pinned to their station)
-        - in: query
-          name: recipient
-          schema:
-            type: string
-          description: Filter by recipient phone number substring
-        - in: query
-          name: status
-          schema:
-            type: string
-            enum: [pending, queued, sent, failed, dry_run]
-        - in: query
-          name: template
-          schema:
-            type: string
-        - in: query
-          name: relatedEntity
-          schema:
-            type: string
-            enum: [Purchase, RewardVoucher, FleetAccount]
-        - in: query
-          name: relatedId
-          schema:
-            type: integer
-        - in: query
-          name: from
-          schema:
-            type: string
-            format: date-time
-        - in: query
-          name: to
-          schema:
-            type: string
-            format: date-time
-        - in: query
-          name: page
-          schema:
-            type: integer
-            default: 1
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 50
-            maximum: 100
+      - in: query
+        name: stationId
+        schema:
+          type: integer
+        description: Filter by station (Admin only; Managers are pinned to their station)
+      - in: query
+        name: recipient
+        schema:
+          type: string
+        description: Filter by recipient phone number substring
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - pending
+          - queued
+          - sent
+          - failed
+          - dry_run
+      - in: query
+        name: template
+        schema:
+          type: string
+      - in: query
+        name: relatedEntity
+        schema:
+          type: string
+          enum:
+          - Purchase
+          - RewardVoucher
+          - FleetAccount
+      - in: query
+        name: relatedId
+        schema:
+          type: integer
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: page
+        schema:
+          type: integer
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 50
+          maximum: 100
       responses:
         '200':
           description: Paginated SMS delivery logs
@@ -2242,66 +2277,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /notifications/sms/logs:
     get:
       summary: Alias for querying SMS delivery logs (Admin and Manager)
       description: Exact alias for GET /notifications/sms (PRD Section 7, D12).
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: query
-          name: stationId
-          schema:
-            type: integer
-          description: Filter by station (Admin only; Managers are pinned to their station)
-        - in: query
-          name: recipient
-          schema:
-            type: string
-          description: Filter by recipient phone number substring
-        - in: query
-          name: status
-          schema:
-            type: string
-            enum: [pending, queued, sent, failed, dry_run]
-        - in: query
-          name: template
-          schema:
-            type: string
-        - in: query
-          name: relatedEntity
-          schema:
-            type: string
-            description: Related model entity name (e.g. Purchase, RewardVoucher, FleetAccount)
-        - in: query
-          name: relatedId
-          schema:
-            type: integer
-          description: Related record ID (positive integer)
-        - in: query
-          name: from
-          schema:
-            type: string
-            format: date-time
-          description: Filter created timestamp on or after date
-        - in: query
-          name: to
-          schema:
-            type: string
-            format: date-time
-          description: Filter created timestamp on or before date
-        - in: query
-          name: page
-          schema:
-            type: integer
-            default: 1
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 50
-            maximum: 100
+      - in: query
+        name: stationId
+        schema:
+          type: integer
+        description: Filter by station (Admin only; Managers are pinned to their station)
+      - in: query
+        name: recipient
+        schema:
+          type: string
+        description: Filter by recipient phone number substring
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - pending
+          - queued
+          - sent
+          - failed
+          - dry_run
+      - in: query
+        name: template
+        schema:
+          type: string
+      - in: query
+        name: relatedEntity
+        schema:
+          type: string
+          description: Related model entity name (e.g. Purchase, RewardVoucher, FleetAccount)
+      - in: query
+        name: relatedId
+        schema:
+          type: integer
+        description: Related record ID (positive integer)
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date-time
+        description: Filter created timestamp on or after date
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date-time
+        description: Filter created timestamp on or before date
+      - in: query
+        name: page
+        schema:
+          type: integer
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          default: 50
+          maximum: 100
       responses:
         '200':
           description: Paginated SMS delivery logs
@@ -2327,20 +2366,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /notifications/sms/{id}/retry:
     post:
       summary: Retry a failed or queued SMS notification (Admin and Manager)
-      description: Retries delivery of an existing failed or queued SMS log within station isolation boundaries (PRD F7-AC2, D12).
+      description: Retries delivery of an existing failed or queued SMS log within station isolation boundaries (PRD F7-AC2,
+        D12).
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: integer
-          description: Unique SMS Log ID
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+        description: Unique SMS Log ID
       requestBody:
         required: false
         content:
@@ -2382,13 +2421,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
   /notifications/jobs/voucher-expiry:
     post:
       summary: Trigger daily voucher expiry & 3-day reminder job (Admin only)
-      description: "Runs the scheduled background job: expires past-due open vouchers, dispatches expiry SMS, evaluates carry-over loyalty volume, and dispatches 3-day expiry reminders (PRD Section 6.3, F6-AC1, F7-AC1, D14)."
+      description: 'Runs the scheduled background job: expires past-due open vouchers, dispatches expiry SMS, evaluates carry-over
+        loyalty volume, and dispatches 3-day expiry reminders (PRD Section 6.3, F6-AC1, F7-AC1, D14).'
       security:
-        - BearerAuth: []
+      - BearerAuth: []
       requestBody:
         required: false
         content:
@@ -2428,7 +2467,1263 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-
+  /fleets/{id}/contacts:
+    get:
+      summary: List proactive outreach contacts for a fleet
+      description: 'Retrieves all logged phone/visit/sms contacts for a fleet account (PRD F14-AC4). Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Fleet Account ID
+      responses:
+        '200':
+          description: List of logged fleet contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FleetContact'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - cross-station fleet boundary violation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Fleet not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Log proactive outreach contact on a fleet account
+      description: 'Records a manual manager/supervisor outreach call or visit to prevent churn or follow up on drop in volume
+        (PRD F14-AC4, D16). Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Fleet Account ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FleetContactInput'
+      responses:
+        '201':
+          description: Outreach contact logged successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Contact logged successfully
+                  contact:
+                    $ref: '#/components/schemas/FleetContact'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - cross-station fleet boundary violation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Fleet not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /readings/daily:
+    post:
+      summary: Record daily forecourt pump and tank readings (Manager+)
+      description: 'Records daily closing pump meters, optional tank dips, and operational notes. Automatically evaluates
+        pump and tank variance flags without blocking close (PRD Section 7, F13-AC1, F13-AC2, D15). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DailyReadingsInput'
+      responses:
+        '201':
+          description: Daily readings recorded and reconciliation evaluated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyReadingsResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity - closing meter lower than opening without reset flag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /readings:
+    get:
+      summary: Get forecourt readings for a date with opening meters prefilled (Manager+)
+      description: 'Returns pump and tank readings for a given date, prefilling opening meters from previous day''s closing
+        readings (PRD Section 7, F13-AC1). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Target date (YYYY-MM-DD), defaults to today
+      responses:
+        '200':
+          description: Forecourt readings and prefill configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyReadingsPrefillResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /readings/{type}/{id}:
+    patch:
+      summary: Update opening meter or dip reading with reason (Manager+)
+      description: 'Modifies an opening pump meter or tank dip reading. Requires an audited reason. If closing < opening without
+        meter reset, returns 422 (PRD F13-AC2, Section 7). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - pump
+          - tank
+        description: Reading type
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Reading ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOpeningReadingInput'
+      responses:
+        '200':
+          description: Opening reading updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Opening reading updated successfully
+                  reading:
+                    type: object
+        '400':
+          description: Validation error or missing reason
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Reading not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity - closing meter lower than opening without reset flag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /readings/baseline/import:
+    post:
+      summary: Import 8-week baseline throughput per product (Admin only)
+      description: 'Imports pre-loyalty 8-week average daily throughput records per product to establish baseline for volume
+        uplift tracking (PRD F12-AC1, F12-AC2). Role: Admin only.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BaselineImportInput'
+      responses:
+        '200':
+          description: Baseline throughput imported successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Baseline throughput records imported successfully
+                  importedCount:
+                    type: integer
+                    example: 56
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /daily-notes:
+    get:
+      summary: List daily station operational notes (Manager+)
+      description: 'Retrieves daily operational notes (generator runs, fuel deliveries, pump repairs) for a specific date
+        or date range (PRD Section 7 Line 419, F13-AC1). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: List of daily operational notes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DailyNote'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Create daily operational note (Manager+)
+      description: 'Appends a forecourt note explaining atypical operations or variances (PRD Section 7, F13-AC1). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DailyNoteInput'
+      responses:
+        '201':
+          description: Daily note created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Daily note created successfully
+                  note:
+                    $ref: '#/components/schemas/DailyNote'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /reconciliation:
+    get:
+      summary: List reconciliation variance flags (Manager+)
+      description: 'Retrieves daily variance flags raised during forecourt reconciliation (>2% pump variance or tank dip discrepancy)
+        (PRD Section 7, F13-AC1..AC3, D15). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Target date (sets from and to)
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - explained
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - FLEET_EXCEEDS_PUMP
+          - TANK_VARIANCE
+      responses:
+        '200':
+          description: List of reconciliation flags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReconciliationFlag'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /reconciliation/flags/{id}:
+    patch:
+      summary: Explain reconciliation flag with note (Manager+)
+      description: 'Explains an open reconciliation flag by recording an operational explanation note and updating status
+        to explained (PRD Section 7 Line 421). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Flag ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainFlagInput'
+      responses:
+        '200':
+          description: Reconciliation flag explained successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Flag updated successfully
+                  flag:
+                    $ref: '#/components/schemas/ReconciliationFlag'
+        '400':
+          description: Validation error or missing explanation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Flag not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /reports/daily:
+    get:
+      summary: Daily station performance summary report (Manager+)
+      description: 'Returns aggregate daily metrics: total throughput per product, loyalty litres, loyalty share %, and landed
+        cost net margin for Admin only (PRD F10-AC1, F10-AC2, F10-AC3, F5-AC2). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Report date (YYYY-MM-DD)
+      responses:
+        '200':
+          description: Daily performance summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailySummaryReport'
+        '400':
+          description: Invalid date format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /reports/top-customers:
+    get:
+      summary: Top customers report (JSON or CSV export)
+      description: 'Ranks commercial fleets or vehicles by volume, spend, and visit count over 7, 30, or 90 days. Accepts
+        format=csv or Accept: text/csv. Proprietary landed costs and net margins are strictly redacted for non-admin (PRD
+        F8-AC1, F8-AC2, F8-AC3, F5-AC2). Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: groupBy
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - fleet
+          - vehicle
+          default: fleet
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: integer
+          enum:
+          - 7
+          - 30
+          - 90
+          default: 30
+      - name: product
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PMS
+          - AGO
+        description: Filter by product
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 20
+      - name: asOfDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - json
+          - csv
+      responses:
+        '200':
+          description: Top customers report in JSON or CSV
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopCustomersReport'
+            text/csv:
+              schema:
+                type: string
+                description: CSV formatted report
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /reports/volume-vs-baseline:
+    get:
+      summary: Station volume vs pre-loyalty baseline report (Manager+)
+      description: 'Compares current throughput by product over date range [from, to] against the 8-week pre-loyalty baseline
+        to measure incremental loyalty lift (PRD F12-AC1, F12-AC2). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Start date (YYYY-MM-DD)
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: End date (YYYY-MM-DD)
+      responses:
+        '200':
+          description: Volume vs baseline report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeVsBaselineReport'
+        '400':
+          description: Validation error - missing or invalid from/to dates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /reports/volume-watch:
+    get:
+      summary: Volume watch proactive outreach dashboard (Manager+)
+      description: 'Segments commercial fleets into churn risk tiers based on 14-day drop and days since last purchase (PRD
+        Section 2 D16, F14-AC1, F14-AC2, F14-AC3). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: asOfDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: riskTier
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - drop
+          - churn_risk
+          - lapsed
+      responses:
+        '200':
+          description: Volume watch dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeWatchReport'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /reports/volume-watch/badge:
+    get:
+      summary: Volume watch uncontacted badge count (Manager+)
+      description: 'Returns the count of at-risk fleets uncontacted within the last 48 hours for top-level navigation badges
+        (PRD F14-AC5). Role: Manager+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: asOfDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Uncontacted badge count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeWatchBadgeResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /prospects:
+    get:
+      summary: List commercial fleet prospects
+      description: 'Retrieves prospect pipeline with filtering by stage, text search, and follow-ups due (PRD F9-AC1, F9-AC2).
+        Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: stage
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - new
+          - contacted
+          - interested
+          - onboarded
+          - lost
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: dueFollowUpsOnly
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Filter prospects with follow-up due on or before today
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 0
+      responses:
+        '200':
+          description: List of prospects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prospects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Prospect'
+                  total:
+                    type: integer
+                    example: 12
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Create a new commercial fleet prospect
+      description: 'Adds a prospective fleet to the sales pipeline and creates an initial contact activity record (PRD F9-AC1,
+        F9-AC2). Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectInput'
+      responses:
+        '201':
+          description: Prospect created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Prospect created successfully
+                  prospect:
+                    $ref: '#/components/schemas/Prospect'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /prospects/{id}:
+    get:
+      summary: Get prospect details with activity timeline
+      description: 'Retrieves a prospect record along with its logged activities (PRD F9-AC2). Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Prospect ID
+      responses:
+        '200':
+          description: Prospect details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDetail'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Prospect not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      summary: Update prospect details or stage
+      description: 'Updates prospect attributes or pipeline stage. Moving to ''lost'' requires lostReason. Cannot set stage
+        directly to ''onboarded'' (must use /convert) (PRD F9-AC2, F9-AC3). Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Prospect ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectUpdateInput'
+      responses:
+        '200':
+          description: Prospect updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Prospect updated successfully
+                  prospect:
+                    $ref: '#/components/schemas/Prospect'
+        '400':
+          description: Validation error or invalid stage transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Prospect not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /prospects/{id}/convert:
+    post:
+      summary: Convert prospect to registered FleetAccount (Supervisor+)
+      description: 'Atomically provisions an active FleetAccount from the prospect and sets prospect stage to onboarded. Disallows
+        duplicate conversion (HTTP 409) (PRD Section 8 table line 479, F9-AC4). Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Prospect ID
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConvertProspectInput'
+      responses:
+        '200':
+          description: Prospect converted to FleetAccount successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConvertProspectResponse'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - requires Supervisor, Manager or Admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Prospect not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - prospect already converted or phone number already registered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /prospects/{id}/activities:
+    get:
+      summary: List prospect activities
+      description: 'Returns chronological activity notes and contact logs for a prospect (PRD F9-AC3). Role: Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Prospect ID
+      responses:
+        '200':
+          description: List of prospect activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProspectActivity'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Prospect not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      summary: Add activity note to prospect
+      description: 'Appends an outreach activity log (call, meeting, proposal) to the prospect timeline (PRD F9-AC3). Role:
+        Supervisor+.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Prospect ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProspectActivityInput'
+      responses:
+        '201':
+          description: Activity logged successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Activity logged successfully
+                  activity:
+                    $ref: '#/components/schemas/ProspectActivity'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Prospect not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /loyalty-rules:
+    get:
+      summary: Get station loyalty rules (Admin only)
+      description: 'Returns the active loyalty rules for PMS and AGO for the station (PRD F6-AC2, F6-AC3). Role: Admin only.'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Station loyalty rules
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stationId:
+                    type: integer
+                    example: 1
+                  rules:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LoyaltyRule'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      summary: Update station loyalty rule (Admin only)
+      description: 'Updates threshold litres, voucher litres, and validity window with mandatory audit logging (PRD F6-AC2,
+        F6-AC3). Role: Admin only.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLoyaltyRuleInput'
+      responses:
+        '200':
+          description: Loyalty rule updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Loyalty rule updated successfully
+                  rule:
+                    $ref: '#/components/schemas/LoyaltyRule'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /audit-logs:
+    get:
+      summary: Query station audit trail (Admin only)
+      description: 'Searches immutable security and operational audit logs filtered by actor, action, entity, and date range
+        (PRD Section 11 line 483). Role: Admin only.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - name: actorId
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: entity
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 50
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 0
+      responses:
+        '200':
+          description: Audit log entries with pagination
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogsListResponse'
+        '400':
+          description: Validation error or invalid date format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin only
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     BearerAuth:
@@ -2441,7 +3736,6 @@ components:
       in: cookie
       name: refreshToken
       description: HttpOnly 7-day refresh token cookie
-
   schemas:
     StaffUserProfile:
       type: object
@@ -2454,13 +3748,16 @@ components:
           example: 1
         fullName:
           type: string
-          example: "Ibrahim Danladi"
+          example: Ibrahim Danladi
         phone:
           type: string
-          example: "+2348011223344"
+          example: '+2348011223344'
         role:
           type: string
-          enum: [supervisor, manager, admin]
+          enum:
+          - supervisor
+          - manager
+          - admin
           example: supervisor
         isActive:
           type: boolean
@@ -2476,12 +3773,11 @@ components:
         createdAt:
           type: string
           format: date-time
-          example: "2026-11-18T00:00:00.000Z"
+          example: '2026-11-18T00:00:00.000Z'
         updatedAt:
           type: string
           format: date-time
-          example: "2026-11-18T00:00:00.000Z"
-
+          example: '2026-11-18T00:00:00.000Z'
     FleetAccount:
       type: object
       properties:
@@ -2493,24 +3789,33 @@ components:
           example: 1
         companyName:
           type: string
-          example: "Kano Haulage Ltd"
+          example: Kano Haulage Ltd
         ownerName:
           type: string
-          example: "Alhaji Musa Sani"
+          example: Alhaji Musa Sani
         ownerPhone:
           type: string
-          example: "+2348033334455"
+          example: '+2348033334455'
         status:
           type: string
-          enum: [pending, active, suspended]
+          enum:
+          - pending
+          - active
+          - suspended
           example: pending
         operatingPattern:
           type: string
-          enum: [daily, weekdays, haulage_trips, irregular]
+          enum:
+          - daily
+          - weekdays
+          - haulage_trips
+          - irregular
           example: daily
         ownerType:
           type: string
-          enum: [company, individual]
+          enum:
+          - company
+          - individual
           example: company
           description: PRD D2 & ADR-005 pooling determinant
         vehicleCountDeclared:
@@ -2521,8 +3826,12 @@ components:
           type: array
           items:
             type: string
-            enum: [PMS, AGO]
-          example: [PMS, AGO]
+            enum:
+            - PMS
+            - AGO
+          example:
+          - PMS
+          - AGO
         phoneVerifiedAt:
           type: string
           format: date-time
@@ -2540,21 +3849,19 @@ components:
         updatedAt:
           type: string
           format: date-time
-
     FleetDetail:
       allOf:
-        - $ref: '#/components/schemas/FleetAccount'
-        - type: object
-          properties:
-            vehicles:
-              type: array
-              items:
-                $ref: '#/components/schemas/Vehicle'
-            drivers:
-              type: array
-              items:
-                $ref: '#/components/schemas/Driver'
-
+      - $ref: '#/components/schemas/FleetAccount'
+      - type: object
+        properties:
+          vehicles:
+            type: array
+            items:
+              $ref: '#/components/schemas/Vehicle'
+          drivers:
+            type: array
+            items:
+              $ref: '#/components/schemas/Driver'
     Vehicle:
       type: object
       properties:
@@ -2566,32 +3873,44 @@ components:
           example: 1
         plateNumber:
           type: string
-          example: "KBC123AA"
+          example: KBC123AA
         vehicleType:
           type: string
-          enum: [car, bus, truck, tanker, other]
+          enum:
+          - car
+          - bus
+          - truck
+          - tanker
+          - other
           example: truck
         usageCategory:
           type: string
-          enum: [road_transport, haulage, other]
+          enum:
+          - road_transport
+          - haulage
+          - other
           example: haulage
           description: PRD D2 & ADR-005 pooling determinant
         poolLevel:
           type: string
-          enum: [vehicle, fleet]
+          enum:
+          - vehicle
+          - fleet
           example: vehicle
           description: Dynamically computed via poolLevelFor(fleet, vehicle)
         make:
           type: string
           nullable: true
-          example: "Mack"
+          example: Mack
         colour:
           type: string
           nullable: true
-          example: "White"
+          example: White
         defaultProduct:
           type: string
-          enum: [PMS, AGO]
+          enum:
+          - PMS
+          - AGO
           nullable: true
           example: AGO
         tankCapacityLitres:
@@ -2601,7 +3920,7 @@ components:
         photoUrl:
           type: string
           nullable: true
-          example: "https://storage.station.ng/vehicles/kbc123aa.jpg"
+          example: https://storage.station.ng/vehicles/kbc123aa.jpg
         isActive:
           type: boolean
           example: true
@@ -2611,7 +3930,6 @@ components:
         updatedAt:
           type: string
           format: date-time
-
     Driver:
       type: object
       properties:
@@ -2623,17 +3941,20 @@ components:
           example: 1
         fullName:
           type: string
-          example: "Garba Usman"
+          example: Garba Usman
         phone:
           type: string
-          example: "+2348022223344"
+          example: '+2348022223344'
         email:
           type: string
           nullable: true
         gender:
           type: string
           nullable: true
-          enum: [male, female, other]
+          enum:
+          - male
+          - female
+          - other
         isActive:
           type: boolean
           example: true
@@ -2643,7 +3964,6 @@ components:
         updatedAt:
           type: string
           format: date-time
-
     StationPrice:
       type: object
       properties:
@@ -2655,17 +3975,19 @@ components:
           example: 1
         product:
           type: string
-          enum: [PMS, AGO]
+          enum:
+          - PMS
+          - AGO
           example: PMS
         pricePerLitre:
           type: string
           description: Retail price in Naira (DECIMAL format e.g. "650.00"; stored in integer kobo internally per ADR-004)
-          example: "650.00"
+          example: '650.00'
         costPerLitre:
           type: string
           nullable: true
           description: Confidential landed cost in Naira (DECIMAL format e.g. "580.00"; Admin only)
-          example: "580.00"
+          example: '580.00'
         effectiveFrom:
           type: string
           format: date-time
@@ -2678,7 +4000,6 @@ components:
         updatedAt:
           type: string
           format: date-time
-
     Pump:
       type: object
       properties:
@@ -2693,7 +4014,9 @@ components:
           example: 1
         product:
           type: string
-          enum: [PMS, AGO]
+          enum:
+          - PMS
+          - AGO
           example: PMS
         tankId:
           type: integer
@@ -2708,7 +4031,6 @@ components:
         updatedAt:
           type: string
           format: date-time
-
     Tank:
       type: object
       properties:
@@ -2720,10 +4042,12 @@ components:
           example: 1
         name:
           type: string
-          example: "Tank 1"
+          example: Tank 1
         product:
           type: string
-          enum: [PMS, AGO]
+          enum:
+          - PMS
+          - AGO
           example: PMS
         capacityLitres:
           type: number
@@ -2737,7 +4061,6 @@ components:
         updatedAt:
           type: string
           format: date-time
-
     PumpAttendant:
       type: object
       properties:
@@ -2749,11 +4072,11 @@ components:
           example: 1
         fullName:
           type: string
-          example: "Suleiman Bello"
+          example: Suleiman Bello
         phone:
           type: string
           nullable: true
-          example: "+2348055556677"
+          example: '+2348055556677'
         isActive:
           type: boolean
           example: true
@@ -2763,13 +4086,12 @@ components:
         updatedAt:
           type: string
           format: date-time
-
     OtpResponse:
       type: object
       properties:
         phone:
           type: string
-          example: "+2348033334455"
+          example: '+2348033334455'
         expiresAt:
           type: string
           format: date-time
@@ -2777,7 +4099,6 @@ components:
           type: string
           nullable: true
           description: Returned only in non-production environments for testing
-
     PaginationMetadata:
       type: object
       properties:
@@ -2790,7 +4111,6 @@ components:
         pages:
           type: integer
           example: 3
-
     ErrorResponse:
       type: object
       properties:
@@ -2799,8 +4119,7 @@ components:
           example: false
         message:
           type: string
-          example: "Operation failed"
-
+          example: Operation failed
     ValidationErrorResponse:
       type: object
       properties:
@@ -2817,8 +4136,7 @@ components:
                 example: phone
               msg:
                 type: string
-                example: "Phone number is required"
-
+                example: Phone number is required
     Sticker:
       type: object
       properties:
@@ -2830,18 +4148,22 @@ components:
           example: 23
         formattedNumber:
           type: string
-          example: "023"
+          example: '023'
         token:
           type: string
           nullable: true
-          example: "aB3dE5gH7jK9mN1pQ3sU5w"
+          example: aB3dE5gH7jK9mN1pQ3sU5w
         batchLabel:
           type: string
-          example: "Batch 1 - Forecourt 2026"
+          example: Batch 1 - Forecourt 2026
         status:
           type: string
-          enum: [unassigned, active, lost, void]
-          example: "active"
+          enum:
+          - unassigned
+          - active
+          - lost
+          - void
+          example: active
         vehicleId:
           type: integer
           nullable: true
@@ -2870,13 +4192,13 @@ components:
               example: 5
             plateNumber:
               type: string
-              example: "KND-452-XA"
+              example: KND-452-XA
             vehicleType:
               type: string
-              example: "truck"
+              example: truck
             usageCategory:
               type: string
-              example: "haulage"
+              example: haulage
         boundByUser:
           type: object
           nullable: true
@@ -2887,25 +4209,23 @@ components:
               example: 2
             fullName:
               type: string
-              example: "Ibrahim Supervisor"
+              example: Ibrahim Supervisor
             role:
               type: string
-              example: "supervisor"
-
+              example: supervisor
     LookupSession:
       type: object
       properties:
         id:
           type: string
           format: uuid
-          example: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+          example: 9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d
         startedAt:
           type: string
           format: date-time
         expiresAt:
           type: string
           format: date-time
-
     LookupCard:
       type: object
       properties:
@@ -2919,13 +4239,13 @@ components:
               example: 23
             formattedNumber:
               type: string
-              example: "023"
+              example: '023'
             status:
               type: string
-              example: "active"
+              example: active
             batchLabel:
               type: string
-              example: "Batch 1"
+              example: Batch 1
         vehicle:
           type: object
           properties:
@@ -2934,33 +4254,37 @@ components:
               example: 5
             plateNumber:
               type: string
-              example: "KND-452-XA"
+              example: KND-452-XA
             plateConfirmChars:
               type: string
-              example: "2XA"
+              example: 2XA
             make:
               type: string
               nullable: true
-              example: "Mack"
+              example: Mack
             colour:
               type: string
               nullable: true
-              example: "Blue"
+              example: Blue
             vehicleType:
               type: string
-              example: "truck"
+              example: truck
             usageCategory:
               type: string
-              example: "haulage"
+              example: haulage
             poolLevel:
               type: string
-              enum: [vehicle, fleet]
-              example: "vehicle"
+              enum:
+              - vehicle
+              - fleet
+              example: vehicle
             defaultProduct:
               type: string
               nullable: true
-              enum: [PMS, AGO]
-              example: "AGO"
+              enum:
+              - PMS
+              - AGO
+              example: AGO
             tankCapacityLitres:
               type: number
               nullable: true
@@ -2976,20 +4300,22 @@ components:
               example: 1
             companyName:
               type: string
-              example: "Arewa Haulage Limited"
+              example: Arewa Haulage Limited
             ownerName:
               type: string
-              example: "Alhaji Danladi"
+              example: Alhaji Danladi
             ownerPhone:
               type: string
-              example: "+2348031112233"
+              example: '+2348031112233'
             ownerType:
               type: string
-              enum: [company, individual]
-              example: "company"
+              enum:
+              - company
+              - individual
+              example: company
             operatingPattern:
               type: string
-              example: "haulage_trips"
+              example: haulage_trips
         drivers:
           type: array
           items:
@@ -3000,24 +4326,25 @@ components:
                 example: 3
               fullName:
                 type: string
-                example: "Garba Driver"
+                example: Garba Driver
               phone:
                 type: string
-                example: "+2348099887766"
+                example: '+2348099887766'
         loyalty:
           type: object
           description: Loyalty pool level and active voucher list (enriched in Phase 4).
           properties:
             poolLevel:
               type: string
-              enum: [vehicle, fleet]
-              example: "vehicle"
+              enum:
+              - vehicle
+              - fleet
+              example: vehicle
             openVouchers:
               type: array
               items:
                 type: object
               example: []
-
     OfflineStickerItem:
       type: object
       description: Minimal forecourt offline active sticker item without phone numbers (PRD F15-AC1, D13).
@@ -3027,44 +4354,48 @@ components:
           example: 23
         formattedNumber:
           type: string
-          example: "023"
+          example: '023'
         plateNumber:
           type: string
-          example: "KND-452-XA"
+          example: KND-452-XA
         plateConfirmChars:
           type: string
-          example: "2XA"
+          example: 2XA
         vehicleType:
           type: string
-          example: "truck"
+          example: truck
         usageCategory:
           type: string
-          example: "haulage"
+          example: haulage
         poolLevel:
           type: string
-          enum: [vehicle, fleet]
-          example: "vehicle"
+          enum:
+          - vehicle
+          - fleet
+          example: vehicle
         defaultProduct:
           type: string
           nullable: true
-          enum: [PMS, AGO]
-          example: "AGO"
+          enum:
+          - PMS
+          - AGO
+          example: AGO
         tankCapacityLitres:
           type: number
           nullable: true
           example: 450
         fleetName:
           type: string
-          example: "Arewa Haulage Limited"
+          example: Arewa Haulage Limited
         companyName:
           type: string
-          example: "Arewa Haulage Limited"
+          example: Arewa Haulage Limited
         driverNames:
           type: array
           items:
             type: string
-          example: ["Garba Driver"]
-
+          example:
+          - Garba Driver
     PurchaseCreateResponse:
       type: object
       description: Section 8.1 flat fill logging response (no confidential unitCost or raw internal models).
@@ -3080,25 +4411,25 @@ components:
               example: 1042
             litres:
               type: number
-              example: 45.00
+              example: 45.0
             discountLitres:
               type: number
-              example: 5.00
+              example: 5.0
             paidLitres:
               type: number
-              example: 40.00
+              example: 40.0
             unitPrice:
               type: number
-              example: 850.00
+              example: 850.0
             grossAmount:
               type: number
-              example: 38250.00
+              example: 38250.0
             discountAmount:
               type: number
-              example: 4250.00
+              example: 4250.0
             netAmount:
               type: number
-              example: 34000.00
+              example: 34000.0
             lookupDurationMs:
               type: integer
               nullable: true
@@ -3112,16 +4443,16 @@ components:
                   properties:
                     litres:
                       type: number
-                      example: 440.00
+                      example: 440.0
                     threshold:
                       type: number
-                      example: 500.00
+                      example: 500.0
                 progressLitres:
                   type: number
-                  example: 440.00
+                  example: 440.0
                 thresholdLitres:
                   type: number
-                  example: 500.00
+                  example: 500.0
                 vouchersInWindowCount:
                   type: integer
                   example: 0
@@ -3134,13 +4465,13 @@ components:
                   example: 18
                 litresOff:
                   type: number
-                  example: 5.00
+                  example: 5.0
                 expiresAt:
                   type: string
                   format: date-time
                 product:
                   type: string
-                  example: "PMS"
+                  example: PMS
             voucherRedeemed:
               type: object
               nullable: true
@@ -3150,8 +4481,7 @@ components:
                   example: 12
                 litresOff:
                   type: number
-                  example: 5.00
-
+                  example: 5.0
     Purchase:
       type: object
       description: Detailed fuel purchase record. unitCost is Admin-only (PRD F5-AC2).
@@ -3182,41 +4512,45 @@ components:
           example: 1
         product:
           type: string
-          enum: [PMS, AGO]
-          example: "PMS"
+          enum:
+          - PMS
+          - AGO
+          example: PMS
         litres:
           type: number
-          example: 45.00
+          example: 45.0
         paidLitres:
           type: number
-          example: 40.00
+          example: 40.0
         discountLitres:
           type: number
-          example: 5.00
+          example: 5.0
         unitPrice:
           type: number
-          example: 850.00
+          example: 850.0
         unitCost:
           type: number
           nullable: true
           description: Landed fuel cost. Strictly confidential; visible to Admin only (PRD F5-AC2).
-          example: 720.00
+          example: 720.0
         grossAmount:
           type: number
-          example: 38250.00
+          example: 38250.0
         discountAmount:
           type: number
-          example: 4250.00
+          example: 4250.0
         netAmount:
           type: number
-          example: 34000.00
+          example: 34000.0
         pumpId:
           type: integer
           example: 1
         poolLevel:
           type: string
-          enum: [vehicle, fleet]
-          example: "vehicle"
+          enum:
+          - vehicle
+          - fleet
+          example: vehicle
         voucherId:
           type: integer
           nullable: true
@@ -3238,12 +4572,18 @@ components:
           nullable: true
         source:
           type: string
-          enum: [online, offline_sync]
-          example: "online"
+          enum:
+          - online
+          - offline_sync
+          example: online
         reviewStatus:
           type: string
-          enum: [none, pending_review, approved, rejected]
-          example: "none"
+          enum:
+          - none
+          - pending_review
+          - approved
+          - rejected
+          example: none
         reviewReason:
           type: string
           nullable: true
@@ -3256,8 +4596,10 @@ components:
           nullable: true
         status:
           type: string
-          enum: [valid, voided]
-          example: "valid"
+          enum:
+          - valid
+          - voided
+          example: valid
         voidedBy:
           type: integer
           nullable: true
@@ -3279,16 +4621,16 @@ components:
               type: integer
             plateNumber:
               type: string
-              example: "KND-452-XA"
+              example: KND-452-XA
             vehicleType:
               type: string
-              example: "truck"
+              example: truck
             make:
               type: string
-              example: "Mack"
+              example: Mack
             colour:
               type: string
-              example: "Blue"
+              example: Blue
         fleetAccount:
           type: object
           nullable: true
@@ -3297,13 +4639,13 @@ components:
               type: integer
             companyName:
               type: string
-              example: "Arewa Haulage Limited"
+              example: Arewa Haulage Limited
             ownerName:
               type: string
-              example: "Alhaji Danladi"
+              example: Alhaji Danladi
             ownerPhone:
               type: string
-              example: "+2348031112233"
+              example: '+2348031112233'
         driver:
           type: object
           nullable: true
@@ -3312,10 +4654,10 @@ components:
               type: integer
             fullName:
               type: string
-              example: "Garba Driver"
+              example: Garba Driver
             phone:
               type: string
-              example: "+2348099887766"
+              example: '+2348099887766'
         attendant:
           type: object
           nullable: true
@@ -3324,7 +4666,7 @@ components:
               type: integer
             fullName:
               type: string
-              example: "Musa Attendant"
+              example: Musa Attendant
         pump:
           type: object
           nullable: true
@@ -3342,10 +4684,10 @@ components:
               type: integer
             fullName:
               type: string
-              example: "Sani Supervisor"
+              example: Sani Supervisor
             role:
               type: string
-              example: "supervisor"
+              example: supervisor
         reviewedByUser:
           type: object
           nullable: true
@@ -3354,10 +4696,10 @@ components:
               type: integer
             fullName:
               type: string
-              example: "Audu Manager"
+              example: Audu Manager
             role:
               type: string
-              example: "manager"
+              example: manager
         voidedByUser:
           type: object
           nullable: true
@@ -3366,10 +4708,10 @@ components:
               type: integer
             fullName:
               type: string
-              example: "Audu Manager"
+              example: Audu Manager
             role:
               type: string
-              example: "manager"
+              example: manager
         appliedVoucher:
           type: object
           nullable: true
@@ -3378,11 +4720,10 @@ components:
               type: integer
             litresOff:
               type: number
-              example: 5.00
+              example: 5.0
             status:
               type: string
-              example: "redeemed"
-
+              example: redeemed
     RewardVoucher:
       type: object
       description: Loyalty reward voucher issued upon reaching fuel threshold (PRD F6, D8, D9).
@@ -3399,22 +4740,29 @@ components:
           example: 12
         poolLevel:
           type: string
-          enum: [vehicle, fleet]
-          example: "vehicle"
+          enum:
+          - vehicle
+          - fleet
+          example: vehicle
         product:
           type: string
-          enum: [PMS, AGO]
-          example: "PMS"
+          enum:
+          - PMS
+          - AGO
+          example: PMS
         litresOff:
           type: number
-          example: 5.00
+          example: 5.0
         qualifyingLitres:
           type: number
-          example: 500.00
+          example: 500.0
         status:
           type: string
-          enum: [open, redeemed, expired]
-          example: "open"
+          enum:
+          - open
+          - redeemed
+          - expired
+          example: open
         issuedAt:
           type: string
           format: date-time
@@ -3428,8 +4776,7 @@ components:
         nairaValueAtRedemption:
           type: number
           nullable: true
-          example: 4250.00
-
+          example: 4250.0
     LoyaltyRule:
       type: object
       description: Station loyalty rule configuration (PRD F6-AC2, F6-AC3).
@@ -3442,14 +4789,16 @@ components:
           example: 1
         product:
           type: string
-          enum: [PMS, AGO]
-          example: "PMS"
+          enum:
+          - PMS
+          - AGO
+          example: PMS
         thresholdLitres:
           type: number
-          example: 500.00
+          example: 500.0
         voucherLitres:
           type: number
-          example: 5.00
+          example: 5.0
         expiryDays:
           type: integer
           example: 30
@@ -3459,24 +4808,23 @@ components:
         isActive:
           type: boolean
           example: true
-
     SyncBatchItem:
       type: object
       description: Offline fill item recorded in forecourt client storage (PRD F15-AC3..F15-AC6).
       required:
-        - clientUuid
-        - vehicleId
-        - plateConfirm
-        - product
-        - litres
-        - pumpNumber
-        - attendantId
-        - capturedAt
+      - clientUuid
+      - vehicleId
+      - plateConfirm
+      - product
+      - litres
+      - pumpNumber
+      - attendantId
+      - capturedAt
       properties:
         clientUuid:
           type: string
           format: uuid
-          example: "d3b07384-d113-467f-9721-c27771694f4a"
+          example: d3b07384-d113-467f-9721-c27771694f4a
         vehicleId:
           type: integer
           minimum: 1
@@ -3489,15 +4837,17 @@ components:
           example: 23
         plateConfirm:
           type: string
-          example: "2XA"
+          example: 2XA
         product:
           type: string
-          enum: [PMS, AGO]
-          example: "AGO"
+          enum:
+          - PMS
+          - AGO
+          example: AGO
         litres:
           type: number
           minimum: 0.01
-          example: 150.00
+          example: 150.0
         pumpNumber:
           type: integer
           minimum: 1
@@ -3520,8 +4870,7 @@ components:
         capturedAt:
           type: string
           format: date-time
-          example: "2026-11-19T10:15:00.000Z"
-
+          example: '2026-11-19T10:15:00.000Z'
     SyncBatchResponse:
       type: object
       description: Response from batch offline fill synchronization.
@@ -3545,7 +4894,11 @@ components:
                     format: uuid
                   status:
                     type: string
-                    enum: [success, duplicate, pending_review, failed]
+                    enum:
+                    - success
+                    - duplicate
+                    - pending_review
+                    - failed
                   purchaseId:
                     type: integer
                     nullable: true
@@ -3555,7 +4908,6 @@ components:
                   reason:
                     type: string
                     nullable: true
-
     SmsLog:
       type: object
       description: Audit log of an outgoing SMS notification (PRD Section 7, F7-AC2).
@@ -3569,18 +4921,23 @@ components:
           example: 1
         recipient:
           type: string
-          example: "+2348031112233"
+          example: '+2348031112233'
         template:
           type: string
-          example: "fill_receipt_driver"
+          example: fill_receipt_driver
         body:
           type: string
           maxLength: 160
-          example: "ABJ-101-XA: 150L AGO at Station Alpha. Paid: ₦165,000."
+          example: 'ABJ-101-XA: 150L AGO at Station Alpha. Paid: ₦165,000.'
         status:
           type: string
-          enum: [pending, queued, sent, failed, dry_run]
-          example: "sent"
+          enum:
+          - pending
+          - queued
+          - sent
+          - failed
+          - dry_run
+          example: sent
         attempts:
           type: integer
           example: 1
@@ -3590,8 +4947,11 @@ components:
         relatedEntity:
           type: string
           nullable: true
-          enum: [Purchase, RewardVoucher, FleetAccount]
-          example: "Purchase"
+          enum:
+          - Purchase
+          - RewardVoucher
+          - FleetAccount
+          example: Purchase
         relatedId:
           type: integer
           nullable: true
@@ -3599,7 +4959,7 @@ components:
         dedupeKey:
           type: string
           nullable: true
-          example: "receipt:driver:105:+2348031112233"
+          example: receipt:driver:105:+2348031112233
         errorMessage:
           type: string
           nullable: true
@@ -3619,50 +4979,52 @@ components:
         updatedAt:
           type: string
           format: date-time
-
     SendSmsRequest:
       type: object
-      description: Payload for sending an SMS notification. Requires either recipient or phoneNumber, and either a template or a message/body.
+      description: Payload for sending an SMS notification. Requires either recipient or phoneNumber, and either a template
+        or a message/body.
       anyOf:
-        - required: [recipient]
-        - required: [phoneNumber]
+      - required:
+        - recipient
+      - required:
+        - phoneNumber
       properties:
         recipient:
           type: string
           description: Recipient phone number in E.164 (+234...) or Nigerian 11-digit national format (080...)
-          example: "+2348031112233"
+          example: '+2348031112233'
         phoneNumber:
           type: string
           description: Alias for recipient
-          example: "+2348031112233"
+          example: '+2348031112233'
         template:
           type: string
           description: Template name (one of 8 standard PRD F7-AC1 templates). If omitted, message or body is required.
           enum:
-            - otp
-            - welcome
-            - fill_receipt_driver
-            - fill_receipt_owner
-            - voucher_earned_driver
-            - voucher_earned_owner
-            - voucher_reminder
-            - voucher_expired
-          example: "welcome"
+          - otp
+          - welcome
+          - fill_receipt_driver
+          - fill_receipt_owner
+          - voucher_earned_driver
+          - voucher_earned_owner
+          - voucher_reminder
+          - voucher_expired
+          example: welcome
         params:
           type: object
           description: Template substitution variables
           example:
-            stationName: "Station Alpha Central"
+            stationName: Station Alpha Central
         message:
           type: string
           description: Raw message body when template is omitted (max 160 GSM characters)
           maxLength: 160
-          example: "Station Announcement"
+          example: Station Announcement
         body:
           type: string
           description: Alias for message (max 160 GSM characters)
           maxLength: 160
-          example: "Station Announcement"
+          example: Station Announcement
         stationId:
           type: integer
           nullable: true
@@ -3670,7 +5032,6 @@ components:
         dryRun:
           type: boolean
           default: false
-
     SendSmsResponse:
       type: object
       properties:
@@ -3679,10 +5040,9 @@ components:
           example: true
         message:
           type: string
-          example: "SMS notification processed"
+          example: SMS notification processed
         data:
           $ref: '#/components/schemas/SmsLog'
-
     SmsLogsListResponse:
       type: object
       properties:
@@ -3702,7 +5062,6 @@ components:
         limit:
           type: integer
           example: 50
-
     RetrySmsResponse:
       type: object
       properties:
@@ -3711,10 +5070,9 @@ components:
           example: true
         message:
           type: string
-          example: "SMS retry processed"
+          example: SMS retry processed
         data:
           $ref: '#/components/schemas/SmsLog'
-
     VoucherExpiryJobResponse:
       type: object
       properties:
@@ -3723,7 +5081,7 @@ components:
           example: true
         message:
           type: string
-          example: "Voucher expiry and reminder job executed successfully"
+          example: Voucher expiry and reminder job executed successfully
         data:
           type: object
           properties:
@@ -3745,3 +5103,1081 @@ components:
             executedAt:
               type: string
               format: date-time
+    FleetContact:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        fleetAccountId:
+          type: integer
+          example: 42
+        vehicleId:
+          type: integer
+          nullable: true
+          example: null
+        type:
+          type: string
+          enum:
+          - call
+          - visit
+          - sms
+          - other
+          example: call
+        trigger:
+          type: string
+          enum:
+          - volume_drop
+          - no_fill
+          - other
+          example: volume_drop
+        outcome:
+          type: string
+          example: Spoke with fleet owner; promised 3 trucks will refuel tomorrow
+        note:
+          type: string
+          nullable: true
+          example: Owner requested volume discount discussion
+        followUpAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-11-25T10:00:00.000Z'
+        createdBy:
+          type: integer
+          example: 5
+        contactedByUser:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 5
+            fullName:
+              type: string
+              example: Station Manager
+            phone:
+              type: string
+              example: '+2348011223344'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    FleetContactInput:
+      type: object
+      required:
+      - type
+      - outcome
+      properties:
+        type:
+          type: string
+          enum:
+          - call
+          - visit
+          - sms
+          - other
+          example: call
+        trigger:
+          type: string
+          enum:
+          - volume_drop
+          - no_fill
+          - other
+          default: volume_drop
+          example: volume_drop
+        outcome:
+          type: string
+          example: Fleet manager confirmed trucks were on northern transit route
+        note:
+          type: string
+          example: Follow-up planned for next Monday
+        followUpAt:
+          type: string
+          format: date-time
+          example: '2026-11-25T09:00:00.000Z'
+        vehicleId:
+          type: integer
+          nullable: true
+          example: null
+    PumpReadingInputItem:
+      type: object
+      required:
+      - pumpId
+      - closingMeter
+      properties:
+        pumpId:
+          type: integer
+          example: 1
+        openingMeter:
+          type: number
+          nullable: true
+          description: Optional pre-filled opening meter
+          example: 10540.25
+        closingMeter:
+          type: number
+          example: 11840.75
+        isMeterReset:
+          type: boolean
+          default: false
+          example: false
+        resetReason:
+          type: string
+          nullable: true
+          example: null
+    TankReadingInputItem:
+      type: object
+      required:
+      - tankId
+      properties:
+        tankId:
+          type: integer
+          example: 1
+        openingDipLitres:
+          type: number
+          nullable: true
+          example: 18500.0
+        closingDipLitres:
+          type: number
+          nullable: true
+          example: 14200.0
+        receiptsLitres:
+          type: number
+          default: 0.0
+          example: 0.0
+    DailyReadingsInput:
+      type: object
+      required:
+      - date
+      - pumpReadings
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-11-20'
+        pumpReadings:
+          type: array
+          items:
+            $ref: '#/components/schemas/PumpReadingInputItem'
+        tankReadings:
+          type: array
+          description: Optional tank dip readings (PRD D15)
+          items:
+            $ref: '#/components/schemas/TankReadingInputItem'
+        notes:
+          type: array
+          items:
+            type: object
+            required:
+            - note
+            properties:
+              product:
+                type: string
+                enum:
+                - PMS
+                - AGO
+                nullable: true
+                example: PMS
+              note:
+                type: string
+                example: Forecourt generator ran for 4 hours during power cut
+    DailyReadingsResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Daily forecourt readings recorded successfully
+        summary:
+          type: object
+          properties:
+            stationId:
+              type: integer
+              example: 1
+            date:
+              type: string
+              format: date
+              example: '2026-11-20'
+            pumpReadingsSaved:
+              type: integer
+              example: 4
+            tankReadingsSaved:
+              type: integer
+              example: 2
+            notesSaved:
+              type: integer
+              example: 1
+            flagsRaised:
+              type: integer
+              example: 0
+        reconciliation:
+          type: object
+          properties:
+            flagCount:
+              type: integer
+              example: 0
+            flags:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReconciliationFlag'
+    DailyReadingsPrefillResponse:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-11-20'
+        pumpReadings:
+          type: array
+          items:
+            type: object
+        tankReadings:
+          type: array
+          items:
+            type: object
+        pumps:
+          type: array
+          items:
+            type: object
+        tanks:
+          type: array
+          items:
+            type: object
+    UpdateOpeningReadingInput:
+      type: object
+      required:
+      - opening
+      - reason
+      properties:
+        opening:
+          type: number
+          example: 10540.25
+          description: Non-negative opening meter or dip litres
+        reason:
+          type: string
+          example: Attendant misread mechanical counter digits at morning shift change
+        isMeterReset:
+          type: boolean
+          default: false
+          example: false
+    BaselineImportInput:
+      type: object
+      required:
+      - records
+      properties:
+        stationId:
+          type: integer
+          example: 1
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/BaselineImportRecord'
+    BaselineImportResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Baseline throughput imported successfully
+        data:
+          type: object
+    DailyNote:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        date:
+          type: string
+          format: date
+          example: '2026-11-20'
+        product:
+          type: string
+          enum:
+          - PMS
+          - AGO
+          nullable: true
+          example: PMS
+        note:
+          type: string
+          example: Forecourt generator ran for 4 hours during power cut
+        staffUserId:
+          type: integer
+          example: 2
+        staffUser:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 2
+            fullName:
+              type: string
+              example: John Doe
+            role:
+              type: string
+              example: manager
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    DailyNoteInput:
+      type: object
+      required:
+      - date
+      - note
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-11-20'
+        product:
+          type: string
+          enum:
+          - PMS
+          - AGO
+          nullable: true
+          example: PMS
+        note:
+          type: string
+          example: Fuel tanker delivery discharged 33,000L PMS at 14:30
+    ReconciliationFlag:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        stationId:
+          type: integer
+          example: 1
+        date:
+          type: string
+          format: date
+          example: '2026-11-20'
+        type:
+          type: string
+          enum:
+          - FLEET_EXCEEDS_PUMP
+          - TANK_VARIANCE
+          example: FLEET_EXCEEDS_PUMP
+        pumpId:
+          type: integer
+          nullable: true
+          example: 1
+        tankId:
+          type: integer
+          nullable: true
+          example: null
+        product:
+          type: string
+          enum:
+          - PMS
+          - AGO
+          nullable: true
+          example: PMS
+        expected:
+          type: number
+          example: 1500.0
+        actual:
+          type: number
+          example: 1625.5
+        status:
+          type: string
+          enum:
+          - open
+          - explained
+          example: open
+        explanation:
+          type: string
+          nullable: true
+          example: null
+        resolvedBy:
+          type: integer
+          nullable: true
+          example: null
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        pump:
+          type: object
+          nullable: true
+        tank:
+          type: object
+          nullable: true
+        staffUser:
+          type: object
+          nullable: true
+    ExplainFlagInput:
+      type: object
+      required:
+      - explanation
+      properties:
+        explanation:
+          type: string
+          example: Nozzle calibration test conducted by DPR officials at 11:00
+        status:
+          type: string
+          enum:
+          - open
+          - explained
+          default: explained
+    DailySummaryReport:
+      type: object
+      description: Daily summary aggregation returned by reports controller (PRD F10-AC1..AC4)
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-11-20'
+        stationId:
+          type: integer
+          example: 1
+        fleetLitres:
+          type: object
+          properties:
+            PMS:
+              type: number
+              example: 4500.0
+            AGO:
+              type: number
+              example: 5200.0
+        fillsCount:
+          type: integer
+          example: 34
+        fleetsOnboardedCount:
+          type: integer
+          example: 2
+        overridesCount:
+          type: integer
+          example: 0
+        offlinePendingReviewCount:
+          type: integer
+          example: 1
+        vouchers:
+          type: object
+          properties:
+            issuedCount:
+              type: integer
+              example: 3
+            redeemedCount:
+              type: integer
+              example: 2
+            issuedLitres:
+              type: number
+              example: 15.0
+            redeemedLitres:
+              type: number
+              example: 10.0
+        pumpThroughput:
+          type: object
+          properties:
+            PMS:
+              type: number
+              example: 14200.5
+            AGO:
+              type: number
+              example: 8650.0
+        loyaltySharePct:
+          type: object
+          properties:
+            PMS:
+              type: number
+              example: 31.69
+            AGO:
+              type: number
+              example: 60.12
+        reconciliationFlags:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReconciliationFlag'
+        adminMetrics:
+          type: object
+          nullable: true
+          description: Proprietary landed cost net margin, strictly Admin only (PRD F5-AC2, F10-AC3)
+          properties:
+            netMarginNaira:
+              type: number
+              example: 185400.0
+    TopCustomerItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 42
+        name:
+          type: string
+          example: Dangote Logistics Hub
+        phone:
+          type: string
+          example: '+2348011223344'
+        totalLitres:
+          type: number
+          example: 12450.0
+        totalAmount:
+          type: number
+          example: 13695000.0
+        purchaseCount:
+          type: integer
+          example: 48
+        netMargin:
+          type: number
+          nullable: true
+          example: 420000.0
+          description: Proprietary net margin, visible only to Admin role (PRD F5-AC2, F8-AC2)
+    TopCustomersReport:
+      type: object
+      properties:
+        groupBy:
+          type: string
+          example: fleet
+        period:
+          type: integer
+          example: 30
+        asOfDate:
+          type: string
+          format: date
+          example: '2026-11-20'
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopCustomerItem'
+    VolumeVsBaselineReport:
+      type: object
+      properties:
+        period:
+          type: string
+          example: week
+        asOfDate:
+          type: string
+          format: date
+          example: '2026-11-20'
+        baselineDaily:
+          type: object
+          properties:
+            PMS:
+              type: number
+              example: 12500.0
+            AGO:
+              type: number
+              example: 8200.0
+        actualDailyAverage:
+          type: object
+          properties:
+            PMS:
+              type: number
+              example: 14850.0
+            AGO:
+              type: number
+              example: 9600.0
+        volumeLiftPercent:
+          type: object
+          properties:
+            PMS:
+              type: number
+              example: 18.8
+            AGO:
+              type: number
+              example: 17.07
+    VolumeWatchItem:
+      type: object
+      properties:
+        entityType:
+          type: string
+          example: fleet
+        fleetAccountId:
+          type: integer
+          example: 42
+        companyName:
+          type: string
+          example: Kano Express Haulage
+        ownerName:
+          type: string
+          example: Alhaji Musa
+        ownerPhone:
+          type: string
+          example: '+2348099887766'
+        operatingPattern:
+          type: string
+          example: interstate_haulage
+        vehicleCount:
+          type: integer
+          example: 8
+        lastFillDate:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-11-09'
+        daysSinceLastFill:
+          type: integer
+          nullable: true
+          example: 11
+        allowedGapDays:
+          type: integer
+          example: 5
+        litresLast14d:
+          type: number
+          example: 120.0
+        litresPrev28d:
+          type: number
+          example: 900.0
+        expected14d:
+          type: number
+          example: 450.0
+        dropPct:
+          type: number
+          example: 73.33
+        trigger:
+          type: string
+          enum:
+          - volume_drop
+          - no_fill
+          - other
+          example: volume_drop
+        openVoucher:
+          type: object
+          nullable: true
+        lastContact:
+          type: object
+          nullable: true
+        needsContact:
+          type: boolean
+          example: true
+    VolumeWatchReport:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+          example: '2026-11-20'
+        stationId:
+          type: integer
+          example: 1
+        totalNeedingAttention:
+          type: integer
+          example: 12
+        uncontacted48hCount:
+          type: integer
+          example: 5
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/VolumeWatchItem'
+    VolumeWatchBadgeResponse:
+      type: object
+      properties:
+        uncontacted48hCount:
+          type: integer
+          example: 5
+    Prospect:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 10
+        stationId:
+          type: integer
+          example: 1
+        companyName:
+          type: string
+          example: NorthStar Logistics Ltd
+        contactName:
+          type: string
+          example: Alhaji Ibrahim Musa
+        phone:
+          type: string
+          example: '+2348033445566'
+        fleetSize:
+          type: integer
+          nullable: true
+          example: 15
+        estMonthlyLitres:
+          type: number
+          nullable: true
+          example: 18000.0
+        products:
+          type: array
+          items:
+            type: string
+          example:
+          - AGO
+        industrySegment:
+          type: string
+          enum:
+          - logistics
+          - haulage
+          - passenger_transport
+          - construction
+          - agriculture
+          - other
+          nullable: true
+          example: logistics
+        corridor:
+          type: string
+          nullable: true
+          example: Lagos-Ibadan Expressway
+        stage:
+          type: string
+          enum:
+          - new
+          - contacted
+          - interested
+          - onboarded
+          - lost
+          example: contacted
+        lostReason:
+          type: string
+          nullable: true
+          example: null
+        convertedFleetId:
+          type: integer
+          nullable: true
+          example: null
+        notes:
+          type: string
+          nullable: true
+          example: Met during regional logistics transport union meeting
+        assignedTo:
+          type: integer
+          nullable: true
+          example: 2
+        nextFollowUpAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-11-25T10:00:00.000Z'
+        createdBy:
+          type: integer
+          nullable: true
+          example: 2
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ProspectInput:
+      type: object
+      required:
+      - companyName
+      - contactName
+      - phone
+      properties:
+        companyName:
+          type: string
+          example: NorthStar Logistics Ltd
+        contactName:
+          type: string
+          example: Alhaji Ibrahim Musa
+        phone:
+          type: string
+          example: '+2348033445566'
+        fleetSize:
+          type: integer
+          example: 15
+        estMonthlyLitres:
+          type: number
+          example: 18000.0
+        products:
+          type: array
+          items:
+            type: string
+            enum:
+            - PMS
+            - AGO
+          example:
+          - AGO
+        industrySegment:
+          type: string
+          enum:
+          - logistics
+          - haulage
+          - passenger_transport
+          - construction
+          - agriculture
+          - other
+          example: logistics
+        corridor:
+          type: string
+          example: Lagos-Ibadan Expressway
+        notes:
+          type: string
+          example: Initial depot visit
+        assignedTo:
+          type: integer
+          example: 2
+        nextFollowUpAt:
+          type: string
+          format: date-time
+          example: '2026-11-25T10:00:00.000Z'
+        initialNote:
+          type: string
+          example: Met during regional logistics transport union meeting
+    ProspectUpdateInput:
+      type: object
+      properties:
+        stage:
+          type: string
+          enum:
+          - new
+          - contacted
+          - interested
+          - lost
+          description: Cannot set directly to onboarded; use /convert
+        lostReason:
+          type: string
+          description: Mandatory when stage is set to lost
+        companyName:
+          type: string
+        contactName:
+          type: string
+        phone:
+          type: string
+        fleetSize:
+          type: integer
+        estMonthlyLitres:
+          type: number
+        products:
+          type: array
+          items:
+            type: string
+            enum:
+            - PMS
+            - AGO
+        industrySegment:
+          type: string
+          enum:
+          - logistics
+          - haulage
+          - passenger_transport
+          - construction
+          - agriculture
+          - other
+        corridor:
+          type: string
+        notes:
+          type: string
+        assignedTo:
+          type: integer
+          nullable: true
+        nextFollowUpAt:
+          type: string
+          format: date-time
+          nullable: true
+    ProspectDetail:
+      allOf:
+      - $ref: '#/components/schemas/Prospect'
+      - type: object
+        properties:
+          activities:
+            type: array
+            items:
+              $ref: '#/components/schemas/ProspectActivity'
+    ProspectActivity:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        prospectId:
+          type: integer
+          example: 10
+        stationId:
+          type: integer
+          example: 1
+        activityType:
+          type: string
+          enum:
+          - call
+          - meeting
+          - proposal
+          - note
+          - stage_change
+          example: meeting
+        note:
+          type: string
+          example: Presented station loyalty benefits and AGO bulk discount scheme
+        nextActionDate:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-11-28T14:00:00.000Z'
+        staffUserId:
+          type: integer
+          example: 2
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ProspectActivityInput:
+      type: object
+      required:
+      - activityType
+      - note
+      properties:
+        activityType:
+          type: string
+          enum:
+          - call
+          - meeting
+          - proposal
+          - note
+          example: meeting
+        note:
+          type: string
+          example: Meeting scheduled at transport depot to inspect fleet tankers
+        nextActionDate:
+          type: string
+          format: date-time
+          example: '2026-11-28T14:00:00.000Z'
+    ConvertProspectInput:
+      type: object
+      properties:
+        fleetOverrides:
+          type: object
+          properties:
+            contactPerson:
+              type: string
+              example: Alhaji Ibrahim Musa
+            notes:
+              type: string
+              example: Converted from commercial pipeline
+    ConvertProspectResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Prospect converted to fleet account successfully
+        prospect:
+          $ref: '#/components/schemas/Prospect'
+        fleetAccount:
+          $ref: '#/components/schemas/FleetAccount'
+    UpdateLoyaltyRuleInput:
+      type: object
+      required:
+      - product
+      - thresholdLitres
+      - voucherLitres
+      properties:
+        product:
+          type: string
+          enum:
+          - PMS
+          - AGO
+          example: PMS
+        thresholdLitres:
+          type: number
+          example: 500.0
+        voucherLitres:
+          type: number
+          example: 5.0
+        expiryDays:
+          type: integer
+          default: 30
+          example: 30
+        windowMonths:
+          type: integer
+          default: 12
+          example: 12
+        isActive:
+          type: boolean
+          default: true
+          example: true
+    AuditLogEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1204
+        actorId:
+          type: integer
+          nullable: true
+          example: 1
+        action:
+          type: string
+          example: LOYALTY_RULE_UPDATE
+        entity:
+          type: string
+          example: LoyaltyRule
+        entityId:
+          type: integer
+          example: 1
+        before:
+          type: object
+          nullable: true
+        after:
+          type: object
+          nullable: true
+        ip:
+          type: string
+          nullable: true
+          example: 127.0.0.1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        actor:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            fullName:
+              type: string
+              example: Admin User
+            role:
+              type: string
+              example: admin
+    AuditLogsListResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 142
+        limit:
+          type: integer
+          example: 50
+        offset:
+          type: integer
+          example: 0
+        logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogEntry'
+    BaselineImportRecord:
+      type: object
+      required:
+      - date
+      - product
+      - throughputLitres
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2026-09-01'
+        product:
+          type: string
+          enum:
+          - PMS
+          - AGO
+          example: PMS
+        throughputLitres:
+          type: number
+          example: 12500.0
+        source:
+          type: string
+          example: historical_sales_ledger

@@ -142,6 +142,36 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
 
 ---
 
+### Phase 6: Forecourt Readings, Reconciliation, Reporting, Prospects & Volume Watch (PRD F6, F8, F9, F10, F12, F13, F14, D12, D15, D16)
+- **Layer L1 (Schema & DB Migration):**
+  - Migrations:
+    - `migrations/20261119000005-create-forecourt-readings-notes-flags.js` creating `PumpReadings`, `TankReadings`, `DailyStationNotes`, and `ReconciliationFlags` with composite unique indexes on `(stationId, date, pumpId)` and `(stationId, date, tankId)`.
+    - `migrations/20261119000006-create-prospects-activities-contacts.js` creating `Prospects` (with ENUM stages and lostReason), `ProspectActivities`, `FleetContacts` (with outreach types and triggers), and `StationBaselineThroughputs`.
+  - Models: Added `PumpReading`, `TankReading`, `DailyStationNote`, `ReconciliationFlag`, `Prospect`, `ProspectActivity`, `FleetContact`, and `StationBaselineThroughput` with multi-tenant row isolation under row lock (Decision D12).
+  - Reversible database migration verified clean: `npm run migrate:undo && npm run migrate`.
+  - Unit tests: 19 unit tests in `tests/unit/modelsPhase6.test.js`. (Review: `docs/reviews/P6-L1-01.md`, Merge after 2 rounds).
+- **Layer L2 (Domain Services):**
+  - Forecourt & Reconciliation Service: `src/services/reconciliationService.js` implementing prefilling opening meters from previous day's closing reading, non-blocking reconciliation variance flags evaluation (>2% pump variance or tank dip discrepancy per D15), opening meter updates with audited reasons (422 rejection on closing < opening without meter reset per F13-AC2), baseline throughput import, and note management.
+  - Prospect Service: `src/services/prospectService.js` managing sales pipeline stages (`new` through `lost`), automatic contact activity timeline logging, search/stage filtering, and atomic conversion into active `FleetAccount` with 409 Conflict rejection on duplicate conversions.
+  - Volume Watch Service: `src/services/volumeWatchService.js` implementing proactive churn risk detection (active, drop, churn_risk, lapsed per D16), uncontacted 48-hour badge count, and outreach contact logging scoped strictly to `fleet.stationId`.
+  - Reporting Service: `src/services/reportingService.js` providing daily performance summary (throughput, loyalty litres, loyalty share %), volume vs 8-week baseline lift comparison, and top customers ranking (fleet/vehicle, 7/30/90 days) with confidential landed fuel costs (`unitCost`, `netMargin`) strictly redacted for non-admin callers (PRD F5-AC2, F8-AC2, F10-AC3).
+  - Loyalty Service: `src/services/loyaltyService.js` added `updateLoyaltyRule` with station scoping and immutable audit logging.
+  - Unit tests: 24 unit tests in `tests/unit/reconciliationReportingService.test.js` and `tests/unit/volumeWatchService.test.js`. (Review: `docs/reviews/P6-L2-01.md`, Merge after 2 rounds).
+- **Layer L3 (Interface & Endpoints):**
+  - Forecourt Readings Controllers & Routes: `src/controllers/readings.controller.js`, `src/routes/readings.routes.js` mounted at `/api/v1/readings` (`/daily`, `/`, `/:type/:id`, `/baseline/import`).
+  - Daily Notes: `src/controllers/dailyNotes.controller.js`, `src/routes/dailyNotes.routes.js` mounted at `/api/v1/daily-notes` (`GET /`, `POST /`).
+  - Forecourt Reconciliation: `src/controllers/reconciliation.controller.js`, `src/routes/reconciliation.routes.js` mounted at `/api/v1/reconciliation` (`GET /`, `PATCH /flags/:id`).
+  - Reports: `src/controllers/reports.controller.js`, `src/routes/reports.routes.js` mounted at `/api/v1/reports` (`/daily`, `/top-customers`, `/volume-vs-baseline`, `/volume-watch`, `/volume-watch/badge`).
+  - Prospects Pipeline: `src/controllers/prospects.controller.js`, `src/routes/prospects.routes.js` mounted at `/api/v1/prospects` (`GET /`, `POST /`, `GET /:id`, `PATCH /:id`, `POST /:id/convert`, `GET /:id/activities`, `POST /:id/activities`).
+  - Fleet Outreach: `src/controllers/fleet.controller.js`, `src/routes/fleet.routes.js` mounted at `/api/v1/fleets/:id/contacts`.
+  - Loyalty Rules & Audit Logs: `src/controllers/loyaltyRules.controller.js`, `src/controllers/auditLogs.controller.js`, mounted at `/api/v1/loyalty-rules` and `/api/v1/audit-logs`.
+  - Integration tests: 17 integration tests across 16 suites in `tests/integration/readings.test.js`, `tests/integration/reports.test.js`, `tests/integration/prospects.test.js` covering RBAC, input validation, confidential landed costs, CSV exports, atomic conversions, and multi-tenant isolation. (Review: `docs/reviews/P6-L3-01.md`, Merge after 2 rounds).
+- **Layer L4 (Contract & Docs):**
+  - Updated `docs/openapi.yaml` with OpenAPI 3.0.3 specification for all 19 Phase 6 endpoints across Forecourt Readings, Daily Notes, Reconciliation, Reports, Prospects Pipeline, Loyalty Rules, Audit Logs, and Fleet Outreach, with 20+ component schemas.
+  - Updated `docs/BUILD_NOTES.md` and synchronized specification documents across API, Web, and root project `docs/`.
+
+---
+
 ## Vetted Packages Log
 *(Rule 8: needed, maintained, widely used, correctly spelled, compatible licence, pinned in lockfile)*
 
