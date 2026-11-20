@@ -34,6 +34,10 @@ export function createFleetRouter(fleetController = defaultFleetController) {
     // Completion Success
     router.get('/new/success', (req, res) => fleetController.showWizardSuccess(req, res));
 
+    // Fleet Directory and Detail (PRD Section 9, F8, D2, D11, D23)
+    router.get('/', (req, res) => fleetController.listFleets(req, res));
+    router.get('/:id', (req, res) => fleetController.showFleetDetail(req, res));
+
     return router;
 }
 

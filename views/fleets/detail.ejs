@@ -1,0 +1,305 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 860px;">
+        <!-- Fleet Account Header Card -->
+        <div class="card" style="margin-bottom: 24px;">
+            <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--color-border); padding-bottom: 16px;">
+                <div>
+                    <div style="font-size: 0.8125rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px;">
+                        Commercial Fleet Account
+                    </div>
+                    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-bottom: 8px;">
+                        <%= fleet.companyName %>
+                    </h1>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <span class="badge <%= fleet.status === 'active' ? 'badge-success' : 'badge-warning' %>">
+                            <%= String(fleet.status || 'Active').toUpperCase() %>
+                        </span>
+                        <span class="badge badge-info">
+                            <%= fleet.ownerType === 'individual' ? 'Individual-Owned' : 'Corporate Company' %>
+                        </span>
+                        <span class="badge badge-primary">
+                            <%= String(fleet.operatingPattern || 'daily').replace('_', ' ').toUpperCase() %>
+                        </span>
+                    </div>
+                </div>
+
+                <div style="text-align: right;">
+                    <div style="font-size: 0.8125rem; color: var(--color-text-muted); font-weight: 600;">Fleet Identifier</div>
+                    <div style="font-family: var(--font-mono); font-size: 1.5rem; font-weight: 800; color: var(--color-primary);">
+                        #<%= String(fleet.id).padStart(4, '0') %>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
+                        Onboarded: <%= fleet.createdAt ? new Date(fleet.createdAt).toLocaleDateString() : 'Active' %>
+                    </div>
+                </div>
+            </header>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; font-size: 0.9375rem;">
+                <div>
+                    <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Owner / Director:</span>
+                    <strong><%= fleet.ownerName || 'Director' %></strong>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Owner Phone:</span>
+                    <a href="tel:<%= fleet.ownerPhone %>" style="color: var(--color-primary); font-weight: 700; text-decoration: none;">
+                        📞 <%= fleet.ownerPhone %>
+                    </a>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Phone Verified (OTP):</span>
+                    <strong style="color: <%= fleet.phoneVerified ? 'var(--color-success)' : 'var(--color-danger)' %>;">
+                        <%= fleet.phoneVerified ? '✓ Verified' : 'Pending Verification' %>
+                    </strong>
+                </div>
+                <div>
+                    <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">NDPA Consent:</span>
+                    <strong>
+                        <%= fleet.consentSignedAt ? '✓ Recorded (v' + (fleet.consentVersion || '1.0') + ')' : 'Pending Consent' %>
+                    </strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats Grid -->
+        <div class="stat-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px;">
+            <div class="card" style="padding: 16px; text-align: center;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Vehicles</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-primary); margin-top: 4px;">
+                    <%= fleet.vehicles ? fleet.vehicles.length : 0 %>
+                </div>
+            </div>
+            <div class="card" style="padding: 16px; text-align: center;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Drivers</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                    <%= fleet.drivers ? fleet.drivers.length : 0 %>
+                </div>
+            </div>
+            <div class="card" style="padding: 16px; text-align: center;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Active Stickers</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-accent); margin-top: 4px;">
+                    <%
+                        let activeStickerCount = 0;
+                        if (fleet.vehicles) {
+                            fleet.vehicles.forEach(function(v) {
+                                if (v.stickers && v.stickers.length > 0) activeStickerCount += v.stickers.length;
+                                else if (v.stickerNumber) activeStickerCount++;
+                            });
+                        }
+                    %>
+                    <%= activeStickerCount %>
+                </div>
+            </div>
+            <div class="card" style="padding: 16px; text-align: center;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Open Vouchers</div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: #16a34a; margin-top: 4px;">
+                    <%= (fleet.vouchers && Array.isArray(fleet.vouchers)) ? fleet.vouchers.filter(function(vo) { return vo.status === 'open'; }).length : 0 %>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. Registered Vehicles Section (PRD D2, D23) -->
+        <div class="card" style="margin-bottom: 24px;">
+            <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700;">
+                    Registered Vehicles (<%= fleet.vehicles ? fleet.vehicles.length : 0 %>)
+                </h2>
+                <span class="form-hint" style="margin: 0;">Verified Fleet Assets (PRD D2)</span>
+            </header>
+
+            <% if (fleet.vehicles && fleet.vehicles.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Plate Number</th>
+                                <th>Type / Make</th>
+                                <th>Tank Cap</th>
+                                <th>Usage</th>
+                                <th>Pooling Level</th>
+                                <th>Fuel</th>
+                                <th>Sticker</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% fleet.vehicles.forEach(function(v) { %>
+                                <tr>
+                                    <td>
+                                        <span class="license-plate-display" style="font-size: 0.875rem; padding: 2px 8px;">
+                                            <%= v.plateNumber %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span style="text-transform: capitalize; font-weight: 600;"><%= v.vehicleType %></span>
+                                        <% if (v.make) { %><span style="color: var(--color-text-muted);"> (<%= v.make %>)</span><% } %>
+                                    </td>
+                                    <td><%= v.tankCapacityLitres ? v.tankCapacityLitres + ' L' : '—' %></td>
+                                    <td>
+                                        <span style="font-size: 0.8125rem; text-transform: capitalize;">
+                                            <%= String(v.usageCategory || 'road_transport').replace('_', ' ') %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge <%= v.poolLevel === 'vehicle' ? 'badge-info' : 'badge-primary' %>" style="font-size: 0.75rem;">
+                                            <%= v.poolLevel === 'vehicle' ? 'Vehicle-Level' : 'Fleet-Level' %>
+                                        </span>
+                                    </td>
+                                    <td><strong><%= v.defaultProduct || 'AGO' %></strong></td>
+                                    <td>
+                                        <%
+                                            let stickerDisplay = null;
+                                            if (v.stickers && v.stickers.length > 0) {
+                                                stickerDisplay = '#' + (v.stickers[0].formattedNumber || String(v.stickers[0].number).padStart(3, '0'));
+                                            } else if (v.stickerNumber) {
+                                                stickerDisplay = '#' + String(v.stickerNumber).padStart(3, '0');
+                                            }
+                                        %>
+                                        <% if (stickerDisplay) { %>
+                                            <span style="font-family: var(--font-mono); font-weight: 800; color: var(--color-primary); background-color: var(--color-primary-light); padding: 2px 6px; border-radius: var(--radius-sm);">
+                                                <%= stickerDisplay %>
+                                            </span>
+                                        <% } else { %>
+                                            <span style="color: var(--color-text-muted); font-size: 0.8125rem;">Unbound</span>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <p style="color: var(--color-text-muted); text-align: center; padding: 20px 0;">
+                    No vehicles registered for this fleet yet.
+                </p>
+            <% } %>
+        </div>
+
+        <!-- 2. Registered Drivers Section -->
+        <div class="card" style="margin-bottom: 24px;">
+            <header style="margin-bottom: 16px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700;">
+                    Registered Drivers (<%= fleet.drivers ? fleet.drivers.length : 0 %>)
+                </h2>
+            </header>
+
+            <% if (fleet.drivers && fleet.drivers.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Driver Name</th>
+                                <th>Phone Number</th>
+                                <th>SMS Receipts</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% fleet.drivers.forEach(function(d) { %>
+                                <tr>
+                                    <td><strong><%= d.fullName %></strong></td>
+                                    <td>
+                                        <a href="tel:<%= d.phone %>" style="color: var(--color-primary); text-decoration: none; font-weight: 600;">
+                                            <%= d.phone %>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-success" style="font-size: 0.75rem;">Active (Instant SMS)</span>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <p style="color: var(--color-text-muted); text-align: center; padding: 20px 0;">
+                    No individual drivers registered. Receipts are dispatched to fleet owner.
+                </p>
+            <% } %>
+        </div>
+
+        <!-- 3. Recent Fuel Dispensation Fills -->
+        <div class="card" style="margin-bottom: 24px;">
+            <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700;">Recent Fuel Dispensation Fills</h2>
+                <a href="/lookup" class="btn btn-primary" style="font-size: 0.875rem; padding: 6px 14px;">
+                    ⛽ Log Fill
+                </a>
+            </header>
+
+            <% if (recentFills && recentFills.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date / Time</th>
+                                <th>Plate</th>
+                                <th>Product</th>
+                                <th class="num-cell">Volume</th>
+                                <th class="num-cell">Net Paid</th>
+                                <th>Pump / Staff</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% recentFills.forEach(function(p) { %>
+                                <tr>
+                                    <td style="font-size: 0.8125rem;">
+                                        <%= p.purchasedAt ? new Date(p.purchasedAt).toLocaleString() : 'Recent' %>
+                                    </td>
+                                    <td>
+                                        <span class="license-plate-display" style="font-size: 0.75rem; padding: 2px 6px;">
+                                            <%= p.plateNumber || (p.vehicle ? p.vehicle.plateNumber : 'COMMERCIAL') %>
+                                        </span>
+                                    </td>
+                                    <td><strong><%= p.product %></strong></td>
+                                    <td class="num-cell"><strong><%= Number(p.litres).toFixed(2) %> L</strong></td>
+                                    <td class="num-cell" style="color: var(--color-primary); font-weight: 700;">
+                                        ₦<%= Number(p.netAmount || p.totalAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                                    </td>
+                                    <td style="font-size: 0.8125rem;">
+                                        Pump #<%= p.pumpNumber %>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else if (locals.canViewPurchases === false) { %>
+                <div style="text-align: center; padding: 24px; color: var(--color-text-muted);">
+                    <div style="font-size: 2rem; margin-bottom: 8px;">📋</div>
+                    <div>Dispensation transaction log is restricted to Manager and Admin roles.</div>
+                    <div style="margin-top: 12px;">
+                        <a href="/lookup" class="btn btn-secondary" style="font-size: 0.875rem;">
+                            ⛽ Log Dispensation
+                        </a>
+                    </div>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 24px; color: var(--color-text-muted);">
+                    <div style="font-size: 2rem; margin-bottom: 8px;">⛽</div>
+                    <div>No fuel dispensation fills recorded for this fleet yet.</div>
+                    <div style="margin-top: 12px;">
+                        <a href="/lookup" class="btn btn-secondary" style="font-size: 0.875rem;">
+                            Log First Dispensation
+                        </a>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- Navigation Actions -->
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 24px;">
+            <a href="/reports/top-customers" class="btn btn-secondary">
+                🏆 Top Customers Ranking
+            </a>
+            <a href="/fleets" class="btn btn-secondary">
+                📋 All Fleet Accounts
+            </a>
+            <a href="/" class="btn btn-secondary">
+                🏠 Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

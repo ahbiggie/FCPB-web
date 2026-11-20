@@ -1,0 +1,146 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 860px;">
+        <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text);">
+                    Commercial Fleet Accounts
+                </h1>
+                <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 2px;">
+                    Registered fleet accounts, vehicle pools, and loyalty status.
+                </p>
+            </div>
+            <div>
+                <a href="/fleets/new" class="btn btn-primary" style="font-weight: 700;">
+                    ➕ New Fleet Onboarding
+                </a>
+            </div>
+        </header>
+
+        <!-- Search Bar -->
+        <div class="card" style="margin-bottom: 20px; padding: 14px;">
+            <form action="/fleets" method="GET" style="display: flex; gap: 10px; align-items: center;">
+                <input type="text"
+                       name="search"
+                       class="form-control"
+                       placeholder="Search by company, owner name, phone, or plate..."
+                       value="<%= locals.search || '' %>"
+                       style="flex: 1;">
+                <button type="submit" class="btn btn-secondary" style="height: 48px; min-width: 100px;">
+                    🔍 Search
+                </button>
+                <% if (locals.search) { %>
+                    <a href="/fleets" class="btn btn-outline" style="height: 48px; line-height: 46px; text-decoration: none;">
+                        Clear
+                    </a>
+                <% } %>
+            </form>
+        </div>
+
+        <!-- Fleets Table -->
+        <div class="card">
+            <% if (fleets && fleets.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fleet ID</th>
+                                <th>Company / Owner</th>
+                                <th>Phone</th>
+                                <th>Type</th>
+                                <th>Pattern</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% fleets.forEach(function(f) { %>
+                                <tr>
+                                    <td style="font-family: var(--font-mono); font-weight: 700; color: var(--color-primary);">
+                                        #<%= String(f.id).padStart(4, '0') %>
+                                    </td>
+                                    <td>
+                                        <a href="/fleets/<%= f.id %>" style="color: var(--color-text); font-weight: 700; text-decoration: none;">
+                                            <%= f.companyName %>
+                                        </a>
+                                        <div style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                            <%= f.ownerName %>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a href="tel:<%= f.ownerPhone %>" style="color: var(--color-primary); font-weight: 600; text-decoration: none;">
+                                            <%= f.ownerPhone %>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span style="font-size: 0.8125rem; text-transform: capitalize;">
+                                            <%= f.ownerType || 'Company' %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-info" style="font-size: 0.75rem;">
+                                            <%= String(f.operatingPattern || 'daily').replace('_', ' ').toUpperCase() %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge <%= f.status === 'active' ? 'badge-success' : 'badge-warning' %>" style="font-size: 0.75rem;">
+                                            <%= String(f.status || 'Active').toUpperCase() %>
+                                        </span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <a href="/fleets/<%= f.id %>" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 10px; height: 36px; line-height: 26px;">
+                                            Details ➜
+                                        </a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+
+                <% if (locals.pages && pages > 1) { %>
+                    <div class="pagination-controls" style="display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-border);">
+                        <% if (page > 1) { %>
+                            <a href="/fleets?page=<%= page - 1 %>&search=<%= encodeURIComponent(search || '') %>" class="btn btn-secondary" style="font-size: 0.8125rem; height: 38px; line-height: 26px;">
+                                Previous
+                            </a>
+                        <% } %>
+                        <span style="font-size: 0.875rem; color: var(--color-text-muted);">
+                            Page <strong><%= page %></strong> of <strong><%= pages %></strong>
+                        </span>
+                        <% if (page < pages) { %>
+                            <a href="/fleets?page=<%= page + 1 %>&search=<%= encodeURIComponent(search || '') %>" class="btn btn-secondary" style="font-size: 0.8125rem; height: 38px; line-height: 26px;">
+                                Next
+                            </a>
+                        <% } %>
+                    </div>
+                <% } %>
+            <% } else { %>
+                <div style="text-align: center; padding: 32px; color: var(--color-text-muted);">
+                    <div style="font-size: 2.5rem; margin-bottom: 8px;">📋</div>
+                    <div style="font-weight: 600;">No fleet accounts found.</div>
+                    <% if (locals.search) { %>
+                        <div style="margin-top: 8px; font-size: 0.875rem;">
+                            No matching fleets found for "<%= search %>".
+                        </div>
+                    <% } %>
+                    <div style="margin-top: 16px;">
+                        <a href="/fleets/new" class="btn btn-primary">
+                            ➕ Onboard New Fleet
+                        </a>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <div style="margin-top: 24px; text-align: center;">
+            <a href="/" class="btn btn-secondary">
+                🏠 Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

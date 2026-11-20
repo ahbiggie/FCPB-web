@@ -179,6 +179,7 @@ export class ApiClient {
             voidPurchase: (token, id, data) => this.post(`/purchases/${id}/void`, data, { token }),
             createPurchase: (token, data) => this.post('/purchases', data, { token }),
             syncPurchases: (token, data) => this.post('/purchases/sync', data, { token }),
+            listPurchases: (token, query) => this.get('/purchases', { token, query }),
         };
     }
 

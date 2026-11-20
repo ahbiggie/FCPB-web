@@ -213,6 +213,15 @@ describe('ApiClient Unit Tests', () => {
         assert.equal(calls[3].url, 'http://test.api/purchases/42/void');
         assert.equal(calls[3].opts.method, 'POST');
         assert.match(calls[3].opts.body, /"reason":"Wrong pump"/);
+
+        await client.purchases.listPurchases('test-token', { fleetAccountId: 12, limit: 10 });
+        assert.equal(calls[4].url, 'http://test.api/purchases?fleetAccountId=12&limit=10');
+        assert.equal(calls[4].opts.method, 'GET');
+
+        await client.reports.getTopCustomers('test-token', { period: 30, groupBy: 'fleet' });
+        assert.equal(calls[5].url, 'http://test.api/reports/top-customers?period=30&groupBy=fleet');
+        assert.equal(calls[5].opts.headers.Authorization, 'Bearer test-token');
+        assert.equal(calls[5].opts.method, 'GET');
     });
 
     it('fleets, stickers, and prospects service methods format endpoints and inject token correctly', async () => {

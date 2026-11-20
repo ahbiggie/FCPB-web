@@ -1,0 +1,244 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 960px;">
+        <!-- Header -->
+        <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 1.625rem; font-weight: 800; color: var(--color-text);">
+                    🏆 Top Customers Report
+                </h1>
+                <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 4px;">
+                    Ranked by fuel volume over 7, 30, or 90 days with period-over-period trend tracking.
+                </p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <a href="/reports/top-customers?period=<%= period %>&product=<%= product %>&groupBy=<%= groupBy %>&format=csv"
+                   class="btn btn-secondary"
+                   style="font-weight: 700; height: 44px; display: inline-flex; align-items: center; gap: 6px;">
+                    <span>📥</span> Export CSV
+                </a>
+            </div>
+        </header>
+
+        <!-- Filter Controls Toolbar (PRD F8-AC1) -->
+        <div class="card" style="margin-bottom: 20px; padding: 16px;">
+            <form action="/reports/top-customers" method="GET" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
+                <!-- Period -->
+                <div style="flex: 1; min-width: 140px;">
+                    <label for="periodSelect" class="form-label" style="font-size: 0.8125rem; font-weight: 700;">
+                        Time Period
+                    </label>
+                    <select id="periodSelect" name="period" class="form-select" onchange="this.form.submit()">
+                        <option value="7" <%= period === '7' ? 'selected' : '' %>>Last 7 Days</option>
+                        <option value="30" <%= period === '30' ? 'selected' : '' %>>Last 30 Days (Standard)</option>
+                        <option value="90" <%= period === '90' ? 'selected' : '' %>>Last 90 Days (Quarter)</option>
+                    </select>
+                </div>
+
+                <!-- Product -->
+                <div style="flex: 1; min-width: 140px;">
+                    <label for="productSelect" class="form-label" style="font-size: 0.8125rem; font-weight: 700;">
+                        Fuel Product
+                    </label>
+                    <select id="productSelect" name="product" class="form-select" onchange="this.form.submit()">
+                        <option value="all" <%= product === 'all' ? 'selected' : '' %>>All Fuel Products</option>
+                        <option value="AGO" <%= product === 'AGO' ? 'selected' : '' %>>AGO (Diesel Only)</option>
+                        <option value="PMS" <%= product === 'PMS' ? 'selected' : '' %>>PMS (Petrol Only)</option>
+                    </select>
+                </div>
+
+                <!-- Group By -->
+                <div style="flex: 1; min-width: 140px;">
+                    <label for="groupBySelect" class="form-label" style="font-size: 0.8125rem; font-weight: 700;">
+                        Rank Entity
+                    </label>
+                    <select id="groupBySelect" name="groupBy" class="form-select" onchange="this.form.submit()">
+                        <option value="fleet" <%= groupBy === 'fleet' ? 'selected' : '' %>>Fleet Accounts (Default)</option>
+                        <option value="vehicle" <%= groupBy === 'vehicle' ? 'selected' : '' %>>Individual Vehicles</option>
+                    </select>
+                </div>
+
+                <div>
+                    <button type="submit" class="btn btn-primary" style="height: 44px; min-width: 90px; font-weight: 700;">
+                        Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Summary Stat Cards -->
+        <div class="stat-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px;">
+            <div class="card" style="padding: 16px;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">
+                    Ranked Entities
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                    <%= customers.length %>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                    in selected <%= period %>-day window
+                </div>
+            </div>
+
+            <div class="card" style="padding: 16px;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">
+                    Total Dispensed Volume
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-primary); margin-top: 4px;">
+                    <%= formatNumber(totalLitres, 2) %> L
+                </div>
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                    <%= product === 'all' ? 'Combined AGO & PMS' : product %>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 16px;">
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">
+                    Total Revenue
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-accent); margin-top: 4px;">
+                    ₦<%= formatNumber(totalSpend, 2) %>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
+                    across <%= totalFills %> recorded fills
+                </div>
+            </div>
+
+            <% if (locals.isAdmin && totalMargin !== null) { %>
+                <div class="card" style="padding: 16px; background-color: #f0fdf4; border: 1px solid #86efac;">
+                    <div style="font-size: 0.75rem; color: #166534; text-transform: uppercase; font-weight: 700;">
+                        Net Margin (Admin Only)
+                    </div>
+                    <div style="font-size: 1.75rem; font-weight: 800; color: #15803d; margin-top: 4px;">
+                        ₦<%= formatNumber(totalMargin, 2) %>
+                    </div>
+                    <div style="font-size: 0.75rem; color: #166534; margin-top: 2px;">
+                        Confidential station net margin
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- Ranking Table (PRD F8-AC2) -->
+        <div class="card">
+            <% if (customers && customers.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">Rank</th>
+                                <th><%= groupBy === 'fleet' ? 'Fleet Account' : 'License Plate' %></th>
+                                <th>Phone</th>
+                                <th class="num-cell">Volume (L)</th>
+                                <th class="num-cell">Spend (₦)</th>
+                                <th class="num-cell">Fills</th>
+                                <th>Last Fill</th>
+                                <th>Trend</th>
+                                <% if (locals.isAdmin) { %>
+                                    <th class="num-cell" style="color: #166534;">Net Margin (₦)</th>
+                                <% } %>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% customers.forEach(function(c) { %>
+                                <tr>
+                                    <td>
+                                        <span class="badge <%= c.rank === 1 ? 'badge-primary' : (c.rank <= 3 ? 'badge-info' : 'badge-secondary') %>" style="font-size: 0.8125rem; font-weight: 800;">
+                                            #<%= c.rank %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <% if (groupBy === 'fleet' && c.id) { %>
+                                            <a href="/fleets/<%= c.id %>" style="color: var(--color-text); font-weight: 700; text-decoration: none;">
+                                                <%= c.name %>
+                                            </a>
+                                        <% } else if (groupBy === 'vehicle') { %>
+                                            <span class="license-plate-display" style="font-size: 0.8125rem; padding: 2px 6px;">
+                                                <%= c.name %>
+                                            </span>
+                                        <% } else { %>
+                                            <strong><%= c.name %></strong>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <% if (c.ownerPhone) { %>
+                                            <a href="tel:<%= c.ownerPhone %>" style="color: var(--color-primary); font-weight: 600; text-decoration: none; font-size: 0.8125rem;">
+                                                <%= c.ownerPhone %>
+                                            </a>
+                                        <% } else { %>
+                                            <span style="color: var(--color-text-muted); font-size: 0.8125rem;">—</span>
+                                        <% } %>
+                                    </td>
+                                    <td class="num-cell">
+                                        <strong style="color: var(--color-primary); font-size: 0.9375rem;">
+                                            <%= formatNumber(c.litres, 2) %>
+                                        </strong>
+                                    </td>
+                                    <td class="num-cell">
+                                        ₦<%= formatNumber(c.spend, 2) %>
+                                    </td>
+                                    <td class="num-cell">
+                                        <%= c.fills %>
+                                    </td>
+                                    <td style="font-size: 0.8125rem;">
+                                        <%= c.lastFillDate || '—' %>
+                                    </td>
+                                    <td>
+                                        <% if (c.changePct !== null && c.changePct !== undefined) { %>
+                                            <% const pctNum = Number(c.changePct); %>
+                                            <% if (pctNum > 0) { %>
+                                                <span class="badge badge-success" style="font-size: 0.75rem;">
+                                                    +<%= pctNum %>% ▲
+                                                </span>
+                                            <% } else if (pctNum < 0) { %>
+                                                <span class="badge badge-danger" style="font-size: 0.75rem;">
+                                                    <%= pctNum %>% ▼
+                                                </span>
+                                            <% } else { %>
+                                                <span class="badge" style="font-size: 0.75rem; background-color: #f1f5f9; color: var(--color-text-muted);">
+                                                    0.0%
+                                                </span>
+                                            <% } %>
+                                        <% } else { %>
+                                            <span class="badge badge-info" style="font-size: 0.75rem;">
+                                                New
+                                            </span>
+                                        <% } %>
+                                    </td>
+                                    <% if (locals.isAdmin) { %>
+                                        <td class="num-cell" style="font-weight: 700; color: #15803d;">
+                                            ₦<%= formatNumber(c.netMargin, 2) %>
+                                        </td>
+                                    <% } %>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 40px 16px; color: var(--color-text-muted);">
+                    <div style="font-size: 2.5rem; margin-bottom: 8px;">📊</div>
+                    <div style="font-weight: 700; font-size: 1.125rem; color: var(--color-text);">No Customer Activity Found</div>
+                    <p style="margin-top: 4px; font-size: 0.875rem;">
+                        No fuel purchases recorded for the selected <%= period %>-day period and product filter.
+                    </p>
+                    <div style="margin-top: 16px;">
+                        <a href="/reports/top-customers?period=30&product=all&groupBy=fleet" class="btn btn-secondary">
+                            Reset Filters
+                        </a>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <div style="margin-top: 24px; text-align: center;">
+            <a href="/" class="btn btn-secondary">
+                🏠 Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

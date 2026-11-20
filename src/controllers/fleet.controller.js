@@ -536,6 +536,116 @@ export function createFleetController(apiClient = defaultApiClient) {
                 summary,
             });
         },
+
+        /**
+         * Fleet Account Detail Page (PRD Section 9, F8, D2, D11, D23)
+         * Displays company profile, vehicles, drivers, bound stickers, pooling status, and recent fills.
+         */
+        async showFleetDetail(req, res) {
+            const token = getSessionToken(req);
+            const rawId = req.params.id;
+            const fleetId = Number(rawId);
+
+            if (!rawId || !/^\d+$/.test(String(rawId).trim()) || fleetId <= 0) {
+                return res.status(404).render('error', {
+                    title: 'Fleet Not Found',
+                    message: 'Invalid fleet account identifier.',
+                    statusCode: 404,
+                });
+            }
+
+            try {
+                // Fetch fleet details from API (vehicles, drivers, status)
+                const fleetRes = await apiClient.fleets.getById(token, fleetId);
+                const fleet = fleetRes?.data || fleetRes;
+
+                if (!fleet || !fleet.id) {
+                    return res.status(404).render('error', {
+                        title: 'Fleet Not Found',
+                        message: `Fleet account #${fleetId} does not exist.`,
+                        statusCode: 404,
+                    });
+                }
+
+                // Ensure poolLevel is calculated for every vehicle (ADR-005, PRD D2)
+                if (Array.isArray(fleet.vehicles)) {
+                    fleet.vehicles = fleet.vehicles.map((v) => ({
+                        ...v,
+                        poolLevel: v.poolLevel || calculatePoolLevel(fleet, v),
+                    }));
+                }
+
+                // PRD Section 7: GET /purchases requires Manager+ role. Only fetch recent fills for authorized roles.
+                let recentFills = [];
+                const userRole = req.session?.user?.role;
+                const canViewPurchases = ['manager', 'admin'].includes(userRole);
+                if (canViewPurchases) {
+                    try {
+                        const purchasesRes = await apiClient.purchases.listPurchases(token, {
+                            fleetAccountId: fleetId,
+                            limit: 10,
+                        });
+                        recentFills = Array.isArray(purchasesRes?.data)
+                            ? purchasesRes.data
+                            : (Array.isArray(purchasesRes) ? purchasesRes : []);
+                    } catch (err) {
+                        // Non-fatal: manager/admin can still inspect fleet details even if recent fills service is unavailable
+                        recentFills = [];
+                    }
+                }
+
+                return res.render('fleets/detail', {
+                    title: `${fleet.companyName} | Fleet Account #${fleet.id}`,
+                    fleet,
+                    recentFills,
+                    user: req.session?.user || null,
+                    canViewPurchases,
+                });
+            } catch (err) {
+                const statusCode = err.statusCode || 500;
+                return res.status(statusCode).render('error', {
+                    title: statusCode === 404 ? 'Fleet Not Found' : 'Error Retrieving Fleet',
+                    message: err.message || `Fleet account #${fleetId} could not be retrieved.`,
+                    statusCode,
+                });
+            }
+        },
+
+        /**
+         * Fleet Accounts Directory
+         */
+        async listFleets(req, res) {
+            const token = getSessionToken(req);
+            const { search = '', page = 1 } = req.query;
+
+            try {
+                const apiRes = await apiClient.fleets.list(token, { search, page });
+                const data = apiRes?.data || apiRes || {};
+                const fleets = Array.isArray(data.fleets) ? data.fleets : (Array.isArray(data) ? data : []);
+
+                return res.render('fleets/index', {
+                    title: 'Commercial Fleet Accounts | Fuel Fleet Loyalty',
+                    fleets,
+                    total: data.total || fleets.length,
+                    page: Number(page) || 1,
+                    pages: data.pages || 1,
+                    search,
+                    user: req.session?.user || null,
+                });
+            } catch (err) {
+                const statusCode = err.statusCode || 500;
+                return res.status(statusCode).render('fleets/index', {
+                    title: 'Commercial Fleet Accounts | Fuel Fleet Loyalty',
+                    fleets: [],
+                    total: 0,
+                    page: 1,
+                    pages: 1,
+                    search,
+                    errorMessage: err.message || 'Failed to retrieve fleet directory.',
+                    user: req.session?.user || null,
+                });
+            }
+        },
     };
 }
 
