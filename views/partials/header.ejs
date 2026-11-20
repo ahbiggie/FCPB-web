@@ -1,22 +1,78 @@
 <header class="site-header">
     <div class="header-container">
-        <a href="/" class="brand-link">
-            <span class="brand-logo">⛽</span>
+        <a href="/" class="brand-link" aria-label="Fuel Station Forecourt Loyalty Home">
+            <span class="brand-logo" aria-hidden="true">⛽</span>
             <span class="brand-title">Fleet Loyalty</span>
         </a>
 
         <% if (locals.user) { %>
             <div class="user-menu">
                 <span class="user-info">
-                    <strong><%= user.fullName %></strong>
+                    <span class="user-name"><%= user.fullName %></span>
                     <span class="badge badge-<%= user.role %>"><%= user.role.toUpperCase() %></span>
                 </span>
                 <form action="/logout" method="POST" class="logout-form">
                     <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
-                    <button type="submit" class="btn btn-outline">Log out</button>
+                    <button type="submit" class="btn btn-outline" aria-label="Log out of account">Log out</button>
                 </form>
             </div>
         <% } %>
     </div>
+
+    <% if (locals.user) { %>
+        <nav class="site-nav" aria-label="Forecourt Navigation">
+            <div class="nav-container">
+                <a href="/" class="nav-link <%= locals.currentPath === '/' ? 'active' : '' %>" aria-current="<%= locals.currentPath === '/' ? 'page' : 'false' %>">
+                    <span>🏠</span> Home
+                </a>
+                <a href="/lookup" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/lookup') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/lookup') ? 'page' : 'false' %>">
+                    <span>🔍</span> Log Fill
+                </a>
+                <a href="/fleets/new" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/fleets') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/fleets') ? 'page' : 'false' %>">
+                    <span>➕</span> New Fleet
+                </a>
+                <a href="/today" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'page' : 'false' %>">
+                    <span>📊</span> Today
+                </a>
+
+                <% if (user.role === 'manager' || user.role === 'admin') { %>
+                    <a href="/volume-watch" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/volume-watch') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/volume-watch') ? 'page' : 'false' %>">
+                        <span>📉</span> Volume Watch
+                    </a>
+                    <a href="/review-queue" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/review-queue') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/review-queue') ? 'page' : 'false' %>">
+                        <span>📋</span> Review Queue
+                    </a>
+                    <a href="/reports/top-customers" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/reports') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/reports') ? 'page' : 'false' %>">
+                        <span>🏆</span> Top Customers
+                    </a>
+                    <a href="/prospects" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/prospects') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/prospects') ? 'page' : 'false' %>">
+                        <span>🎯</span> Prospects
+                    </a>
+                    <a href="/settings" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/settings') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/settings') ? 'page' : 'false' %>">
+                        <span>⚙️</span> Settings
+                    </a>
+                <% } %>
+            </div>
+        </nav>
+    <% } %>
+
+    <div id="forecourt-offline-bar" class="offline-banner hidden" role="status" aria-live="polite">
+        <span class="status-dot status-offline" aria-hidden="true"></span>
+        <span>Working Offline — transactions queued locally and synchronized automatically.</span>
+    </div>
 </header>
-<main class="main-container">
+
+<main class="main-container" id="main-content">
+    <% if (locals.successMessage) { %>
+        <div class="alert alert-success" role="alert">
+            <span class="alert-icon" aria-hidden="true">✅</span>
+            <span><%= successMessage %></span>
+        </div>
+    <% } %>
+
+    <% if (locals.errorMessage || locals.error) { %>
+        <div class="alert alert-danger" role="alert">
+            <span class="alert-icon" aria-hidden="true">⚠️</span>
+            <span><%= locals.errorMessage || locals.error %></span>
+        </div>
+    <% } %>

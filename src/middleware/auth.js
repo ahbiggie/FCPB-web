@@ -18,6 +18,14 @@ export function loadUser(req, res, next) {
     res.locals.user = req.session?.user || null;
     res.locals.stationId = req.session?.user?.stationId || null;
     res.locals.currentPath = req.path;
+    res.locals.successMessage = req.session?.flashSuccess || null;
+    res.locals.errorMessage = req.session?.flashError || null;
+    if (req.session?.flashSuccess) {
+        delete req.session.flashSuccess;
+    }
+    if (req.session?.flashError) {
+        delete req.session.flashError;
+    }
     next();
 }
 
