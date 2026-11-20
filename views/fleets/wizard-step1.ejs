@@ -1,0 +1,164 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container">
+        <%- include('../partials/wizard-stepper', { currentStep: 1 }) %>
+
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">Step 1: Fleet Account & Profile</h1>
+                <p class="wizard-card-desc">Enter the commercial fleet and owner KYC details to initialize registration.</p>
+            </header>
+
+            <form action="/fleets/new/step-1" method="POST" novalidate>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <% if (locals.formData && formData.prospectId) { %>
+                    <input type="hidden" name="prospectId" value="<%= formData.prospectId %>">
+                <% } %>
+
+                <div class="form-group">
+                    <label for="companyName" class="form-label">Fleet / Company Name <span class="text-danger">*</span></label>
+                    <input type="text"
+                           id="companyName"
+                           name="companyName"
+                           class="form-control"
+                           required
+                           placeholder="e.g. Kano Express Transport Ltd"
+                           value="<%= locals.formData ? (formData.companyName || '') : '' %>"
+                           autocomplete="organization">
+                </div>
+
+                <div class="form-group">
+                    <label for="ownerName" class="form-label">Fleet Owner / Manager Full Name <span class="text-danger">*</span></label>
+                    <input type="text"
+                           id="ownerName"
+                           name="ownerName"
+                           class="form-control"
+                           required
+                           placeholder="e.g. Alhaji Ibrahim Musa"
+                           value="<%= locals.formData ? (formData.ownerName || '') : '' %>"
+                           autocomplete="name">
+                </div>
+
+                <div class="form-group">
+                    <label for="ownerPhone" class="form-label">Owner Mobile Phone (SMS Verified) <span class="text-danger">*</span></label>
+                    <input type="tel"
+                           id="ownerPhone"
+                           name="ownerPhone"
+                           class="form-control"
+                           required
+                           placeholder="0803 123 4567 or +234..."
+                           value="<%= locals.formData ? (formData.ownerPhone || '') : '' %>"
+                           autocomplete="tel">
+                    <span class="form-hint">A 6-digit SMS verification code will be sent to this number.</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Fleet Ownership Structure <span class="text-danger">*</span></label>
+                    <div class="radio-card-grid">
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="ownerType"
+                                   value="company"
+                                   <%= !locals.formData || formData.ownerType !== 'individual' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Company Fleet</span>
+                                <span class="radio-subtitle">Commercial entity. Transport/haulage vehicles pool loyalty per vehicle.</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="ownerType"
+                                   value="individual"
+                                   <%= locals.formData && formData.ownerType === 'individual' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Individual-Owned</span>
+                                <span class="radio-subtitle">Single proprietor/owner-driver. All vehicles pool at fleet level.</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Operating Pattern <span class="text-danger">*</span></label>
+                    <div class="radio-card-grid">
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="operatingPattern"
+                                   value="daily"
+                                   <%= !locals.formData || formData.operatingPattern === 'daily' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Daily</span>
+                                <span class="radio-subtitle">Operates 7 days a week</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="operatingPattern"
+                                   value="weekdays"
+                                   <%= locals.formData && formData.operatingPattern === 'weekdays' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Weekdays</span>
+                                <span class="radio-subtitle">Monday to Friday service</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="operatingPattern"
+                                   value="haulage_trips"
+                                   <%= locals.formData && formData.operatingPattern === 'haulage_trips' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Haulage Trips</span>
+                                <span class="radio-subtitle">Interstate / long distance</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="operatingPattern"
+                                   value="irregular"
+                                   <%= locals.formData && formData.operatingPattern === 'irregular' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Irregular / On Demand</span>
+                                <span class="radio-subtitle">Seasonal or occasional</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="vehicleCountDeclared" class="form-label">Estimated Vehicle Count</label>
+                    <input type="number"
+                           id="vehicleCountDeclared"
+                           name="vehicleCountDeclared"
+                           class="form-control"
+                           min="1"
+                           max="1000"
+                           value="<%= locals.formData && formData.vehicleCountDeclared ? formData.vehicleCountDeclared : '1' %>">
+                    <span class="form-hint">Number of commercial vehicles operated by this fleet.</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Fuel Products Used</label>
+                    <div style="display: flex; gap: 20px; margin-top: 6px;">
+                        <label class="checkbox-card" style="flex: 1;">
+                            <input type="checkbox" name="productsUsed" value="PMS" checked>
+                            <span class="checkbox-label"><strong>PMS</strong> (Petrol / Gasoline)</span>
+                        </label>
+                        <label class="checkbox-card" style="flex: 1;">
+                            <input type="checkbox" name="productsUsed" value="AGO" checked>
+                            <span class="checkbox-label"><strong>AGO</strong> (Automotive Gas Oil / Diesel)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="wizard-actions">
+                    <a href="/" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Continue to OTP Verification ➜</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

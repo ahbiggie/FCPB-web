@@ -1,0 +1,66 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container">
+        <%- include('../partials/wizard-stepper', { currentStep: 3 }) %>
+
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">Step 3: Data Protection (NDPA 2023) Consent</h1>
+                <p class="wizard-card-desc">
+                    Statutory privacy consent required to activate the fleet account for
+                    <strong><%= onboarding.companyName %></strong>.
+                </p>
+            </header>
+
+            <div class="consent-box" tabindex="0" role="region" aria-label="Statutory Privacy Disclosure">
+                <p><strong>NIGERIA DATA PROTECTION ACT (NDPA) 2023 STATUTORY DISCLOSURE</strong></p>
+                <p>
+                    By enrolling in the Station Commercial Fleet Loyalty and Numbered Sticker Programme, the fleet owner
+                    authorizes this retail fuel station to collect, record, and process the following operational data:
+                </p>
+                <ul>
+                    <li>Commercial business/fleet name, representative contact name, and verified mobile telephone number.</li>
+                    <li>Registered commercial vehicle licence plates, vehicle classifications, fuel types, and sticker IDs.</li>
+                    <li>Transaction histories, fill timestamps, fuel volume dispensations, and attendant identification.</li>
+                </ul>
+                <p>
+                    <strong>Purpose of Processing:</strong> This information is collected solely to administer the forecourt
+                    volume discount loyalty programme, generate earned fuel vouchers, deliver automated transaction SMS receipts,
+                    and provide commercial account service. Data will never be sold, rented, or distributed to outside third parties.
+                </p>
+                <p>
+                    <strong>Retention & Rights:</strong> Records are retained securely under cryptographic access control. The
+                    fleet owner retains the right to review, update, or request data export and account closure at any time through
+                    station management.
+                </p>
+            </div>
+
+            <form action="/fleets/new/step-3" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="form-group">
+                    <label class="checkbox-card" style="border: 2px solid var(--color-primary); background-color: #f0fdf4;">
+                        <input type="checkbox"
+                               id="consentGiven"
+                               name="consentGiven"
+                               value="yes"
+                               required>
+                        <span class="checkbox-label" style="font-weight: 600; color: #166534;">
+                            I confirm that the statutory NDPA privacy notice has been presented to the fleet owner or authorized
+                            representative, and they have explicitly consented to data processing and SMS notifications.
+                        </span>
+                    </label>
+                </div>
+
+                <div class="wizard-actions">
+                    <a href="/fleets/new/step-2" class="btn btn-secondary">Back</a>
+                    <button type="submit" class="btn btn-primary">Record Consent & Continue ➜</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,241 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container">
+        <%- include('../partials/wizard-stepper', { currentStep: 4 }) %>
+
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">Step 4: Register First Vehicle</h1>
+                <p class="wizard-card-desc">
+                    Register the initial commercial vehicle for <strong><%= onboarding.companyName %></strong>.
+                </p>
+            </header>
+
+            <div class="pool-level-banner" role="note">
+                <span style="font-size: 1.5rem;" aria-hidden="true"><%= onboarding.ownerType === 'company' ? '🏢' : '👤' %></span>
+                <div>
+                    <div class="pool-level-banner-title">
+                        <%= onboarding.ownerType === 'company' ? 'Company Fleet Pooling Rule (ADR-005, D2)' : 'Individual Fleet Pooling Rule (ADR-005, D2)' %>
+                    </div>
+                    <p class="pool-level-banner-desc">
+                        <% if (onboarding.ownerType === 'company') { %>
+                            Commercial road transport and haulage vehicles pool loyalty rewards <strong>per vehicle</strong> (each earns and redeems its own vouchers). Utility and staff vehicles pool into the <strong>shared company balance</strong>.
+                        <% } else { %>
+                            As an individual-owned fleet, all registered vehicles will pool fuel volume into a <strong>single shared fleet balance</strong> regardless of vehicle type.
+                        <% } %>
+                    </p>
+                </div>
+            </div>
+
+            <form action="/fleets/new/step-4" method="POST" novalidate id="vehicleForm">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="form-group">
+                    <label for="plateNumber" class="form-label">Vehicle Licence Plate <span class="text-danger">*</span></label>
+                    <input type="text"
+                           id="plateNumber"
+                           name="plateNumber"
+                           class="form-control"
+                           required
+                           placeholder="e.g. KJA-892-XA or LAG-102-YY"
+                           value="<%= locals.formData ? (formData.plateNumber || '') : '' %>"
+                           style="text-transform: uppercase; font-family: var(--font-mono); font-weight: 700; letter-spacing: 1px;">
+                    <span class="form-hint">Nigerian vehicle registration plate. Must be unique.</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Vehicle Type <span class="text-danger">*</span></label>
+                    <div class="radio-card-grid">
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="vehicleType"
+                                   value="bus"
+                                   <%= !locals.formData || formData.vehicleType === 'bus' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Commercial Bus</span>
+                                <span class="radio-subtitle">Coaster, HiAce, transit</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="vehicleType"
+                                   value="truck"
+                                   <%= locals.formData && formData.vehicleType === 'truck' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Freight Truck</span>
+                                <span class="radio-subtitle">Haulage, flatbed, tipper</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="vehicleType"
+                                   value="tanker"
+                                   <%= locals.formData && formData.vehicleType === 'tanker' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Petroleum Tanker</span>
+                                <span class="radio-subtitle">Liquid bulk transport</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="vehicleType"
+                                   value="car"
+                                   <%= locals.formData && formData.vehicleType === 'car' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Passenger Car</span>
+                                <span class="radio-subtitle">Saloon, sedan, taxi</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="vehicleType"
+                                   value="other"
+                                   <%= locals.formData && formData.vehicleType === 'other' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Other Vehicle</span>
+                                <span class="radio-subtitle">Specialized commercial</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Usage Category <span class="text-danger">*</span></label>
+                    <div class="radio-card-grid">
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="usageCategory"
+                                   value="road_transport"
+                                   <%= !locals.formData || formData.usageCategory === 'road_transport' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Commercial Road Transport</span>
+                                <span class="radio-subtitle">Interstate / commuter passenger service</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="usageCategory"
+                                   value="haulage"
+                                   <%= locals.formData && formData.usageCategory === 'haulage' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Haulage & Freight</span>
+                                <span class="radio-subtitle">Heavy goods, container & tanker transit</span>
+                            </span>
+                        </label>
+                        <label class="radio-card">
+                            <input type="radio"
+                                   name="usageCategory"
+                                   value="other"
+                                   <%= locals.formData && formData.usageCategory === 'other' ? 'checked' : '' %>>
+                            <span class="radio-card-label">
+                                <span class="radio-title">Other / Company Utility</span>
+                                <span class="radio-subtitle">Staff shuttle, administrative vehicle</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Primary Fuel Product <span class="text-danger">*</span></label>
+                    <div style="display: flex; gap: 16px;">
+                        <label class="radio-card" style="flex: 1;">
+                            <input type="radio"
+                                   name="defaultProduct"
+                                   value="AGO"
+                                   <%= !locals.formData || formData.defaultProduct === 'AGO' ? 'checked' : '' %>>
+                            <span class="radio-card-label" style="text-align: center;">
+                                <span class="radio-title">AGO (Diesel)</span>
+                                <span class="radio-subtitle">Trucks, buses & heavy fleet</span>
+                            </span>
+                        </label>
+                        <label class="radio-card" style="flex: 1;">
+                            <input type="radio"
+                                   name="defaultProduct"
+                                   value="PMS"
+                                   <%= locals.formData && formData.defaultProduct === 'PMS' ? 'checked' : '' %>>
+                            <span class="radio-card-label" style="text-align: center;">
+                                <span class="radio-title">PMS (Petrol)</span>
+                                <span class="radio-subtitle">Cars & light commercial</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="tankCapacityLitres" class="form-label">
+                        Fuel Tank Capacity (Litres)
+                        <span id="capacityReqMarker" class="text-danger" style="display: none;">*</span>
+                    </label>
+                    <div class="input-group">
+                        <input type="number"
+                               id="tankCapacityLitres"
+                               name="tankCapacityLitres"
+                               class="form-control"
+                               min="1"
+                               max="60000"
+                               placeholder="e.g. 70 for bus, 400 for truck"
+                               value="<%= locals.formData ? (formData.tankCapacityLitres || '') : '' %>">
+                        <span class="input-addon input-addon-append">Litres</span>
+                    </div>
+                    <span class="form-hint" id="capacityHint">Required for trucks and tankers (1–60,000 L) per PRD F2-AC6 & D23.</span>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div class="form-group">
+                        <label for="make" class="form-label">Vehicle Make / Model</label>
+                        <input type="text"
+                               id="make"
+                               name="make"
+                               class="form-control"
+                               placeholder="e.g. Toyota HiAce"
+                               value="<%= locals.formData ? (formData.make || '') : '' %>">
+                    </div>
+                    <div class="form-group">
+                        <label for="colour" class="form-label">Vehicle Colour</label>
+                        <input type="text"
+                               id="colour"
+                               name="colour"
+                               class="form-control"
+                               placeholder="e.g. White / Blue"
+                               value="<%= locals.formData ? (formData.colour || '') : '' %>">
+                    </div>
+                </div>
+
+                <div class="wizard-actions">
+                    <a href="/fleets/new/step-3" class="btn btn-secondary">Back</a>
+                    <button type="submit" class="btn btn-primary">Save Vehicle & Continue ➜</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Progressive enhancement: highlight tank capacity requirement when truck or tanker selected
+    (function() {
+        var radios = document.querySelectorAll('input[name="vehicleType"]');
+        var marker = document.getElementById('capacityReqMarker');
+        var input = document.getElementById('tankCapacityLitres');
+
+        function updateCapacityRequirement() {
+            var selected = document.querySelector('input[name="vehicleType"]:checked');
+            var val = selected ? selected.value : '';
+            var isTruckOrTanker = (val === 'truck' || val === 'tanker');
+            if (marker) marker.style.display = isTruckOrTanker ? 'inline' : 'none';
+            if (input && isTruckOrTanker) {
+                input.setAttribute('required', 'required');
+            } else if (input) {
+                input.removeAttribute('required');
+            }
+        }
+
+        radios.forEach(function(r) {
+            r.addEventListener('change', updateCapacityRequirement);
+        });
+        updateCapacityRequirement();
+    })();
+</script>
+
+<%- include('../partials/footer') %>

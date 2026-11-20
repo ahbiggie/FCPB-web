@@ -1,0 +1,61 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container">
+        <%- include('../partials/wizard-stepper', { currentStep: 2 }) %>
+
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">Step 2: Owner Phone Verification</h1>
+                <p class="wizard-card-desc">
+                    A 6-digit verification code has been dispatched via SMS to
+                    <strong><%= onboarding.ownerPhone %></strong> (<%= onboarding.companyName %>).
+                </p>
+            </header>
+
+            <% if (onboarding.devOtpCode) { %>
+                <div class="dev-otp-callout" role="note">
+                    <span aria-hidden="true">🛠️</span>
+                    <span><strong>Pilot Development Mode:</strong> Verification code is <code><%= onboarding.devOtpCode %></code></span>
+                </div>
+            <% } %>
+
+            <form action="/fleets/new/step-2" method="POST" novalidate>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="form-group" style="text-align: center;">
+                    <label for="code" class="form-label" style="font-size: 1.0625rem;">Enter 6-Digit SMS Code</label>
+                    <input type="text"
+                           id="code"
+                           name="code"
+                           class="form-control"
+                           required
+                           inputmode="numeric"
+                           pattern="[0-9]{6}"
+                           maxlength="6"
+                           placeholder="••••••"
+                           autocomplete="one-time-code"
+                           autofocus
+                           style="font-size: 2rem; letter-spacing: 8px; text-align: center; max-width: 240px; margin: 0 auto; height: 60px;">
+                    <span class="form-hint" style="margin-top: 10px;">Verification code is valid for 10 minutes.</span>
+                </div>
+
+                <div class="wizard-actions">
+                    <a href="/fleets/new" class="btn btn-secondary">Back</a>
+                    <button type="submit" class="btn btn-primary">Verify Code & Continue ➜</button>
+                </div>
+            </form>
+
+            <div style="margin-top: 24px; text-align: center; border-top: 1px dashed var(--color-border); padding-top: 16px;">
+                <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 10px;">Did not receive the SMS?</p>
+                <form action="/fleets/new/step-2/resend" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="btn btn-secondary" style="font-size: 0.875rem;">Resend SMS Code</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

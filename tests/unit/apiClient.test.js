@@ -214,4 +214,55 @@ describe('ApiClient Unit Tests', () => {
         assert.equal(calls[3].opts.method, 'POST');
         assert.match(calls[3].opts.body, /"reason":"Wrong pump"/);
     });
+
+    it('fleets, stickers, and prospects service methods format endpoints and inject token correctly', async () => {
+        const calls = [];
+        const mockFetch = async (url, opts) => {
+            calls.push({ url, opts });
+            return {
+                ok: true,
+                status: 200,
+                headers: new Headers({ 'content-type': 'application/json' }),
+                json: async () => ({ success: true, data: {} }),
+            };
+        };
+
+        const client = new ApiClient({ baseUrl: 'http://test.api', fetch: mockFetch });
+
+        // Fleets
+        await client.fleets.create('tok-1', { companyName: 'Acme Logistics' });
+        assert.equal(calls[0].url, 'http://test.api/fleets');
+        assert.equal(calls[0].opts.method, 'POST');
+        assert.equal(calls[0].opts.headers.Authorization, 'Bearer tok-1');
+
+        await client.fleets.sendOtp('tok-1', 12);
+        assert.equal(calls[1].url, 'http://test.api/fleets/12/otp/send');
+        assert.equal(calls[1].opts.method, 'POST');
+
+        await client.fleets.verifyOtp('tok-1', 12, { code: '123456' });
+        assert.equal(calls[2].url, 'http://test.api/fleets/12/otp/verify');
+        assert.equal(calls[2].opts.method, 'POST');
+
+        await client.fleets.recordConsent('tok-1', 12, { consentVersion: '1.0' });
+        assert.equal(calls[3].url, 'http://test.api/fleets/12/consent');
+        assert.equal(calls[3].opts.method, 'POST');
+
+        await client.fleets.addVehicle('tok-1', 12, { plateNumber: 'LAG-123-XY' });
+        assert.equal(calls[4].url, 'http://test.api/fleets/12/vehicles');
+        assert.equal(calls[4].opts.method, 'POST');
+
+        await client.fleets.addDriver('tok-1', 12, { fullName: 'Bello Dan', phone: '+2348011112233' });
+        assert.equal(calls[5].url, 'http://test.api/fleets/12/drivers');
+        assert.equal(calls[5].opts.method, 'POST');
+
+        // Stickers
+        await client.stickers.bind('tok-1', '023', { vehicleId: 44 });
+        assert.equal(calls[6].url, 'http://test.api/stickers/023/bind');
+        assert.equal(calls[6].opts.method, 'POST');
+
+        // Prospects
+        await client.prospects.getById('tok-1', 99);
+        assert.equal(calls[7].url, 'http://test.api/prospects/99');
+        assert.equal(calls[7].opts.method, 'GET');
+    });
 });

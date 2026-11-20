@@ -1,0 +1,29 @@
+<%#
+  Multi-Step Wizard Progress Stepper (PRD F2, D2, D19, D23)
+  Parameters:
+    - currentStep: Number (1, 2, 3, 4, 5)
+%>
+<nav aria-label="Onboarding Progress" class="wizard-stepper">
+    <ol class="stepper-list">
+        <li class="stepper-step <%= currentStep === 1 ? 'is-active' : (currentStep > 1 ? 'is-completed' : '') %>" aria-current="<%= currentStep === 1 ? 'step' : 'false' %>">
+            <span class="step-bubble" aria-hidden="true"><%= currentStep > 1 ? '✓' : '1' %></span>
+            <span class="step-label">1. Company</span>
+        </li>
+        <li class="stepper-step <%= currentStep === 2 ? 'is-active' : (currentStep > 2 ? 'is-completed' : '') %>" aria-current="<%= currentStep === 2 ? 'step' : 'false' %>">
+            <span class="step-bubble" aria-hidden="true"><%= currentStep > 2 ? '✓' : '2' %></span>
+            <span class="step-label">2. OTP Verify</span>
+        </li>
+        <li class="stepper-step <%= currentStep === 3 ? 'is-active' : (currentStep > 3 ? 'is-completed' : '') %>" aria-current="<%= currentStep === 3 ? 'step' : 'false' %>">
+            <span class="step-bubble" aria-hidden="true"><%= currentStep > 3 ? '✓' : '3' %></span>
+            <span class="step-label">3. Consent</span>
+        </li>
+        <li class="stepper-step <%= currentStep === 4 ? 'is-active' : (currentStep > 4 ? 'is-completed' : '') %>" aria-current="<%= currentStep === 4 ? 'step' : 'false' %>">
+            <span class="step-bubble" aria-hidden="true"><%= currentStep > 4 ? '✓' : '4' %></span>
+            <span class="step-label">4. Vehicle</span>
+        </li>
+        <li class="stepper-step <%= currentStep === 5 ? 'is-active' : (currentStep > 5 ? 'is-completed' : '') %>" aria-current="<%= currentStep === 5 ? 'step' : 'false' %>">
+            <span class="step-bubble" aria-hidden="true"><%= currentStep > 5 ? '✓' : '5' %></span>
+            <span class="step-label">5. Sticker</span>
+        </li>
+    </ol>
+</nav>

@@ -3,6 +3,8 @@ import { createAuthRouter } from './auth.routes.js';
 import { createAuthController } from '../controllers/auth.controller.js';
 import { createHomeRouter } from './home.routes.js';
 import { createHomeController } from '../controllers/home.controller.js';
+import { createFleetRouter } from './fleet.routes.js';
+import { createFleetController } from '../controllers/fleet.controller.js';
 import defaultApiClient from '../services/apiClient.js';
 
 export function createMainRouter(apiClient = defaultApiClient) {
@@ -33,10 +35,13 @@ export function createMainRouter(apiClient = defaultApiClient) {
     const authRouter = createAuthRouter(authController);
     const homeController = createHomeController(apiClient);
     const homeRouter = createHomeRouter(homeController);
+    const fleetController = createFleetController(apiClient);
+    const fleetRouter = createFleetRouter(fleetController);
 
-    // Mount Auth and Home routes
+    // Mount Auth, Home, and Fleet routes
     router.use('/', authRouter);
     router.use('/', homeRouter);
+    router.use('/fleets', fleetRouter);
 
     return router;
 }

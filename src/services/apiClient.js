@@ -181,6 +181,40 @@ export class ApiClient {
             syncPurchases: (token, data) => this.post('/purchases/sync', data, { token }),
         };
     }
+
+    get fleets() {
+        return {
+            create: (token, data) => this.post('/fleets', data, { token }),
+            list: (token, query) => this.get('/fleets', { token, query }),
+            getById: (token, id) => this.get(`/fleets/${id}`, { token }),
+            sendOtp: (token, id) => this.post(`/fleets/${id}/otp/send`, {}, { token }),
+            verifyOtp: (token, id, data) => this.post(`/fleets/${id}/otp/verify`, data, { token }),
+            recordConsent: (token, id, data) => this.post(`/fleets/${id}/consent`, data, { token }),
+            addVehicle: (token, id, data) => this.post(`/fleets/${id}/vehicles`, data, { token }),
+            addDriver: (token, id, data) => this.post(`/fleets/${id}/drivers`, data, { token }),
+            listContacts: (token, id) => this.get(`/fleets/${id}/contacts`, { token }),
+            logContact: (token, id, data) => this.post(`/fleets/${id}/contacts`, data, { token }),
+        };
+    }
+
+    get stickers() {
+        return {
+            bind: (token, number, data) => this.post(`/stickers/${number}/bind`, data, { token }),
+            getByNumber: (token, number) => this.get(`/stickers/${number}`, { token }),
+            list: (token, query) => this.get('/stickers', { token, query }),
+        };
+    }
+
+    get prospects() {
+        return {
+            list: (token, query) => this.get('/prospects', { token, query }),
+            getById: (token, id) => this.get(`/prospects/${id}`, { token }),
+            create: (token, data) => this.post('/prospects', data, { token }),
+            update: (token, id, data) => this.patch(`/prospects/${id}`, data, { token }),
+            addActivity: (token, id, data) => this.post(`/prospects/${id}/activities`, data, { token }),
+            convert: (token, id, data) => this.post(`/prospects/${id}/convert`, data, { token }),
+        };
+    }
 }
 
 export const defaultApiClient = new ApiClient();
