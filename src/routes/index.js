@@ -13,6 +13,8 @@ import { createProspectRouter } from './prospect.routes.js';
 import { createProspectController } from '../controllers/prospect.controller.js';
 import { createManagerRouter } from './manager.routes.js';
 import { createManagerController } from '../controllers/manager.controller.js';
+import { createSettingsRouter } from './settings.routes.js';
+import { createSettingsController } from '../controllers/settings.controller.js';
 import defaultApiClient from '../services/apiClient.js';
 
 export function createMainRouter(apiClient = defaultApiClient) {
@@ -53,8 +55,10 @@ export function createMainRouter(apiClient = defaultApiClient) {
     const prospectRouter = createProspectRouter(prospectController);
     const managerController = createManagerController(apiClient);
     const managerRouter = createManagerRouter(managerController);
+    const settingsController = createSettingsController(apiClient);
+    const settingsRouter = createSettingsRouter(settingsController);
 
-    // Mount Auth, Home, Fleet, Fill, Report, Prospect, and Manager routes
+    // Mount Auth, Home, Fleet, Fill, Report, Prospect, Manager, and Settings routes
     router.use('/', authRouter);
     router.use('/', homeRouter);
     router.use('/', fillRouter);
@@ -62,6 +66,7 @@ export function createMainRouter(apiClient = defaultApiClient) {
     router.use('/fleets', fleetRouter);
     router.use('/reports', reportRouter);
     router.use('/prospects', prospectRouter);
+    router.use('/settings', settingsRouter);
 
     return router;
 }

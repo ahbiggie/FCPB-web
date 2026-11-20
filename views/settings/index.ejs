@@ -1,0 +1,696 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 960px;">
+        <!-- Header -->
+        <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
+            <div>
+                <span style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+                    Station Administration · Parameters & Forecourt
+                </span>
+                <h1 style="font-size: 1.625rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                    ⚙️ Station Settings & Controls
+                </h1>
+            </div>
+            <div>
+                <a href="/today" class="btn btn-secondary" style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
+                    📊 Today Summary
+                </a>
+            </div>
+        </header>
+
+        <!-- Tab Navigation (PRD Section 9) -->
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; border-bottom: 2px solid var(--color-border); padding-bottom: 12px;">
+            <a href="/settings?tab=prices"
+               class="btn <%= tab === 'prices' ? 'btn-primary' : 'btn-secondary' %>"
+               style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
+                ⛽ Prices & Costs
+            </a>
+            <a href="/settings?tab=forecourt"
+               class="btn <%= tab === 'forecourt' ? 'btn-primary' : 'btn-secondary' %>"
+               style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
+                🏗️ Forecourt Assets
+            </a>
+            <a href="/settings?tab=stickers"
+               class="btn <%= tab === 'stickers' ? 'btn-primary' : 'btn-secondary' %>"
+               style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
+                🏷️ Sticker Batches
+            </a>
+            <% if (isAdmin) { %>
+                <a href="/settings?tab=loyalty"
+                   class="btn <%= tab === 'loyalty' ? 'btn-primary' : 'btn-secondary' %>"
+                   style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
+                    🎯 Loyalty Rules
+                </a>
+                <a href="/settings?tab=audit"
+                   class="btn <%= tab === 'audit' ? 'btn-primary' : 'btn-secondary' %>"
+                   style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
+                    📜 Audit Log
+                </a>
+            <% } %>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- TAB 1: PRICES & COSTS (PRD F5-AC1, F5-AC2)                      -->
+        <!-- ============================================================== -->
+        <% if (tab === 'prices') { %>
+            <div class="card" style="margin-bottom: 24px;">
+                <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
+                    Current Active Fuel Prices
+                </h2>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                    Retail prices apply to forecourt customer billing. Dealer cost prices are strictly confidential to Station Administrators (PRD F5-AC2).
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px;">
+                    <!-- PMS Card -->
+                    <div class="card" style="background: var(--color-background); border: 2px solid var(--color-border); padding: 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="badge badge-primary" style="font-size: 0.8125rem;">PMS (Petrol)</span>
+                            <span style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                Effective: <%= prices.PMS?.effectiveFrom ? new Date(prices.PMS.effectiveFrom).toLocaleDateString('en-GB') : 'Current' %>
+                            </span>
+                        </div>
+                        <div style="margin-top: 14px;">
+                            <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">
+                                Retail Price / Litre
+                            </div>
+                            <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-primary); margin-top: 2px;">
+                                <%= prices.PMS?.pricePerLitre ? '₦' + Number(prices.PMS.pricePerLitre).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Not set' %>
+                            </div>
+                        </div>
+
+                        <% if (isAdmin && prices.PMS?.costPerLitre !== undefined) { %>
+                            <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--color-border);">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 0.6875rem; font-weight: 700; color: #b91c1c; text-transform: uppercase;">
+                                        Dealer Cost (Confidential)
+                                    </span>
+                                    <span class="badge" style="font-size: 0.625rem; background: #fee2e2; color: #b91c1c;">ADMIN ONLY</span>
+                                </div>
+                                <div style="font-size: 1.25rem; font-weight: 800; color: #b91c1c; margin-top: 2px;">
+                                    ₦<%= Number(prices.PMS.costPerLitre).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                                </div>
+                            </div>
+                        <% } %>
+                    </div>
+
+                    <!-- AGO Card -->
+                    <div class="card" style="background: var(--color-background); border: 2px solid var(--color-border); padding: 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="badge badge-secondary" style="font-size: 0.8125rem;">AGO (Diesel)</span>
+                            <span style="font-size: 0.75rem; color: var(--color-text-muted);">
+                                Effective: <%= prices.AGO?.effectiveFrom ? new Date(prices.AGO.effectiveFrom).toLocaleDateString('en-GB') : 'Current' %>
+                            </span>
+                        </div>
+                        <div style="margin-top: 14px;">
+                            <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">
+                                Retail Price / Litre
+                            </div>
+                            <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-text); margin-top: 2px;">
+                                <%= prices.AGO?.pricePerLitre ? '₦' + Number(prices.AGO.pricePerLitre).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'Not set' %>
+                            </div>
+                        </div>
+
+                        <% if (isAdmin && prices.AGO?.costPerLitre !== undefined) { %>
+                            <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--color-border);">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 0.6875rem; font-weight: 700; color: #b91c1c; text-transform: uppercase;">
+                                        Dealer Cost (Confidential)
+                                    </span>
+                                    <span class="badge" style="font-size: 0.625rem; background: #fee2e2; color: #b91c1c;">ADMIN ONLY</span>
+                                </div>
+                                <div style="font-size: 1.25rem; font-weight: 800; color: #b91c1c; margin-top: 2px;">
+                                    ₦<%= Number(prices.AGO.costPerLitre).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                                </div>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Update Retail Price Form (Manager+) -->
+                <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--color-border);">
+                    <h3 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px;">
+                        Update Retail Price per Litre (PRD F5-AC1)
+                    </h3>
+                    <form method="POST" action="/settings/prices" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: flex-end;">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <div>
+                            <label for="price-product" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px;">Product</label>
+                            <select id="price-product" name="product" class="form-control" style="min-height: 48px;" required>
+                                <option value="PMS" <%= formSettings?.type === 'price' && formSettings?.product === 'PMS' ? 'selected' : '' %>>PMS (Petrol)</option>
+                                <option value="AGO" <%= formSettings?.type === 'price' && formSettings?.product === 'AGO' ? 'selected' : '' %>>AGO (Diesel)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="pricePerLitre" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px;">New Retail Price (₦/L)</label>
+                            <input type="number" id="pricePerLitre" name="pricePerLitre" class="form-control" step="0.01" min="1" placeholder="e.g. 650.00" style="min-height: 48px;" value="<%= formSettings?.type === 'price' ? formSettings?.pricePerLitre : '' %>" required>
+                        </div>
+                        <div>
+                            <label for="price-effective" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px;">Effective Date (Optional)</label>
+                            <input type="date" id="price-effective" name="effectiveFrom" class="form-control" style="min-height: 48px;" value="<%= formSettings?.type === 'price' ? formSettings?.effectiveFrom : '' %>">
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%; min-height: 48px; font-weight: 700;">
+                                Save Retail Price ➜
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Update Dealer Cost Form (Admin Only - PRD F5-AC2) -->
+                <% if (isAdmin) { %>
+                    <div style="margin-top: 24px; padding: 18px; border: 2px solid #b91c1c; border-radius: var(--border-radius); background: #fef2f2;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <span class="badge badge-danger" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
+                            <h3 style="font-size: 1.125rem; font-weight: 800; color: #991b1b; margin: 0;">
+                                Update Dealer Cost per Litre (PRD F5-AC2)
+                            </h3>
+                        </div>
+                        <p style="font-size: 0.8125rem; color: #7f1d1d; margin-bottom: 14px;">
+                            Used exclusively for Net Loyalty Margin computation. Never exposed to Forecourt Managers or Supervisors.
+                        </p>
+                        <form method="POST" action="/settings/costs" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: flex-end;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <div>
+                                <label for="cost-product" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; color: #7f1d1d;">Product</label>
+                                <select id="cost-product" name="product" class="form-control" style="min-height: 48px;" required>
+                                    <option value="PMS" <%= formSettings?.type === 'cost' && formSettings?.product === 'PMS' ? 'selected' : '' %>>PMS (Petrol)</option>
+                                    <option value="AGO" <%= formSettings?.type === 'cost' && formSettings?.product === 'AGO' ? 'selected' : '' %>>AGO (Diesel)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="costPerLitre" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; color: #7f1d1d;">Dealer Unit Cost (₦/L)</label>
+                                <input type="number" id="costPerLitre" name="costPerLitre" class="form-control" step="0.01" min="1" placeholder="e.g. 610.00" style="min-height: 48px;" value="<%= formSettings?.type === 'cost' ? formSettings?.costPerLitre : '' %>" required>
+                            </div>
+                            <div>
+                                <label for="cost-effective" style="display: block; font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; color: #7f1d1d;">Effective Date (Optional)</label>
+                                <input type="date" id="cost-effective" name="effectiveFrom" class="form-control" style="min-height: 48px;" value="<%= formSettings?.type === 'cost' ? formSettings?.effectiveFrom : '' %>">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" style="width: 100%; min-height: 48px; font-weight: 700;">
+                                    Save Dealer Cost ➜
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                <% } %>
+            </div>
+        <% } %>
+
+        <!-- ============================================================== -->
+        <!-- TAB 2: FORECOURT ASSETS (PUMPS, TANKS, ATTENDANTS)             -->
+        <!-- ============================================================== -->
+        <% if (tab === 'forecourt') { %>
+            <!-- 1. Pumps -->
+            <div class="card" style="margin-bottom: 24px;">
+                <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
+                    Forecourt Dispensing Pumps
+                </h2>
+                <% if (pumps && pumps.length > 0) { %>
+                    <div class="table-responsive" style="margin-bottom: 16px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Pump #</th>
+                                    <th>Product</th>
+                                    <th>Connected Tank</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% pumps.forEach(function(p) { %>
+                                    <tr>
+                                        <td><strong>Pump #<%= p.pumpNumber %></strong></td>
+                                        <td><span class="badge <%= p.product === 'PMS' ? 'badge-primary' : 'badge-secondary' %>"><%= p.product %></span></td>
+                                        <td><%= p.tank?.name || (p.tankId ? 'Tank #' + p.tankId : 'Direct feed') %></td>
+                                        <td><span class="badge <%= p.isActive ? 'badge-success' : 'badge-danger' %>"><%= p.isActive ? 'Active' : 'Offline' %></span></td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">No pumps configured yet.</p>
+                <% } %>
+
+                <form method="POST" action="/settings/pumps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: flex-end; padding-top: 14px; border-top: 1px solid var(--color-border);">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <div>
+                        <label for="pumpNumber" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Pump Number</label>
+                        <input type="number" id="pumpNumber" name="pumpNumber" class="form-control" min="1" placeholder="e.g. 5" style="min-height: 48px;" value="<%= formSettings?.type === 'pump' ? formSettings?.pumpNumber : '' %>" required>
+                    </div>
+                    <div>
+                        <label for="pump-product" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Product</label>
+                        <select id="pump-product" name="product" class="form-control" style="min-height: 48px;" required>
+                            <option value="PMS" <%= formSettings?.type === 'pump' && formSettings?.product === 'PMS' ? 'selected' : '' %>>PMS (Petrol)</option>
+                            <option value="AGO" <%= formSettings?.type === 'pump' && formSettings?.product === 'AGO' ? 'selected' : '' %>>AGO (Diesel)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="tankId" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Connected Tank</label>
+                        <select id="tankId" name="tankId" class="form-control" style="min-height: 48px;">
+                            <option value="">None (Optional)</option>
+                            <% tanks.forEach(function(t) { %>
+                                <option value="<%= t.id %>" <%= formSettings?.type === 'pump' && String(formSettings?.tankId) === String(t.id) ? 'selected' : '' %>><%= t.name %> (<%= t.product %>)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; min-height: 48px; font-weight: 700;">
+                            ➕ Add Pump
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 2. Underground Tanks -->
+            <div class="card" style="margin-bottom: 24px;">
+                <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
+                    Underground Storage Tanks
+                </h2>
+                <% if (tanks && tanks.length > 0) { %>
+                    <div class="table-responsive" style="margin-bottom: 16px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Tank Identifier</th>
+                                    <th>Product</th>
+                                    <th class="num-cell">Capacity</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% tanks.forEach(function(t) { %>
+                                    <tr>
+                                        <td><strong><%= t.name %></strong></td>
+                                        <td><span class="badge <%= t.product === 'PMS' ? 'badge-primary' : 'badge-secondary' %>"><%= t.product %></span></td>
+                                        <td class="num-cell"><%= Number(t.capacityLitres || 0).toLocaleString() %> L</td>
+                                        <td><span class="badge <%= t.isActive ? 'badge-success' : 'badge-danger' %>"><%= t.isActive ? 'Active' : 'Inactive' %></span></td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">No storage tanks configured yet.</p>
+                <% } %>
+
+                <form method="POST" action="/settings/tanks" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: flex-end; padding-top: 14px; border-top: 1px solid var(--color-border);">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <div>
+                        <label for="tank-name" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Tank Name / ID</label>
+                        <input type="text" id="tank-name" name="name" class="form-control" placeholder="e.g. Tank 1 (PMS)" style="min-height: 48px;" value="<%= formSettings?.type === 'tank' ? formSettings?.name : '' %>" required>
+                    </div>
+                    <div>
+                        <label for="tank-product" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Product</label>
+                        <select id="tank-product" name="product" class="form-control" style="min-height: 48px;" required>
+                            <option value="PMS" <%= formSettings?.type === 'tank' && formSettings?.product === 'PMS' ? 'selected' : '' %>>PMS (Petrol)</option>
+                            <option value="AGO" <%= formSettings?.type === 'tank' && formSettings?.product === 'AGO' ? 'selected' : '' %>>AGO (Diesel)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="capacityLitres" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Capacity (Litres)</label>
+                        <input type="number" id="capacityLitres" name="capacityLitres" class="form-control" min="1000" placeholder="e.g. 33000" style="min-height: 48px;" value="<%= formSettings?.type === 'tank' ? formSettings?.capacityLitres : '' %>" required>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; min-height: 48px; font-weight: 700;">
+                            ➕ Add Tank
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 3. Forecourt Attendants -->
+            <div class="card" style="margin-bottom: 24px;">
+                <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
+                    Forecourt Pump Attendants
+                </h2>
+                <% if (attendants && attendants.length > 0) { %>
+                    <div class="table-responsive" style="margin-bottom: 16px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Full Name</th>
+                                    <th>Phone</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% attendants.forEach(function(a) { %>
+                                    <tr>
+                                        <td><strong><%= a.fullName %></strong></td>
+                                        <td><%= a.phone || 'N/A' %></td>
+                                        <td><span class="badge <%= a.isActive ? 'badge-success' : 'badge-danger' %>"><%= a.isActive ? 'Active' : 'Inactive' %></span></td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">No pump attendants on roster.</p>
+                <% } %>
+
+                <form method="POST" action="/settings/attendants" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: flex-end; padding-top: 14px; border-top: 1px solid var(--color-border);">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <div>
+                        <label for="attendant-name" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Attendant Name</label>
+                        <input type="text" id="attendant-name" name="fullName" class="form-control" placeholder="e.g. Ibrahim Musa" style="min-height: 48px;" value="<%= formSettings?.type === 'attendant' ? formSettings?.fullName : '' %>" required>
+                    </div>
+                    <div>
+                        <label for="attendant-phone" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Phone Number (Optional)</label>
+                        <input type="tel" id="attendant-phone" name="phone" class="form-control" placeholder="e.g. 08012345678" style="min-height: 48px;" value="<%= formSettings?.type === 'attendant' ? formSettings?.phone : '' %>">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; min-height: 48px; font-weight: 700;">
+                            ➕ Add Attendant
+                        </button>
+                    </div>
+                </form>
+            </div>
+        <% } %>
+
+        <!-- ============================================================== -->
+        <!-- TAB 3: STICKER BATCHES & MANAGEMENT (PRD F3)                   -->
+        <!-- ============================================================== -->
+        <% if (tab === 'stickers') { %>
+            <div class="card" style="margin-bottom: 24px;">
+                <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
+                    Numbered Sticker Inventory (PRD F3)
+                </h2>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                    Track numbered physical fuel stickers. Numbered stickers bind to fleet vehicles during onboarding (PRD F3-AC3). Void or lost stickers cannot be used for fills (PRD F3-AC4).
+                </p>
+
+                <% if (isAdmin) { %>
+                    <!-- Register Printed Range Form (Admin Only) -->
+                    <div style="background: var(--color-background); border: 1px solid var(--color-border); padding: 16px; border-radius: var(--border-radius); margin-bottom: 24px;">
+                        <h3 style="font-size: 1.0625rem; font-weight: 700; margin-bottom: 8px;">
+                            Register Printed Sticker Range (PRD F3-AC1)
+                        </h3>
+                        <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 14px;">
+                            Registers sequential printed sticker batches into the active station inventory.
+                        </p>
+                        <form method="POST" action="/settings/stickers/ranges" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: flex-end;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <div>
+                                <label for="startNumber" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Start Number</label>
+                                <input type="number" id="startNumber" name="startNumber" class="form-control" min="1" placeholder="e.g. 101" style="min-height: 48px;" value="<%= formSettings?.type === 'sticker_range' ? formSettings?.startNumber : '' %>" required>
+                            </div>
+                            <div>
+                                <label for="endNumber" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">End Number</label>
+                                <input type="number" id="endNumber" name="endNumber" class="form-control" min="1" placeholder="e.g. 250" style="min-height: 48px;" value="<%= formSettings?.type === 'sticker_range' ? formSettings?.endNumber : '' %>" required>
+                            </div>
+                            <div>
+                                <label for="batchLabel" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Batch Label</label>
+                                <input type="text" id="batchLabel" name="batchLabel" class="form-control" placeholder="e.g. Batch 2 (Roll 5)" style="min-height: 48px;" value="<%= formSettings?.type === 'sticker_range' ? formSettings?.batchLabel : '' %>" required>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px; min-height: 48px;">
+                                <label style="font-size: 0.875rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0;">
+                                    <input type="checkbox" id="generateTokens" name="generateTokens" value="true" checked style="width: 20px; height: 20px;">
+                                    QR Ready (PRD F3-AC5)
+                                </label>
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-primary" style="width: 100%; min-height: 48px; font-weight: 700;">
+                                    Register Batch ➜
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                <% } %>
+
+                <!-- Sticker List -->
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                    <h3 style="font-size: 1.0625rem; font-weight: 700; margin: 0;">
+                        Inventory List (<%= stickers.length %> displayed)
+                    </h3>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="/settings?tab=stickers" class="btn <%= !query.status ? 'btn-primary' : 'btn-secondary' %>" style="min-height: 48px; line-height: 46px; font-size: 0.875rem; padding: 0 16px;">All</a>
+                        <a href="/settings?tab=stickers&status=unassigned" class="btn <%= query.status === 'unassigned' ? 'btn-primary' : 'btn-secondary' %>" style="min-height: 48px; line-height: 46px; font-size: 0.875rem; padding: 0 16px;">Unassigned</a>
+                        <a href="/settings?tab=stickers&status=active" class="btn <%= query.status === 'active' ? 'btn-primary' : 'btn-secondary' %>" style="min-height: 48px; line-height: 46px; font-size: 0.875rem; padding: 0 16px;">Active</a>
+                        <a href="/settings?tab=stickers&status=void" class="btn <%= query.status === 'void' ? 'btn-primary' : 'btn-secondary' %>" style="min-height: 48px; line-height: 46px; font-size: 0.875rem; padding: 0 16px;">Void</a>
+                        <a href="/settings?tab=stickers&status=lost" class="btn <%= query.status === 'lost' ? 'btn-primary' : 'btn-secondary' %>" style="min-height: 48px; line-height: 46px; font-size: 0.875rem; padding: 0 16px;">Lost</a>
+                    </div>
+                </div>
+
+                <% if (stickers && stickers.length > 0) { %>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Sticker #</th>
+                                    <th>Status</th>
+                                    <th>Batch</th>
+                                    <th>Bound Vehicle</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% stickers.forEach(function(s) { %>
+                                    <tr>
+                                        <td>
+                                            <span style="font-family: monospace; font-size: 1.125rem; font-weight: 800;">
+                                                #<%= s.formattedNumber || String(s.stickerNumber).padStart(3, '0') %>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <% if (s.status === 'active') { %>
+                                                <span class="badge badge-success">Active</span>
+                                            <% } else if (s.status === 'unassigned') { %>
+                                                <span class="badge badge-secondary">Unassigned</span>
+                                            <% } else if (s.status === 'void') { %>
+                                                <span class="badge badge-danger">Void</span>
+                                            <% } else if (s.status === 'lost') { %>
+                                                <span class="badge badge-warning">Lost</span>
+                                            <% } else { %>
+                                                <span class="badge"><%= s.status %></span>
+                                            <% } %>
+                                        </td>
+                                        <td><%= s.batchLabel || 'N/A' %></td>
+                                        <td>
+                                            <%= s.vehicle?.plateNumber || (s.vehicleId ? 'Vehicle #' + s.vehicleId : 'Unbound') %>
+                                        </td>
+                                        <td>
+                                            <% if (s.status !== 'void' && s.status !== 'lost') { %>
+                                                <form method="POST" action="/settings/stickers/<%= s.stickerNumber %>/status" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                                    <select name="status" class="form-control" style="width: 100px; min-height: 48px; font-size: 0.875rem; padding: 0 8px;">
+                                                        <option value="void">Void</option>
+                                                        <option value="lost">Lost</option>
+                                                    </select>
+                                                    <input type="text" name="reason" placeholder="Reason (required)..." class="form-control" style="min-width: 140px; min-height: 48px; font-size: 0.875rem; padding: 0 10px;" required>
+                                                    <button type="submit" class="btn btn-outline" style="min-height: 48px; font-size: 0.875rem; padding: 0 14px; color: #b91c1c; border-color: #b91c1c; font-weight: 700;">
+                                                        Update Status
+                                                    </button>
+                                                </form>
+                                            <% } else { %>
+                                                <span style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted);">
+                                                    <%= s.status === 'void' ? 'Voided' : 'Marked Lost' %>
+                                                </span>
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <p style="font-size: 0.875rem; color: var(--color-text-muted); padding: 12px 0;">No stickers found matching query.</p>
+                <% } %>
+            </div>
+        <% } %>
+
+        <!-- ============================================================== -->
+        <!-- TAB 4: LOYALTY RULES CONFIGURATION (PRD F6-AC1) - ADMIN ONLY   -->
+        <!-- ============================================================== -->
+        <% if (tab === 'loyalty' && isAdmin) { %>
+            <div class="card" style="margin-bottom: 24px;">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <span class="badge badge-primary" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
+                    <h2 style="font-size: 1.25rem; font-weight: 800; margin: 0;">
+                        Loyalty Reward Rule Engine (PRD F6-AC1)
+                    </h2>
+                </div>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                    Configures accumulated volume thresholds and fuel voucher rewards per product. Vouchers expire after 30 days by default (PRD D14).
+                </p>
+
+                <!-- Current Rules Table -->
+                <% if (rules && rules.length > 0) { %>
+                    <div class="table-responsive" style="margin-bottom: 20px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="num-cell">Threshold</th>
+                                    <th class="num-cell">Reward Voucher</th>
+                                    <th class="num-cell">Voucher Validity</th>
+                                    <th class="num-cell">Window</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% rules.forEach(function(r) { %>
+                                    <tr>
+                                        <td><span class="badge <%= r.product === 'PMS' ? 'badge-primary' : 'badge-secondary' %>"><%= r.product %></span></td>
+                                        <td class="num-cell"><strong><%= Number(r.thresholdLitres || 0).toLocaleString() %> L</strong></td>
+                                        <td class="num-cell"><strong style="color: var(--color-primary);"><%= Number(r.voucherLitres || 0).toLocaleString() %> L free fuel</strong></td>
+                                        <td class="num-cell"><%= r.expiryDays || 30 %> days</td>
+                                        <td class="num-cell"><%= r.windowMonths || 12 %> months</td>
+                                        <td><span class="badge <%= r.isActive ? 'badge-success' : 'badge-danger' %>"><%= r.isActive ? 'Active' : 'Inactive' %></span></td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">No loyalty rules configured.</p>
+                <% } %>
+
+                <!-- Update Loyalty Rule Form -->
+                <div style="padding-top: 18px; border-top: 1px solid var(--color-border);">
+                    <h3 style="font-size: 1.0625rem; font-weight: 700; margin-bottom: 12px;">
+                        Configure Loyalty Rule for Product
+                    </h3>
+                    <form method="POST" action="/settings/loyalty-rules" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: flex-end;">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <div>
+                            <label for="loyalty-product" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Product</label>
+                            <select id="loyalty-product" name="product" class="form-control" style="min-height: 48px;" required>
+                                <option value="PMS" <%= formSettings?.type === 'loyalty' && formSettings?.product === 'PMS' ? 'selected' : '' %>>PMS (Petrol)</option>
+                                <option value="AGO" <%= formSettings?.type === 'loyalty' && formSettings?.product === 'AGO' ? 'selected' : '' %>>AGO (Diesel)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="thresholdLitres" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Threshold (Litres)</label>
+                            <input type="number" id="thresholdLitres" name="thresholdLitres" class="form-control" min="1" placeholder="e.g. 100" style="min-height: 48px;" value="<%= formSettings?.type === 'loyalty' ? formSettings?.thresholdLitres : '' %>" required>
+                        </div>
+                        <div>
+                            <label for="voucherLitres" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Reward (Litres Off)</label>
+                            <input type="number" id="voucherLitres" name="voucherLitres" class="form-control" min="1" placeholder="e.g. 5" style="min-height: 48px;" value="<%= formSettings?.type === 'loyalty' ? formSettings?.voucherLitres : '' %>" required>
+                        </div>
+                        <div>
+                            <label for="expiryDays" style="font-size: 0.8125rem; font-weight: 700; margin-bottom: 4px; display: block;">Validity (Days)</label>
+                            <input type="number" id="expiryDays" name="expiryDays" class="form-control" min="1" placeholder="30" style="min-height: 48px;" value="<%= formSettings?.type === 'loyalty' && formSettings?.expiryDays ? formSettings.expiryDays : '30' %>">
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%; min-height: 48px; font-weight: 700;">
+                                Save Loyalty Rule ➜
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- ============================================================== -->
+        <!-- TAB 5: AUDIT LOG TRAIL (PRD F12) - ADMIN ONLY                  -->
+        <!-- ============================================================== -->
+        <% if (tab === 'audit' && isAdmin) { %>
+            <div class="card" style="margin-bottom: 24px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="badge badge-primary" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
+                            <h2 style="font-size: 1.25rem; font-weight: 800; margin: 0;">
+                                Station Immutable Audit Log (PRD F12)
+                            </h2>
+                        </div>
+                        <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-top: 4px;">
+                            Append-only ledger of security events, pricing changes, forecourt operations, and overrides.
+                        </p>
+                    </div>
+                    <div>
+                        <span class="badge badge-secondary" style="font-size: 0.8125rem;">
+                            <%= auditTotal %> total events
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <form method="GET" action="/settings" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border); margin-bottom: 20px;">
+                    <input type="hidden" name="tab" value="audit">
+                    <div style="flex: 1; min-width: 140px;">
+                        <label for="audit-entity" style="font-size: 0.75rem; font-weight: 700; display: block; margin-bottom: 2px;">Entity</label>
+                        <input type="text" id="audit-entity" name="entity" class="form-control" placeholder="e.g. StationPrice" style="min-height: 48px; font-size: 0.875rem;" value="<%= query.entity || '' %>">
+                    </div>
+                    <div style="flex: 1; min-width: 140px;">
+                        <label for="audit-action" style="font-size: 0.75rem; font-weight: 700; display: block; margin-bottom: 2px;">Action</label>
+                        <input type="text" id="audit-action" name="action" class="form-control" placeholder="e.g. set_price" style="min-height: 48px; font-size: 0.875rem;" value="<%= query.action || '' %>">
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-secondary" style="min-height: 48px; font-weight: 700; padding: 0 16px;">
+                            🔍 Filter
+                        </button>
+                    </div>
+                    <% if (query.entity || query.action || query.from || query.to) { %>
+                        <div>
+                            <a href="/settings?tab=audit" class="btn btn-outline" style="min-height: 48px; line-height: 46px; padding: 0 14px;">
+                                Clear
+                            </a>
+                        </div>
+                    <% } %>
+                </form>
+
+                <!-- Audit Log Entries -->
+                <% if (auditLogs && auditLogs.length > 0) { %>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Actor</th>
+                                    <th>Action & Entity</th>
+                                    <th>IP Address</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% auditLogs.forEach(function(l) { %>
+                                    <tr>
+                                        <td>
+                                            <div style="font-size: 0.8125rem; font-weight: 700;">
+                                                <%= new Date(l.createdAt).toLocaleDateString('en-GB') %>
+                                            </div>
+                                            <div style="font-size: 0.6875rem; color: var(--color-text-muted);">
+                                                <%= new Date(l.createdAt).toLocaleTimeString('en-GB') %>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <strong><%= l.actor?.fullName || 'System' %></strong>
+                                            <div style="font-size: 0.6875rem; color: var(--color-text-muted); text-transform: uppercase;">
+                                                <%= l.actor?.role || 'Service' %>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-secondary" style="font-size: 0.75rem; font-family: monospace;">
+                                                <%= l.action %>
+                                            </span>
+                                            <div style="font-size: 0.75rem; color: var(--color-text); margin-top: 2px;">
+                                                <%= l.entity %> <%= l.entityId ? '#' + l.entityId : '' %>
+                                            </div>
+                                        </td>
+                                        <td style="font-family: monospace; font-size: 0.75rem;">
+                                            <%= l.ip || l.ipAddress || '—' %>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <p style="font-size: 0.875rem; color: var(--color-text-muted); padding: 16px 0;">No audit events recorded.</p>
+                <% } %>
+            </div>
+        <% } %>
+
+        <div style="margin-top: 20px; text-align: center; display: flex; gap: 12px; justify-content: center;">
+            <a href="/" class="btn btn-secondary" style="min-height: 48px; line-height: 46px; font-size: 0.875rem; padding: 0 18px;">
+                🏠 Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

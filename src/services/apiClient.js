@@ -203,6 +203,21 @@ export class ApiClient {
             bind: (token, number, data) => this.post(`/stickers/${number}/bind`, data, { token }),
             getByNumber: (token, number) => this.get(`/stickers/${number}`, { token }),
             list: (token, query) => this.get('/stickers', { token, query }),
+            registerRanges: (token, data) => this.post('/stickers/ranges', data, { token }),
+            updateStatus: (token, number, data) => this.patch(`/stickers/${number}/status`, data, { token }),
+        };
+    }
+
+    get loyaltyRules() {
+        return {
+            getRules: (token) => this.get('/loyalty-rules', { token }),
+            updateRule: (token, data) => this.put('/loyalty-rules', data, { token }),
+        };
+    }
+
+    get auditLogs() {
+        return {
+            list: (token, query) => this.get('/audit-logs', { token, query }),
         };
     }
 
@@ -228,9 +243,14 @@ export class ApiClient {
     get station() {
         return {
             getPrices: (token) => this.get('/station/prices', { token }),
+            setPrice: (token, data) => this.put('/station/prices', data, { token }),
+            setCost: (token, data) => this.put('/station/costs', data, { token }),
             getPumps: (token) => this.get('/station/pumps', { token }),
+            createPump: (token, data) => this.post('/station/pumps', data, { token }),
             getAttendants: (token) => this.get('/station/attendants', { token }),
+            createAttendant: (token, data) => this.post('/station/attendants', data, { token }),
             getTanks: (token) => this.get('/station/tanks', { token }),
+            createTank: (token, data) => this.post('/station/tanks', data, { token }),
         };
     }
 

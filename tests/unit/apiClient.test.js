@@ -308,25 +308,71 @@ describe('ApiClient Unit Tests', () => {
         assert.equal(calls[15].url, 'http://test.api/station/prices');
         assert.equal(calls[15].opts.method, 'GET');
 
+        await client.station.setPrice('tok-1', { product: 'PMS', pricePerLitre: 650 });
+        assert.equal(calls[16].url, 'http://test.api/station/prices');
+        assert.equal(calls[16].opts.method, 'PUT');
+
+        await client.station.setCost('tok-1', { product: 'PMS', costPerLitre: 610 });
+        assert.equal(calls[17].url, 'http://test.api/station/costs');
+        assert.equal(calls[17].opts.method, 'PUT');
+
         await client.station.getPumps('tok-1');
-        assert.equal(calls[16].url, 'http://test.api/station/pumps');
-        assert.equal(calls[16].opts.method, 'GET');
+        assert.equal(calls[18].url, 'http://test.api/station/pumps');
+        assert.equal(calls[18].opts.method, 'GET');
+
+        await client.station.createPump('tok-1', { pumpNumber: 3, product: 'PMS' });
+        assert.equal(calls[19].url, 'http://test.api/station/pumps');
+        assert.equal(calls[19].opts.method, 'POST');
+
+        await client.station.getTanks('tok-1');
+        assert.equal(calls[20].url, 'http://test.api/station/tanks');
+        assert.equal(calls[20].opts.method, 'GET');
+
+        await client.station.createTank('tok-1', { name: 'Tank 3', product: 'PMS', capacityLitres: 33000 });
+        assert.equal(calls[21].url, 'http://test.api/station/tanks');
+        assert.equal(calls[21].opts.method, 'POST');
 
         await client.station.getAttendants('tok-1');
-        assert.equal(calls[17].url, 'http://test.api/station/attendants');
-        assert.equal(calls[17].opts.method, 'GET');
+        assert.equal(calls[22].url, 'http://test.api/station/attendants');
+        assert.equal(calls[22].opts.method, 'GET');
+
+        await client.station.createAttendant('tok-1', { fullName: 'Musa Attendant', phone: '+2348011223344' });
+        assert.equal(calls[23].url, 'http://test.api/station/attendants');
+        assert.equal(calls[23].opts.method, 'POST');
+
+        // Loyalty Rules & Audit Logs
+        await client.loyaltyRules.getRules('tok-1');
+        assert.equal(calls[24].url, 'http://test.api/loyalty-rules');
+        assert.equal(calls[24].opts.method, 'GET');
+
+        await client.loyaltyRules.updateRule('tok-1', { product: 'PMS', thresholdLitres: 100, voucherLitres: 5 });
+        assert.equal(calls[25].url, 'http://test.api/loyalty-rules');
+        assert.equal(calls[25].opts.method, 'PUT');
+
+        await client.auditLogs.list('tok-1', { limit: 20 });
+        assert.equal(calls[26].url, 'http://test.api/audit-logs?limit=20');
+        assert.equal(calls[26].opts.method, 'GET');
+
+        // Stickers Ranges & Status
+        await client.stickers.registerRanges('tok-1', { startNumber: 100, endNumber: 200, batchLabel: 'Batch 1' });
+        assert.equal(calls[27].url, 'http://test.api/stickers/ranges');
+        assert.equal(calls[27].opts.method, 'POST');
+
+        await client.stickers.updateStatus('tok-1', '042', { status: 'void', reason: 'Damaged' });
+        assert.equal(calls[28].url, 'http://test.api/stickers/042/status');
+        assert.equal(calls[28].opts.method, 'PATCH');
 
         // Readings
         await client.readings.getDaily('tok-1', { date: '2026-11-20' });
-        assert.equal(calls[18].url, 'http://test.api/readings?date=2026-11-20');
-        assert.equal(calls[18].opts.method, 'GET');
+        assert.equal(calls[29].url, 'http://test.api/readings?date=2026-11-20');
+        assert.equal(calls[29].opts.method, 'GET');
 
         await client.readings.recordDaily('tok-1', { date: '2026-11-20', pumpReadings: [] });
-        assert.equal(calls[19].url, 'http://test.api/readings/daily');
-        assert.equal(calls[19].opts.method, 'POST');
+        assert.equal(calls[30].url, 'http://test.api/readings/daily');
+        assert.equal(calls[30].opts.method, 'POST');
 
         await client.readings.updateOpening('tok-1', 'pump', 1, { openingMeter: 12000, reason: 'Calibration' });
-        assert.equal(calls[20].url, 'http://test.api/readings/pump/1');
-        assert.equal(calls[20].opts.method, 'PATCH');
+        assert.equal(calls[31].url, 'http://test.api/readings/pump/1');
+        assert.equal(calls[31].opts.method, 'PATCH');
     });
 });
