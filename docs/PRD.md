@@ -5,9 +5,21 @@
 | Product | fuel-customer-insight-api v2: fleet loyalty, numbered stickers, prospects |
 | Repository | github.com/ahbiggie/fuel-customer-insight-api |
 | Owner | Shaibu Lawal Yusuf (Abiggie), CTO |
-| Version / date | v1.4, 19 November 2026 |
+| Version / date | v1.5, 22 November 2026 |
 | Status | Approved for build by coding agent. Human review after build |
-| Pilot | One fuel station, commercial fleet accounts, 8 weeks |
+| Pilot | One company, one or more stations, commercial fleet accounts, 8 weeks |
+
+### Changes in v1.5
+
+From first browser testing and operator feedback (22 November):
+
+- **Loyalty becomes campaigns** (F18): ₦ off per litre, % off the fill, or free litres at a milestone, each with dates. Managers run campaigns for their own station within Admin limits; Admin runs network-wide ones. The old fixed AGO/PMS rules become a seeded network campaign.
+- **One discount per fill** (D8): the system applies the single discount worth the most in naira.
+- **One company, several stations** (D12, F19): Admin adds stations. Fleets, stickers and loyalty progress are network-wide; prices, pumps, staff and campaigns are per station.
+- **Daily discount value** (F10): the Manager sees total ₦ discount given each day, by type and campaign.
+- **Less friction:** daily readings (F13) and vehicle tank capacity are optional and off by default (D15, D27).
+- **No emoji anywhere** (D26): SVG icons with text labels in the web app; plain text in SMS.
+- Frontend stays server-rendered EJS (D13).
 
 ### Changes in v1.4
 
@@ -75,8 +87,10 @@ Win commercial fleet accounts and keep them as known, tracked, rewarded regulars
 - A logged-in Station Supervisor or Manager types the sticker number. A page shows read-only vehicle, company and driver details. The supervisor confirms the plate and enters litres (plus product, pump and attendant).
 - Litres pool **per vehicle** for commercial road-transport and haulage vehicles of company fleets, and **per fleet** for individual-owned fleets and all other vehicles, per product over a rolling 12 months. Milestones issue free-litre vouchers.
 - Driver and fleet owner get an SMS for every fill, which acts as an anti-fraud audit.
+- Managers run time-bound loyalty campaigns (₦ off per litre, % off, or free litres at a milestone) and see the naira value of discounts given each day.
+- One company can run several stations; a vehicle’s litres count wherever in the network it fills.
 - Management sees top customers by volume and works a pipeline of prospective fleets.
-- Daily pump and tank readings reconcile fleet litres against what the pumps dispensed, and prove volume growth against a pre-pilot baseline.
+- Stations that switch on daily meter readings can reconcile fleet litres against what the pumps dispensed and compare volume with a pre-pilot baseline.
 - Managers watch a Volume Watch dashboard and call fleet owners when volume drops; fills keep working through network drops.
 
 ### 1.4 North-star metric
@@ -89,21 +103,21 @@ Share of the station’s monthly litres sold to onboarded fleet accounts (fleet 
 |---|---|
 | D1 | Only a Station **Supervisor or Manager** looks up stickers and logs fills. Customers and drivers never log their own volume. Pump attendants have no account in v1. |
 | D2 | **Target customers are commercial fleet accounts.** Pooling is decided per vehicle: a **commercial road-transport or haulage vehicle in a company-owned fleet pools on its own** (vehicle level). Vehicles in an **individual-owned fleet**, and all **other vehicles**, pool at **fleet level**. |
-| D3 | **AGO rule:** every 1,000 L earns 0.5% as free litres = **5 L AGO voucher**. |
-| D4 | **PMS rule:** every 500 L earns 1% as free litres = **5 L PMS voucher**. |
-| D5 | The voucher is **litres off** the next fill of the same product (not naira, not percent). |
+| D3 | **Loyalty is campaign-based** (F18). Three reward types: **₦ off per litre**, **% off the fill**, and **free litres at a milestone** (voucher). Each campaign has a product (PMS, AGO or both), a start and an end date (milestone campaigns may run with no end date). |
+| D4 | **Seeded default:** two network-wide milestone campaigns, AGO every 1,000 L → 5 L free and PMS every 500 L → 5 L free, running with no end date. Admin can edit, pause or end them. |
+| D5 | A milestone voucher is **litres off** the next fill of the same product. ₦-per-litre and % campaigns apply automatically to each qualifying fill during their dates; nothing is issued. |
 | D6 | **AGO and PMS never combine.** Progress, vouchers and redemption are tracked per product. |
 | D7 | **Rolling 12-month window:** only litres purchased in the last 12 months count toward the next voucher. |
-| D8 | **No stacking:** max one voucher per fill; max one open voucher per pooling entity (vehicle or fleet) per product. |
+| D8 | **One discount per fill.** A fill gets either one voucher or one campaign discount, never two. If several apply, the system picks the one worth the most in naira (a voucher wins a tie, because it expires). An unused voucher stays open. Max one open voucher per pooling entity per product. |
 | D9 | If a fill is smaller than the voucher, the **unused voucher litres are forfeited**. |
-| D10 | **No negotiated prices.** Fleets pay the station pump price. The voucher is the only discount. |
+| D10 | **No negotiated prices.** Fleets pay the station pump price, less the single discount from D8. |
 | D11 | Lookup page shows **read-only vehicle, company and driver** details. Only plate confirmation, litres, product, pump, attendant and driver selection are entered. |
-| D12 | Pilot is **one station**, but every station-scoped table carries `stationId`. |
+| D12 | **One company, several stations.** Admin adds stations (F19). Fleets, vehicles, stickers and loyalty progress are **network-wide**: litres count wherever the vehicle fills. Prices, costs, pumps, tanks, attendants, staff, readings and station campaigns are **per station**. A discount’s cost is reported against the station that gave it. Multiple companies are out of scope. |
 | D13 | **Web app = separate repo, server-rendered HTML + CSS** (Node/Express rendering templates, plain HTML forms). The only browser JavaScript allowed is one small vanilla file (plus a service worker) for the offline queue and sticker cache (F15). No frontend framework, no bundler. |
 | D14 | Voucher validity is **30 days** (configurable). Reminder SMS 3 days before expiry. |
-| D15 | **Daily readings are streamlined:** the Manager enters one **closing meter reading per pump** per day; the opening reading is pre-filled from the previous closing. Tank dips and receipts are optional. Missing readings never block sales or reports; that day simply shows reconciliation as “not available”. |
+| D15 | **Daily meter readings are optional per station and off by default** (`readingsEnabled`). When on: one closing meter reading per pump per day, opening pre-filled, tank dips optional, never blocking sales. When off: the daily close screen is hidden and reconciliation and loyalty share show “not tracked”. |
 | D16 | **No weekly or monthly statement SMS to fleet owners.** Managers monitor volume drops on the Volume Watch dashboard and contact owners directly (F14). Per-fill receipts and voucher SMS stay. |
-| D17 | **Offline fills are allowed but vouchers are never applied offline.** The server re-runs every check on sync; failures go to a Manager review queue. |
+| D17 | **Offline fills are allowed but get no discount**: no voucher and no campaign discount is applied offline, and the customer pays pump price. The server re-runs every check on sync; failures go to a Manager review queue. Their litres still count toward milestones. |
 | D18 | Every online fill must reference a **lookup session** created when the logged-in staff member opens that sticker number. Lookup-to-submit time is measured by the server. |
 | D19 | Onboarding records the fleet owner’s **consent under the Nigeria Data Protection Act 2023** (data use and SMS). No consent, no activation. |
 | D20 | **No GPS capture** in v1. |
@@ -111,14 +125,17 @@ Share of the station’s monthly litres sold to onboarded fleet accounts (fleet 
 | D22 | On every fill the supervisor types the **last 3 characters of the vehicle plate**. A mismatch blocks the fill. Numbers are easy to mistype or guess, so this is the identity check. |
 | D23 | **No odometer capture** anywhere in v1. It adds a forecourt step that is not needed. |
 | D24 | **POS is out of scope.** POS terminals handle payment only; all volume comes from logged fills and pump meter readings. |
+| D25 | **Campaign permissions:** Managers create ₦-per-litre and % campaigns for **their own station only**, within Admin limits (`maxNairaPerLitre`, `maxPercent` per station). Admin creates any type, for one station or the whole network. Milestone (free-litre) campaigns are **network-wide only**, because milestone progress is network-wide. |
+| D26 | **No emoji** in the web app, templates, seed data or SMS. The web app uses an inline SVG icon set (MIT-licensed, vendored, no CDN), always beside a text label. SMS stay plain GSM-7 text: one emoji turns an SMS into Unicode and cuts a page from 160 to 70 characters, doubling cost. |
+| D27 | **Tank capacity is optional** on every vehicle. If set, the litre cap is capacity × 1.05; if not, the vehicle-type cap applies (Section 7, VehicleCap). |
 
 ## 3. Users, roles and permissions
 
 | Role | Description | Access |
 |---|---|---|
 | Supervisor | Onboards fleets, vehicles, drivers. Looks up sticker numbers and logs fills. Works prospects. | Web login |
-| Manager | Everything a Supervisor does, plus price updates, voids, overrides, reports. | Web login |
-| Admin (Owner) | Everything, plus staff accounts, loyalty rules, sticker batches, audit log. | Web login |
+| Manager | Everything a Supervisor does at their station, plus prices, voids, overrides, reports, and ₦/% campaigns for their own station. | Web login |
+| Admin (Owner) | Everything at every station, plus adding stations, staff accounts, network and milestone campaigns, discount limits, sticker ranges, audit log. | Web login |
 | Fleet owner | Owns a fleet account. Receives fill alerts and voucher alerts; contacted by the Manager when volume drops. | SMS only (no login in v1) |
 | Driver | Drives a stickered vehicle. Receives an SMS receipt per fill. | SMS only (no login) |
 | Pump attendant | Physically dispenses. Selected from a list on every fill; never logs in. | None (record only) |
@@ -139,7 +156,10 @@ Share of the station’s monthly litres sold to onboarded fleet accounts (fleet 
 | Review offline/flagged fills (approve or reject) | No | Yes | Yes |
 | Set cost per litre; view net margin | No | No | Yes |
 | Manage pumps and pump attendants list | No | Yes | Yes |
-| Edit loyalty rules, caps, voucher expiry | No | No | Yes |
+| Create ₦/% campaigns for own station (within limits) | No | Yes | Yes |
+| Create network or milestone campaigns; set discount limits; voucher expiry | No | No | Yes |
+| Add or edit stations; switch readings on or off per station | No | No | Yes |
+| View all stations and network totals | No | No | Yes |
 | Register sticker number ranges; void stickers | No | Yes (void) | Yes |
 | Manage staff accounts; view audit log | No | No | Yes |
 
@@ -151,7 +171,7 @@ Share of the station’s monthly litres sold to onboarded fleet accounts (fleet 
 2. Enters company: company name, owner/manager name, owner phone, number of vehicles, products used (PMS/AGO), operating pattern (daily / weekdays / haulage trips / irregular), and **owner type** (company or individual).
 3. System sends an OTP by SMS to the owner phone. Supervisor enters it. Account cannot be activated until verified.
 4. Owner gives **NDPA consent** (data use and SMS): supervisor reads the short notice and ticks the box; system stores time, staff member and notice version. No consent, no activation.
-5. Adds vehicles: plate (required, unique), type (car / bus / truck / tanker / other), make, colour, **usage category** (commercial road transport / haulage / other), default product, **tank capacity in litres (required for truck and tanker)**, optional photo. The screen shows whether the vehicle will pool on its own or with the fleet (D2).
+5. Adds vehicles: plate (required, unique), type (car / bus / truck / tanker / other), make, colour, **usage category** (commercial road transport / haulage / other), default product, optional tank capacity in litres, optional photo. The screen shows whether the vehicle will pool on its own or with the fleet (D2).
 6. Adds drivers: name, phone, assigned vehicle(s). A driver may be added later.
 7. For each vehicle, supervisor types the number of a pre-printed unassigned sticker; system binds it to that vehicle. Sticker is fixed on the vehicle (windscreen for cars and buses; near the fuel tank or lower door for trucks and tankers).
 8. Welcome SMS goes to the owner explaining the reward and per-fill alerts.
@@ -163,7 +183,7 @@ Share of the station’s monthly litres sold to onboarded fleet accounts (fleet 
 3. The lookup opens a **lookup session** on the server (start time recorded) and returns its id with the card.
 4. Read-only card shows: **Vehicle** (plate in large type, make, colour, type, tank capacity), **Company** (fleet name, progress per product, open voucher), **Driver** (default driver name and phone; picker for other registered drivers of that fleet).
 5. Supervisor types the **last 3 characters of the plate** shown on the vehicle (must match), then enters litres (required), confirms product (defaults to vehicle), picks pump number and **pump attendant** (both required).
-6. If an open voucher exists for that product, an **Apply 5 L voucher** toggle appears (default on).
+6. If a discount applies (an open voucher or an active campaign), the page shows the **single best discount** in naira and applies it (D8). Nothing to choose.
 7. Submit with the lookup session id. Server validates, computes amounts and lookup-to-submit time, records the purchase, redeems the voucher if applied, re-evaluates loyalty and queues SMS.
 8. Success screen shows litres, amount charged, voucher used, new progress. Driver and owner receive an SMS receipt.
 
@@ -177,13 +197,21 @@ Progress and vouchers belong to the vehicle’s **pooling entity** (D2): a vehic
 
 Supervisor records a target fleet (with industry segment and route corridor) → logs every touchpoint as an activity (call, visit, SMS, meeting) with its outcome → moves it through stages New → Contacted → Interested → Onboarded or Lost → sets next follow-up dates → converts it to a fleet account in one action, which links the two records.
 
-### 4.5 Daily close (Manager)
+### 4.5 Daily close (Manager, only when readings are on)
 
 At day end the Manager enters each pump’s **closing meter reading** (opening is pre-filled from the previous day). Tank dips and truck receipts can be added if available. The system reconciles them against logged fleet fills (F13) and shows the daily summary (F10).
 
 ### 4.6 Volume Watch and outreach
 
 Each morning the Manager opens Volume Watch, sees fleets and vehicles whose volume dropped or who have not filled for longer than usual, calls the owner, and logs the outcome as a fleet contact (F14).
+
+### 4.7 Running a campaign
+
+Manager opens Campaigns → New → picks ₦ off per litre or % off, the product, the value and the dates → the form shows the station’s Admin limit and rejects anything above it → saves as Draft or Active. Admin does the same for any station or the whole network, and also runs milestone (free-litre) campaigns. Ended campaigns stay visible with their totals.
+
+### 4.8 Adding a station
+
+Admin opens Stations → Add → enters name, address, PMS and AGO price, pumps, attendants, discount limits and whether daily readings are on → creates the station’s Manager and Supervisor accounts. The station can log fills immediately; existing fleets and stickers work there at once.
 
 ## 5. Functional requirements and acceptance criteria
 
@@ -203,7 +231,7 @@ Priority: **P0** = required for pilot. **P1** = build after P0 if time allows. *
 - AC3: Duplicate owner phone across fleets → 409. Duplicate plate across vehicles → 409.
 - AC4: `onboardedBy` and `stationId` are set from the logged-in user, never from the request body.
 - AC5: Activation requires both a verified phone and a recorded NDPA consent (time, staff, notice version).
-- AC6: Truck and tanker vehicles cannot be saved without `tankCapacityLitres` (1–60,000).
+- AC6: `tankCapacityLitres` is optional for every vehicle type (1–60,000 when given) (D27).
 - AC7: Fleet stores `operatingPattern` and `ownerType` (company, individual). Vehicle stores `usageCategory` (road_transport, haulage, other). The pooling level is computed by one function, `poolLevelFor(vehicle)` (D2), never stored by hand; changes of owner type or category are audited and apply to new purchases only.
 
 #### F3. Sticker inventory (P0)
@@ -217,26 +245,26 @@ Priority: **P0** = required for pilot. **P1** = build after P0 if time allows. *
 #### F4. Sticker lookup and fill logging (P0)
 
 - AC1: `GET /lookup/:stickerNumber` returns the read-only card (D11) and creates a **LookupSession** (staff, sticker, startedAt, user agent). Unknown, unassigned, lost or void number → 404 with a clear message; no data leaked. Max 20 lookups per minute per staff user (stops number guessing).
-- AC2: Online purchase request carries only: lookupSessionId, plateConfirm (3 characters), driverId (optional), product, litres, pumpNumber, attendantId, applyVoucher (bool), overrideReason (optional), clientUuid. Unit price and unit cost are taken from the station’s current price for that product.
+- AC2: Online purchase request carries only: lookupSessionId, plateConfirm (3 characters), driverId (optional), product, litres, pumpNumber, attendantId, overrideReason (optional), clientUuid. The server picks and applies the discount (Section 6.5); the client never sends one. Unit price and unit cost are taken from the station’s current price for that product.
 - AC3: A lookup session is single-use, belongs to the logged-in staff member and expires after 10 minutes. Missing, used or expired session → 422. `plateConfirm` must equal the last 3 alphanumeric characters of the plate (case-insensitive) or → 422; 3 failures on one session close it and are audited. Server stores `lookupDurationMs = submittedAt − startedAt`.
-- AC4: Litre cap = `tankCapacityLitres × 1.05` when the vehicle has a capacity, else the vehicle-type cap (Section 7, VehicleCap). Over cap → 422 unless a Manager supplies an override reason.
+- AC4: Litre cap = `tankCapacityLitres × 1.05` when the vehicle has a capacity, else the vehicle-type cap (D27). Over cap → 422 unless a Manager supplies an override reason.
 - AC5: Same vehicle logged again within 30 min → 409 unless a Manager overrides with a reason.
-- AC6: Pump number must be an active pump for that product. Attendant must be active at that station.
+- AC6: Pump number must be an active pump for that product at the staff member’s station. Attendant must be active at that station. `stationId` comes from the logged-in staff member, never the request.
 - AC7: Each purchase snapshots its `poolLevel` (vehicle or fleet) at the time of the fill, so later category changes never move past litres between entities.
 - AC8: Purchase stores `deviceUserAgent` from the request.
-- AC9: Purchase, voucher redemption, loyalty evaluation, lookup-session consumption and audit record are written in **one database transaction**.
+- AC9: Purchase, discount selection, voucher redemption, loyalty evaluation, lookup-session consumption and audit record are written in **one database transaction**.
 - AC10: SMS sending happens after commit and never blocks or rolls back a sale. Failures are stored and retried (F7).
 
 #### F5. Station price and cost setting (P0)
 
-- AC1: Manager sets PMS and AGO price per litre. Every change is stored in a price history table with who and when.
+- AC1: Manager sets PMS and AGO price per litre for their own station (Admin for any station). Every change is stored in a price history table with who and when.
 - AC2: Admin sets **cost per litre** (landed/transfer cost) per product, stored in the same history. Only Admin can read cost values.
 - AC3: A purchase stores the unit price and unit cost used at the time. Changing price or cost never alters old purchases.
 
 #### F6. Loyalty engine (P0)
 
 - AC1: Implements Section 6 exactly, including no stacking, rolling window, carry-over and forfeit.
-- AC2: Rules (threshold litres, voucher litres, expiry days) are read from the `LoyaltyRule` table, seeded with D3, D4, D14.
+- AC2: Milestone threshold, voucher litres and expiry come from the active network milestone campaign for that product (F18), seeded per D4 and D14. If no milestone campaign is active, litres still count but no voucher is issued.
 - AC3: Concurrent fills for the same pooling entity never issue two open vouchers for the same product (DB constraint + row lock on the Vehicle or FleetAccount row).
 - AC4: Unit tests cover every case in Section 6.4.
 
@@ -263,10 +291,11 @@ Priority: **P0** = required for pilot. **P1** = build after P0 if time allows. *
 
 #### F10. Daily summary (P0)
 
-- AC1: For a given date (Africa/Lagos day): litres by product, fills, fleets onboarded, vouchers issued / redeemed / expired with litres and ₦ value, overrides used, offline fills pending review.
-- AC2: Uses F13 readings for **loyalty share % = fleet litres ÷ pump throughput**, per product. Shows “not available” for days without meter readings (not an error).
-- AC3: Admin view adds **net loyalty margin** = Σ fleet netAmount − Σ(fleet litres × unitCost), and voucher cost at cost price = Σ(discountLitres × unitCost).
-- AC4: Shows the reconciliation flags from F13.
+- AC1: For a given date (Africa/Lagos day) and station: litres by product, fills, fleets onboarded, vouchers issued / redeemed / expired with litres, overrides used, offline fills pending review.
+- AC1b: **Discount value card (Manager and Admin):** total ₦ discount given that day at that station, split by type (voucher, ₦ per litre, %) and by campaign, with litres affected and number of fills. Shown first on the Today page. Admin also sees the network total and each station side by side.
+- AC2: When readings are on (F13), shows **loyalty share % = fleet litres ÷ pump throughput** per product; otherwise “not tracked”.
+- AC3: Admin view adds **net loyalty margin** = Σ fleet netAmount − Σ(fleet litres × unitCost), and discount cost at cost price.
+- AC4: Shows the reconciliation flags from F13 when readings are on.
 
 #### F11. Purchase void (correction) (P0)
 
@@ -279,8 +308,9 @@ Priority: **P0** = required for pilot. **P1** = build after P0 if time allows. *
 - AC1: Records login, fleet/vehicle/driver create and edit, consent, sticker bind/void, purchase create/void/review, override, price and cost change, rule change, readings entry and edit, voucher issue/redeem/expire.
 - AC2: Stores actor, action, entity, before/after JSON, IP, timestamp. Append-only.
 
-#### F13. Daily meter readings, reconciliation and baseline (P0)
+#### F13. Daily meter readings, reconciliation and baseline (optional module) (P0)
 
+- AC0: Only active at stations with `readingsEnabled` (default false, set by Admin). When off, no readings screen, no reminders, no flags, and reports show “not tracked”.
 - AC1: Manager enters each pump’s **closing meter reading** per day. The opening reading is **pre-filled** from the previous day’s closing (editable only with a reason, audited). Tank opening dip, closing dip and receipts are **optional**. Edits after entry are audited.
 - AC2: Pump throughput = closing − opening meter. A closing reading lower than opening → 422 unless flagged as a meter reset with a reason.
 - AC3: **Pump check:** for each pump and day with a reading, if logged fleet litres on that pump > its throughput → raise a `FLEET_EXCEEDS_PUMP` flag (possible fabricated fills).
@@ -311,9 +341,28 @@ Priority: **P0** = required for pilot. **P1** = build after P0 if time allows. *
 
 - AC1: From a Volume Watch row, the Manager can send a templated win-back SMS (logged in SmsLog and as a FleetContact). Only on a Manager’s action; never automatic.
 
-#### F17. Multi-station dashboard (P2)
+#### F17. Multi-station reporting (P0)
 
-- AC1: Admin views reports across stations.
+- AC1: Every report (F8, F10, F13, F14) takes a station filter. Managers and Supervisors only see their own station; Admin sees any station or the network total.
+- AC2: Top customers (F8) and Volume Watch (F14) count a fleet’s litres across all stations; each row shows the stations it filled at.
+
+#### F18. Loyalty campaigns (P0)
+
+- AC1: Campaign fields: name, scope (station or network), stationId (station scope), product (PMS, AGO, both), rewardType (naira_per_litre, percent_off, milestone_free_litres), value (₦/L, % or voucher litres), thresholdLitres (milestone only), voucherExpiryDays (milestone only, default 30), minLitresPerFill (optional), startAt, endAt (required except milestone), status (draft, active, paused, ended), createdBy.
+- AC2: Permissions per D25. A Manager campaign above the station’s `maxNairaPerLitre` or `maxPercent` → 422 with the limit in the message. Percent max 20; ₦/L must be below the current pump price.
+- AC3: A campaign applies to a fill when: status active, fill time within startAt–endAt (Africa/Lagos), product matches, scope matches the fill’s station (network covers all), litres ≥ minLitresPerFill.
+- AC4: Only one active milestone campaign per product at a time (network). Overlapping ₦/% campaigns are allowed; D8 picks the best per fill.
+- AC5: Editing value, product or scope of an active campaign is not allowed: end it and create a new one, so every fill’s discount traces to fixed terms. Name, end date (extend or shorten) and status can change, audited.
+- AC6: Each campaign page shows fills, litres and total ₦ discount so far, by station.
+- AC7: Every purchase stores `campaignId`, `discountType` and `discountAmount`, so all reports group by campaign.
+
+#### F19. Station management (P0)
+
+- AC1: Admin adds and edits stations: name, address, timezone, PMS/AGO price and cost, pumps, tanks, attendants, `readingsEnabled`, `maxNairaPerLitre`, `maxPercent`.
+- AC2: Admin creates staff for a station. Managers and Supervisors belong to exactly one station; Admin belongs to none and picks a station from a switcher in the header.
+- AC3: **Station scoping is enforced in the API**, not just hidden in the web app: every read and write is filtered by the staff member’s station. A Manager requesting another station’s data → 403. Tests cover every route.
+- AC4: Fleets, vehicles, drivers and stickers are shared across stations. `homeStationId` on a fleet records where it was onboarded (for Volume Watch ownership); any station can serve it.
+- AC5: A station can be deactivated (no new fills or logins) but never deleted; its history stays in reports.
 
 ## 6. Loyalty engine specification
 
@@ -322,7 +371,8 @@ Priority: **P0** = required for pilot. **P1** = build after P0 if time allows. *
 - **Qualifying litres:** litres actually paid for on non-voided purchases that are not pending review or rejected (`paidLitres = litres − discountLitres`). Free voucher litres never earn new rewards.
 - **Pooling entity:** the vehicle (when the purchase’s `poolLevel` = vehicle) or the fleet account (`poolLevel` = fleet), per D2. Progress, vouchers and locks always use the entity.
 - **Window:** purchases with `purchasedAt > now − 12 months` (Africa/Lagos).
-- **Threshold:** from LoyaltyRule. AGO 1,000 L, PMS 500 L. **Voucher litres:** 5 L each.
+- **Threshold and voucher litres:** from the active network milestone campaign for the product (seeded AGO 1,000 L → 5 L, PMS 500 L → 5 L).
+- **Network-wide:** progress counts purchases at every station (D12). Litres discounted by a ₦ or % campaign are paid litres and count fully.
 
 ### 6.2 Progress calculation (derived, never stored as a running total)
 
@@ -366,7 +416,23 @@ voucher.status = REDEEMED; voucher.redeemedOnPurchaseId = purchase.id
 then evaluate(entity, product)   // may issue the next voucher at once
 ```
 
-**Offline-synced fills** (F15) never redeem a voucher. They call evaluate() when saved as valid, or when a Manager approves them from review.
+### 6.5 Discount selection at a fill (D8)
+
+```
+candidates = []
+if open voucher for (entity, product): candidates += voucher
+    value = MIN(litresOff, litres) * unitPrice
+for each active naira_per_litre / percent_off campaign matching (F18 AC3):
+    naira_per_litre: value = litres * campaign.value
+    percent_off:     value = grossAmount * campaign.value / 100
+best = max value; tie -> voucher first, then earliest-ending campaign
+apply best only; store discountType, campaignId | voucherId, discountAmount
+netAmount = grossAmount - discountAmount   (never below 0)
+```
+
+The discount is chosen and calculated by the server inside the purchase transaction. The fill screen shows the preview the server returned with the lookup; the stored purchase is the truth.
+
+**Offline-synced fills** (F15) never get a discount. They call evaluate() when saved as valid, or when a Manager approves them from review.
 
 **Daily job (00:05 Africa/Lagos):** expire OPEN vouchers past `expiresAt` (SMS), send 3-day reminders, then evaluate each affected entity/product.
 
@@ -400,6 +466,16 @@ then evaluate(entity, product)   // may issue the next voucher at once
 | T22 | Truck B tries to redeem truck A’s vehicle-level voucher | Rejected 422 |
 | T23 | Company fleet with a haulage truck and an “other” car | Truck pools alone; car pools at fleet level; neither counts toward the other |
 | T24 | Vehicle changes from “other” to haulage mid-window | Past purchases keep their snapshot poolLevel; new purchases pool at vehicle level from zero |
+| T25 | Station A runs ₦20/L PMS campaign; same vehicle fills 50 L at station B | No discount at B |
+| T26 | Network ₦10/L campaign; fills at A and B | Applied at both; each station reports its own discount |
+| T27 | Network ₦10/L and station ₦20/L both active on a 50 L fill | Station ₦20/L applied (₦1,000); only one discount |
+| T28 | Open 5 L PMS voucher (₦5,000 at ₦1,000/L) and ₦20/L campaign on a 100 L fill (₦2,000) | Voucher applied; campaign not applied |
+| T29 | Same as T28 on a 300 L fill (campaign ₦6,000) | Campaign applied; voucher stays open |
+| T30 | Manager creates ₦50/L campaign; station limit ₦30/L | Rejected 422 |
+| T31 | Vehicle fills 300 L PMS at A and 200 L at B | One voucher (network progress 500 L) |
+| T32 | Voucher earned at A, redeemed at B | Discount cost appears in B’s daily discount card |
+| T33 | Campaign ended yesterday | Not applied today |
+| T34 | Manager at A requests B’s daily summary via API | 403 |
 
 ## 7. Data model
 
@@ -407,9 +483,9 @@ PostgreSQL via Sequelize. Keep existing integer primary keys. All tables have `c
 
 | Model | Fields and constraints |
 |---|---|
-| Station (new) | id, name, address, timezone (default Africa/Lagos), isActive |
+| Station (new) | id, name, address, timezone (default Africa/Lagos), isActive, **readingsEnabled** BOOLEAN DEFAULT false, **maxNairaPerLitre** DECIMAL, **maxPercent** DECIMAL |
 | StationPrice (new) | id, stationId FK, product ENUM(PMS, AGO), pricePerLitre, **costPerLitre** (Admin-only read), effectiveFrom, setBy FK StaffUser. Current price/cost = latest row per product. |
-| StaffUser (new) | id, stationId FK, fullName, phone UNIQUE, passwordHash, role ENUM(supervisor, manager, admin), isActive, failedLoginCount, lockedUntil |
+| StaffUser (new) | id, stationId FK NULL (NULL only for admin), fullName, phone UNIQUE, passwordHash, role ENUM(supervisor, manager, admin), isActive, failedLoginCount, lockedUntil |
 | RefreshToken (new) | id, staffUserId FK, tokenHash, expiresAt, revokedAt |
 | Pump (new) | id, stationId FK, pumpNumber, product, tankId FK, isActive. Unique (stationId, pumpNumber). |
 | Tank (new) | id, stationId FK, name, product, capacityLitres, isActive |
@@ -419,35 +495,37 @@ PostgreSQL via Sequelize. Keep existing integer primary keys. All tables have `c
 | DailyStationNote (new) | id, stationId, date, product NULL, note (e.g. competitor stock-out, scarcity), createdBy |
 | BaselineThroughput (new) | id, stationId, date, product, throughputLitres, source (csv import). Used when pre-pilot readings exist only as totals per product. |
 | ReconciliationFlag (new) | id, stationId, date, type ENUM(FLEET_EXCEEDS_PUMP, TANK_VARIANCE), pumpId NULL, tankId NULL, product, expected, actual, status ENUM(open, explained), explanation, resolvedBy |
-| FleetAccount (new) | id, stationId FK, companyName, ownerName, ownerPhone UNIQUE, phoneVerifiedAt, status ENUM(pending, active, suspended), vehicleCountDeclared, productsUsed ARRAY, **operatingPattern** ENUM(daily, weekdays, haulage_trips, irregular), **ownerType** ENUM(company, individual), **consentAt, consentBy FK, consentVersion**, onboardedBy FK, prospectId FK NULL |
-| Vehicle (new) | id, fleetAccountId FK, plateNumber UNIQUE (uppercase, no spaces), vehicleType ENUM(car, bus, truck, tanker, other), **usageCategory** ENUM(road_transport, haulage, other), make, colour, defaultProduct, **tankCapacityLitres NULL (required for truck/tanker)**, photoUrl NULL, isActive |
+| FleetAccount (new) | id, **homeStationId FK** (network-wide account), companyName, ownerName, ownerPhone UNIQUE, phoneVerifiedAt, status ENUM(pending, active, suspended), vehicleCountDeclared, productsUsed ARRAY, **operatingPattern** ENUM(daily, weekdays, haulage_trips, irregular), **ownerType** ENUM(company, individual), **consentAt, consentBy FK, consentVersion**, onboardedBy FK, prospectId FK NULL |
+| Vehicle (new) | id, fleetAccountId FK, plateNumber UNIQUE (uppercase, no spaces), vehicleType ENUM(car, bus, truck, tanker, other), **usageCategory** ENUM(road_transport, haulage, other), make, colour, defaultProduct, **tankCapacityLitres NULL (optional, D27)**, photoUrl NULL, isActive |
 | Customer → Driver (repurposed) | Rename table to Drivers via migration. Fields: id, fleetAccountId FK, fullName, phone, isActive. Remove totalSpend and tier (rewards live on the fleet). Keep data via migration, do not drop rows. |
 | VehicleDriver (new) | vehicleId FK, driverId FK, isDefault BOOLEAN. Unique (vehicleId, driverId). |
 | Sticker (new) | id, stickerNumber INTEGER UNIQUE, token UNIQUE NULL (future QR batches), batchLabel, status ENUM(unassigned, active, lost, void), vehicleId FK NULL, boundBy FK NULL, boundAt NULL. Partial unique index: one active sticker per vehicle. |
 | LookupSession (new) | id UUID, stickerId FK, staffUserId FK, startedAt, consumedAt NULL, expiresAt, plateConfirmFailures DEFAULT 0, userAgent |
-| Purchase (extended) | id, stationId, fleetAccountId, vehicleId, driverId NULL, loggedBy FK StaffUser, **attendantId FK**, product, litres, unitPrice, **unitCost**, grossAmount, discountLitres DEFAULT 0, discountAmount DEFAULT 0, netAmount, paidLitres, pumpId FK, **poolLevel ENUM(vehicle, fleet)** (snapshot), voucherId NULL, overrideReason NULL, **lookupSessionId NULL, lookupDurationMs NULL, deviceUserAgent**, **source ENUM(online, offline_sync), capturedAt NULL, syncedAt NULL, reviewStatus ENUM(none, pending_review, approved, rejected), reviewReason, reviewedBy**, clientUuid UNIQUE NULL, status ENUM(valid, voided), voidedBy, voidReason, voidedAt, purchasedAt. Indexes (vehicleId, poolLevel, product, purchasedAt), (fleetAccountId, poolLevel, product, purchasedAt), (pumpId, purchasedAt). |
-| LoyaltyRule (new; replaces Campaign usage) | id, stationId, product, thresholdLitres, voucherLitres, expiryDays, windowMonths, isActive. Seed: AGO 1000/5/30/12, PMS 500/5/30/12. |
-| RewardVoucher (new) | id, **poolLevel ENUM(vehicle, fleet)**, fleetAccountId FK, **vehicleId FK NULL (set when poolLevel = vehicle)**, product, litresOff, qualifyingLitres, status ENUM(open, redeemed, expired), issuedAt, expiresAt, redeemedOnPurchaseId NULL, nairaValueAtRedemption NULL, reminderSentAt NULL. **Two partial unique indexes: (vehicleId, product) WHERE status = 'open' AND poolLevel = 'vehicle'; (fleetAccountId, product) WHERE status = 'open' AND poolLevel = 'fleet'.** |
+| Purchase (extended) | id, stationId, fleetAccountId, vehicleId, driverId NULL, loggedBy FK StaffUser, **attendantId FK**, product, litres, unitPrice, **unitCost**, grossAmount, discountLitres DEFAULT 0, discountAmount DEFAULT 0, netAmount, paidLitres, pumpId FK, **poolLevel ENUM(vehicle, fleet)** (snapshot), **discountType ENUM(none, voucher, naira_per_litre, percent_off), campaignId NULL**, voucherId NULL, overrideReason NULL, **lookupSessionId NULL, lookupDurationMs NULL, deviceUserAgent**, **source ENUM(online, offline_sync), capturedAt NULL, syncedAt NULL, reviewStatus ENUM(none, pending_review, approved, rejected), reviewReason, reviewedBy**, clientUuid UNIQUE NULL, status ENUM(valid, voided), voidedBy, voidReason, voidedAt, purchasedAt. Indexes (vehicleId, poolLevel, product, purchasedAt), (fleetAccountId, poolLevel, product, purchasedAt), (pumpId, purchasedAt). |
+| LoyaltyCampaign (replaces LoyaltyRule and the old Campaign model) | id, name, scope ENUM(station, network), stationId NULL, product ENUM(PMS, AGO, both), rewardType ENUM(naira_per_litre, percent_off, milestone_free_litres), value, thresholdLitres NULL, voucherExpiryDays NULL, minLitresPerFill NULL, startAt, endAt NULL, status ENUM(draft, active, paused, ended), createdBy, windowMonths (milestone, default 12). Partial unique index: one active milestone campaign per product. Seed per D4. |
+| RewardVoucher (new) | id, **campaignId FK**, **issuedAtStationId, redeemedAtStationId NULL**, **poolLevel ENUM(vehicle, fleet)**, fleetAccountId FK, **vehicleId FK NULL (set when poolLevel = vehicle)**, product, litresOff, qualifyingLitres, status ENUM(open, redeemed, expired), issuedAt, expiresAt, redeemedOnPurchaseId NULL, nairaValueAtRedemption NULL, reminderSentAt NULL. **Two partial unique indexes: (vehicleId, product) WHERE status = 'open' AND poolLevel = 'vehicle'; (fleetAccountId, product) WHERE status = 'open' AND poolLevel = 'fleet'.** |
 | Prospect (new) | id, stationId, companyName, contactName, phone, fleetSize, estMonthlyLitres, products ARRAY, **industrySegment** ENUM(logistics, haulage, passenger_transport, construction, agriculture, other), **corridor** NULL, stage ENUM(new, contacted, interested, onboarded, lost), lostReason, assignedTo FK, nextFollowUpAt, convertedFleetId FK NULL UNIQUE |
 | FleetContact (new) | id, fleetAccountId FK, vehicleId FK NULL, type ENUM(call, visit, sms, other), trigger ENUM(volume_drop, no_fill, other), outcome, note, followUpAt NULL, createdBy FK, createdAt. Append-only. |
 | ProspectActivity (new) | id, prospectId FK, type ENUM(call, visit, sms, meeting, stage_change, other), outcome, note, createdBy FK, createdAt. Append-only. |
 | Otp (new) | id, phone, codeHash, purpose, expiresAt, attempts, consumedAt |
 | SmsLog (new) | id, recipient, template, body, status ENUM(queued, sent, failed), attempts, providerResponse JSON, relatedEntity, relatedId, dedupeKey UNIQUE NULL (e.g. reminder:voucherId) |
 | AuditLog (new) | id, actorId, action, entity, entityId, before JSON, after JSON, ip, createdAt |
-| VehicleCap (new, config) | vehicleType, maxLitresPerFill. Seed: car 80, bus 150, truck 400, tanker 600, other 100. Fallback when tankCapacityLitres is not set. |
+| VehicleCap (new, config) | vehicleType, maxLitresPerFill. Seed: car 80, bus 150, truck 400, tanker 600, other 100. Used whenever tankCapacityLitres is not set (D27). |
 | StationSetting (new, config) | tankVarianceTolerancePct (0.5), volumeDropPct (30), volumeDropWindowDays (14), noFillDaysByPattern (3/5/14/21), duplicateFillMinutes (30), tankCapTolerancePct (5), offlineMaxAgeHours (24), consentNoticeVersion |
-| Campaign (existing) | Keep for future promotions; not used by the loyalty engine in v1. |
+| Campaign (existing) | Migrate any rows into LoyaltyCampaign as ended campaigns, then retire the old table in a later release (keep it read-only in v1.5). |
 
 ## 8. API specification
 
-All routes under `/api/v1`. JSON responses keep the existing shape `{ success, data | message, errors? }`. Validation with express-validator via the existing `validate` middleware. Pagination: `?page=&limit=` (max 100).
+All routes under `/api/v1`. JSON responses keep the existing shape `{ success, data | message, errors? }`. Validation with express-validator via the existing `validate` middleware. Pagination: `?page=&limit=` (max 100). Admin may pass `?stationId=` on station-scoped routes; for other roles the station always comes from the session and any `stationId` sent is ignored.
 
 | Method & path | Role | Purpose |
 |---|---|---|
 | POST /auth/login | Public | Phone + password → access token, refresh cookie |
 | POST /auth/refresh · POST /auth/logout · GET /auth/me | Auth | Session handling |
 | GET/POST /staff · PATCH /staff/:id | Admin | Manage staff |
-| GET /station · PUT /station/prices | Any / Manager | Station info; set PMS/AGO prices |
+| GET /station · PUT /station/prices | Any / Manager | Own station info; set PMS/AGO prices |
+| GET/POST /stations · PATCH /stations/:id | Admin | Add, edit, deactivate stations (F19) |
+| GET/POST /campaigns · PATCH /campaigns/:id · GET /campaigns/:id/summary | Manager+ (scoped per D25) | Loyalty campaigns (F18) |
 | PUT /station/costs | Admin | Set cost per litre (F5) |
 | GET/POST /pumps · /tanks · /attendants (+ PATCH /:id) | Manager+ | Pumps, tanks, attendant list |
 | GET /station/settings · PUT /station/settings | Admin | Tolerances, limits, consent notice version |
@@ -491,12 +569,13 @@ POST /api/v1/purchases
 { "lookupSessionId": "7c0d...", "plateConfirm": "KD7", "product": "AGO",
   "litres": 60, "pumpNumber": 3,
   "attendantId": 4, "driverId": 12,
-  "applyVoucher": true, "clientUuid": "b1e2..." }
+  "clientUuid": "b1e2..." }
 
 201 { "success": true, "data": {
   "purchaseId": 881, "litres": 60, "discountLitres": 5, "paidLitres": 55,
   "unitPrice": "1250.00", "grossAmount": "75000.00", "discountAmount": "6250.00",
   "netAmount": "68750.00", "progress": { "AGO": { "litres": 340, "threshold": 1000 } },
+  "discountType": "voucher", "campaignId": 1,
   "lookupDurationMs": 14200, "voucherIssued": null } }
 ```
 
@@ -521,23 +600,28 @@ Lives in the **separate web repo**. A small Node/Express server renders HTML pag
 | Fleet detail | Vehicles, drivers, stickers, progress, vouchers, recent fills. |
 | Prospects | List with stage filter and due follow-ups; detail with activity timeline and “log activity”; Convert. |
 | Top customers | Period and product filters; fleet/vehicle toggle; CSV export. |
-| Today (Manager) | Daily summary; loyalty share %; reconciliation flags; overrides; voids. |
+| Today (Manager) | **Discount value card first** (₦ total, by type and campaign); then daily summary, loyalty share (if readings on), reconciliation flags, overrides, voids. |
+| Campaigns (Manager/Admin) | List (active, draft, ended) with totals; create/edit form showing the station limit; campaign detail with fills, litres and ₦ discount by station. |
+| Stations (Admin) | List, add, edit, deactivate; per-station settings. Header station switcher for Admin on every page. |
 | Daily close (Manager) | One closing meter field per pump (opening pre-filled and shown); optional tank dips and receipts; daily note. |
 | Volume Watch (Manager) | Rows needing attention (F14) with call link, last contact and a “log contact” form; uncontacted-48h count. |
 | Review queue (Manager) | Offline and flagged fills with the failed check; approve or reject with reason. |
 | Volume vs baseline (Manager/Admin) | Weekly litres per product vs baseline, with daily notes. Admin sees net margin. |
-| Settings (Manager/Admin) | Prices, costs (Admin), loyalty rules, vehicle caps, pumps, tanks, attendants, tolerances, staff, sticker batches, baseline import, audit log. |
+| Settings (Manager/Admin) | Prices, costs (Admin), discount limits (Admin), voucher expiry, vehicle caps, pumps, tanks, attendants, readings on/off (Admin), tolerances, staff, sticker ranges, baseline import, audit log. |
 
 - API base URL from env (`API_BASE_URL`). The API client is one module; pages never call fetch/axios directly.
 - Show the plate first and largest on the Fill screen: matching it to the car in front of the supervisor is the identity check.
 - Never compute money in the client for anything stored. The preview is display-only; the server response is the truth.
 - Express serves the built client in production, or deploy separately; document whichever is chosen.
+- **Icons, not emoji (D26):** one vendored SVG sprite (`public/icons.svg`, MIT-licensed set such as Lucide, only the icons used) referenced with `<svg><use href>`; `aria-hidden="true"` on icons, a visible text label on every button and link. A test fails the build if any template, seed or SMS template contains an emoji.
 - Offline: the service worker caches the Log-fill page and CSS; `offline.js` keeps the sticker cache and fill queue in IndexedDB and syncs via the web server’s `/sync` route, which forwards to `POST /api/v1/purchases/sync` (F15). Clear both on logout.
 
 ## 10. Security and anti-fraud
 
 - **Sticker numbers are guessable by design**, so they are worthless without a staff login, and lookups are rate-limited (20/min per user).
 - **Auth on everything** except login, refresh, health.
+- **Station scoping in the API** (F19 AC3): staff can only read and write their own station’s data; Admin picks a station explicitly.
+- **Discount guardrails:** Admin limits per station cap Manager campaigns; the server chooses and calculates every discount; campaign terms cannot change once active.
 - **SMS receipt to driver and fleet owner on every fill.** The fleet owner is the auditor; this is also the main selling point (fuel-theft visibility).
 - **Litre caps from tank capacity** (fallback: vehicle type) and **30-minute duplicate block**, both overridable only by a Manager with a reason (audited).
 - **Lookup sessions + plate confirmation** (D18, D22): no online fill without a fresh lookup by the same staff member and a matching plate.
@@ -601,12 +685,23 @@ Folder additions: `src/services/` (loyalty, notification, sticker, report), `src
 | 1. Foundation | Test setup, lint, CI; Station, StaffUser, RefreshToken, StationSetting; F1 auth + roles; protect existing routes; /api/v1 prefix; AuditLog base | Auth tests pass; every non-public route returns 401 without a token |
 | 2. Accounts & station | FleetAccount (pattern, owner type, consent), Vehicle (usage category, tank capacity), `poolLevelFor()`, Driver migration, VehicleDriver, Otp; F2; StationPrice with cost; F5; Pump, Tank, PumpAttendant | Onboarding API complete with OTP and consent; duplicate checks tested |
 | 3. Stickers & lookup | Sticker (number + optional token), LookupSession; F3 ranges, bind, void; GET /lookup/:stickerNumber with plate confirmation; offline sticker cache endpoint | Lookup-session and plate-confirm tests pass incl. lost/void/unknown/expired and T18–T19 |
-| 4. Fills & loyalty | Purchase changes incl. telemetry fields; LoyaltyRule, RewardVoucher; F4, F6, F11; caps, duplicate block, overrides; POST /purchases/sync and review queue (F15 server side) | All Section 6.4 tests pass incl. concurrency T11, offline T15–T16 and pooling T20–T24 |
+| 4. Fills & loyalty | Purchase changes incl. telemetry fields; LoyaltyCampaign, RewardVoucher; F4, F6, F11; caps, duplicate block, overrides; POST /purchases/sync and review queue (F15 server side) | All Section 6.4 tests pass incl. concurrency T11, offline T15–T16 and pooling T20–T24 |
 | 5. Notifications & jobs | SmsLog, notification service, templates, retry; daily expiry/reminder job; F7 | Dry-run SMS logged for every event; job tests pass |
 | 6. Readings, reports & prospects | PumpReading, TankReading, DailyStationNote, BaselineThroughput, ReconciliationFlag; F13; F14 Volume Watch + FleetContact; F8, F9 with ProspectActivity, F10, F12 | Reconciliation and report numbers verified against seeded data |
 | 7. Web app | Web repo: server, session auth against the API, all P0 pages in Section 9, CSS, offline.js + service worker (F15 client side) | Full flow works on a 360 px phone: login → onboard → bind → look up number → fill → voucher; every page works with JS off; a fill made in airplane mode syncs correctly |
 | 8. Hardening | Rate limits, helmet, CORS, seed demo data, README, BUILD_NOTES.md | npm audit has no high/critical; README run steps work from clean clone |
 | 9. P1 (if time) | F16 win-back SMS | Per its ACs |
+
+### 14.2 v1.5 change phases (on top of the v1.4 build)
+
+| Phase | Scope | Done when |
+|---|---|---|
+| C1. Multi-station foundation | Station fields, staff station rules, homeStationId, station scoping middleware and tests for every route; F19 API | T34 and a scoping test per route pass; existing tests still pass |
+| C2. Campaigns | LoyaltyCampaign model and migration from LoyaltyRule/Campaign; seed D4; F18; discount selection (6.5); network-wide progress; voucher station fields | T1–T34 pass |
+| C3. Optional modules | readingsEnabled gate for F13; tank capacity optional (D27); remove any “required” paths | Readings-off station runs a full day with no readings prompts; truck saves without capacity |
+| C4. Reports | Discount value card (F10 AC1b); station filters (F17); campaign summaries | Card totals match a hand-checked seeded day |
+| C5. Web | Stations, campaigns, station switcher, Today card, SVG icon sprite, emoji removal sweep (templates, seeds, SMS) | Emoji test passes; all pages work with JS off; 360 px layout checked |
+| C6. Regression | Full suite, phase review, BUILD_NOTES v1.5 section | All gates green |
 
 ### 14.1 Global definition of done
 
@@ -624,17 +719,18 @@ Folder additions: `src/services/` (loyalty, notification, sticker, report), `src
 | Loyalty share of station litres | ≥ 25% by week 8 |
 | Fleets with a fill in each of the last 4 weeks | ≥ 70% |
 | Lookup-to-submit time | ≤ 20 seconds median |
-| Voucher cost as % of loyalty revenue | ≤ 1% (capped by design) |
+| Discount cost as % of loyalty revenue | Within each campaign’s planned budget; reviewed weekly per station |
 | Net loyalty margin (₦, Admin) | Positive every week; trend reported weekly |
 | Total station volume vs pre-pilot baseline (F13) | Up, after accounting for noted market events; this is the real test |
-| Days with closing meter readings | ≥ 90% (needed for reconciliation and loyalty share) |
+| Days with closing meter readings (stations with readings on) | ≥ 90% |
 | Volume Watch rows contacted within 48 hours | 100% |
 | Open reconciliation flags older than 3 days | 0 |
 | Fills logged offline that end in review | < 5% |
 
 ## 16. Out of scope (v1)
 
-- Customer or fleet-owner login/app; WhatsApp bot
+- Multiple companies (multi-tenant); customer or fleet-owner login/app; WhatsApp bot
+- Campaigns targeted at specific fleets or vehicles; stacking discounts
 - POS data of any kind (D24), pump controller or ATG integration
 - Payment processing (cash, card, transfer handled as today)
 - Points marketplace, tiers, negotiated pricing
@@ -665,4 +761,6 @@ Listed so the data model does not block them later. AI may flag and draft; it ne
 | Q4 | Should a void reverse an already-issued voucher? | No; flag in audit log (F11 AC3) |
 | Q5 | Exact wording of the NDPA consent notice | Placeholder text in settings, versioned; owner to approve before pilot |
 | Q6 | Tank variance tolerance | 0.5% per product per day (setting) |
+| Q8 | Should a supervisor be able to skip the discount (e.g. customer wants to save a voucher)? | No; the best discount always applies (D8) |
+| Q9 | Default Manager discount limits for a new station | ₦20 per litre, 2%; Admin adjusts per station |
 | Q7 | Volume Watch thresholds | 30% drop over 14 days; no-fill days by pattern (settings); tune after 2 pilot weeks |

@@ -57,6 +57,12 @@ The v1.4 build history lives in `docs/BUILD_NOTES.md` and in this file above. v1
 
 **Branch policy.** The v1.4 build ended up on `main`. From v1.5 on this is deliberate: all work goes on `build/prd-v1.5`, and nothing is committed to `main` directly.
 
+## Review history of the docs commit
+
+BLOCKED: v1.5 docs — attempt 1 of `docs: PRD v1.5 and ADR-006 to ADR-008` ended on Fix first after 3 review rounds (a paragraph inside the deviations table cut DEV-4 out of it); tried 3 rounds of fixes; needed a fresh review cycle on the corrected docs.
+
+Resolution: the paragraph was moved below the table and the docs went through a fresh review cycle (attempt 2) with a new reviewer. This note is committed in the attempt 2 commit and was reviewed with it, not as a separate note-only commit, because the note and the fix touch the same file. That is an accepted exception to BUILD_PROMPT Section 10. Both attempts, with every round and the final verdict, are in `docs/reviews/V15-DOCS-01.md`.
+
 ## v1.5 baseline
 
 Measured on `main` (3505a2f) before any v1.5 change.
@@ -84,5 +90,22 @@ Review round 1 (Fix first) findings fixed before commit:
 
 | Where | Rule | Finding | Plan |
 |---|---|---|---|
+| ADR-007 item 3 (old `Campaign` migration) | Rule 1 | The migration must state the `createdBy` it uses and that migrated ended rows bypass the F18-AC2 checks. | Settled in the C2 L1 migration. |
+| `BUILD_NOTES.md` and `docs/BUILD_NOTES.md` | Van Vliet: configuration management | Two notes files per repo; the root one is canonical from v1.5. | Merge the v1.4 history into the root file after the v1.5 build. |
 | `src/controllers/fill.controller.js` lookup `catch` | Rule 3 (observability) | An oversized-session error is shown to the user but not logged. | Log a `warn` line with the size and sticker number in phase C0, when the logger exists. |
 | `package.json` `lint` script | Rule 7 / NFR | `node --check` only checks its first file. | Replaced by ESLint in phase C0. |
+
+## v1.5 deviations and PRD conflicts (for the PRD owner)
+
+These are recorded in ADR-006, ADR-007 and ADR-008. Each needs the owner to confirm or to issue a PRD erratum.
+
+| # | PRD text | What the build does | Why |
+|---|---|---|---|
+| DEV-1 | Section 8: for non-Admin roles, "any `stationId` sent is ignored" | A Manager or Supervisor naming another station gets **403**; their own station id is accepted | F19-AC3 and T34 require 403. Failing loudly exposes bugs and probes (ADR-007 item 7). Plan: documented on every station-scoped route in `docs/openapi.yaml` (C1 L4); the web app sends `stationId` only for Admin, with a test (C5). |
+| DEV-2 | F7-AC3: SMS "amounts shown as ₦" | SMS show `NGN 1,250.00` | `DECISION-CONFLICT`: "₦" is not GSM-7, and D26 (a fixed decision) requires GSM-7 SMS (ADR-008 item 3). |
+| DEV-3 (erratum, not a deviation) | Section 9: "MIT-licensed set such as Lucide" | Tabler Icons (MIT), which meets D26 | The example is wrong: Lucide is ISC-licensed (ADR-008 item 2). |
+| DEV-4 | Section 9 Fill row, the Section 4.2 offline note ("voucher toggle") and F15-AC2 ("the voucher option is hidden") | No toggle or voucher option; the server picks the discount | F4-AC2 and Section 6.5 (ADR-006 item 5). |
+| DEV-5 | Section 7: migrate old `Campaign` rows "into LoyaltyCampaign as ended campaigns" | Only `discount_percent` rows migrate (as ended network `percent_off`, product `both`). `discount_flat`, `bonus_points` and `free_item` rows stay only in the read-only old table. | No `LoyaltyCampaign` type means the same thing; inventing one would misreport history. No purchase or voucher references the old table (ADR-007 item 3). |
+| DEV-6 | F19-AC3: "every read and write is filtered by the staff member's station" | Only station-owned resources are scoped; fleets, vehicles, drivers, stickers, progress and vouchers are shared | Read together with D12 and F19-AC4, which make those entities network-wide (ADR-007 items 1, 2 and 6). |
+
+**Canonical notes file.** From v1.5 on, this root `BUILD_NOTES.md` is the canonical build notes file. `docs/BUILD_NOTES.md` holds the rest of the v1.4 history and is frozen; merging the two is listed in the v1.5 tech debt.
