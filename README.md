@@ -98,7 +98,7 @@ When a fleet owner formally requests data portability or deletion under the Nige
 ## 6. Installation, Configuration & Running
 
 ### Prerequisites
-- Node.js LTS (v20+ or v24+)
+- Node.js 22.13 or later (`node --test` expands the test glob itself, and ESLint 10 needs 22.13)
 - Running instance of `fuel-customer-insight-api` (default: `http://localhost:3000`)
 
 ### Environment Configuration (`.env`)
@@ -115,7 +115,24 @@ SESSION_SECRET=pilot-forecourt-session-secret-key-32-chars-min
 
 # Secure Cookies (Set true in production behind HTTPS)
 COOKIE_SECURE=false
+
+# Logging (see "Logging" below)
+# LOG_LEVEL=info
+LOG_HTTP=false
 ```
+
+### Logging
+
+The web server uses one logger (`src/utils/logger.js`, the same code as the API's). It writes one JSON line per entry, with a `requestId` on request-related lines (also returned as the `X-Request-Id` header). It never writes tokens, passwords or OTPs, and it keeps only the last 4 digits of phone numbers. By default `npm start` prints a single start line.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `LOG_LEVEL` | `info` (`warn` under `NODE_ENV=test` or `node --test`) | Lowest level written: `error`, `warn`, `info` or `debug` |
+| `LOG_HTTP` | `false` | `true` logs one line per request: method, path without the query string, status and duration. No bodies. |
+
+The browser files (`public/offline.js`, `public/sw.js`) write to the console only in debug mode: set the `localStorage` key `fcpb.debug` to `1` on the device. That also registers `sw.js` with `?debug=1`, so both files log. A failed sync of queued fills is always shown in the page, in the status line under the header.
+
+The `public/offline.js` re-indent commit is listed in `.git-blame-ignore-revs`. Run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once per clone so `git blame` skips it.
 
 ### Setup & Run
 ```bash
@@ -137,7 +154,7 @@ The web application maintains zero test debt, with zero skipped tests (`.skip`) 
 # Run all unit and integration test suites
 npm test
 
-# Run syntax check and linter across all source and test files
+# Lint (ESLint: syntax errors, and no console.* outside public/)
 npm run lint
 ```
 

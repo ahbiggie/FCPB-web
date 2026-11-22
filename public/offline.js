@@ -16,6 +16,10 @@
   let isSyncing = false;
   let currentOfflineCard = null;
 
+  // Console output only when localStorage fcpb.debug=1; user-facing failures go to the page.
+  const DEBUG = (() => { try { return localStorage.getItem('fcpb.debug') === '1'; } catch { return false; } })();
+  const debugWarn = (...args) => { if (DEBUG) console.warn('[offline]', ...args); };
+
   const $ = (id) => document.getElementById(id);
   const qs = (sel) => document.querySelector(sel);
   const setTxt = (id, val) => { const el = $(id); if (el) el.textContent = val; };
@@ -80,8 +84,7 @@
       const badge = $('offline-queued-count');
       if (badge) badge.textContent = String(count || 0);
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.warn('[OfflineDB] Count error:', err.message || err);
+      debugWarn('count', err);
     }
   }
 
@@ -109,8 +112,8 @@
         tx.objectStore(ST_META).put({ key: 'last_cache_update', value: new Date().toISOString() });
       }
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.warn('[OfflineDB] Cache error:', err.message || err);
+      // Old cache stays in use until the next refresh.
+      debugWarn('cache refresh', err);
     }
   }
 
@@ -120,8 +123,8 @@
       const tx = db.transaction(ST_STICKERS, 'readonly');
       return await reqPromise(tx.objectStore(ST_STICKERS).get(Number(num)));
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.warn('[OfflineDB] Lookup error:', err.message || err);
+      // Same as "not cached": the page shows not-found.
+      debugWarn('lookup', err);
       return null;
     }
   }
@@ -133,6 +136,14 @@
     await reqPromise(tx.objectStore(ST_QUEUE).put(fillRecord));
     updateQueuedCount();
     return fillRecord;
+  }
+
+  // #sync-status in the header; queued fills stay and retry on the next online event or load.
+  function showSyncProblem(message) {
+    const el = $('sync-status');
+    if (!el) return;
+    el.textContent = message || '';
+    el.classList.toggle('hidden', !message);
   }
 
   async function syncQueuedFills() {
@@ -166,17 +177,22 @@
         });
 
         delTx.oncomplete = () => {
+          showSyncProblem('');
           updateQueuedCount();
           isSyncing = false;
           if (fills.length > 50) syncQueuedFills();
         };
       } else {
         isSyncing = false;
+        // 401: logged out. 403: the session expired, so this page's CSRF token is stale.
+        showSyncProblem(res.status === 401 || res.status === 403
+          ? 'Sync paused: please refresh or log in again. Queued fills are kept on this phone.'
+          : 'Sync failed. Queued fills are kept on this phone and will retry.');
       }
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.warn('[OfflineDB] Sync error:', err.message || err);
+      debugWarn('sync', err);
       isSyncing = false;
+      showSyncProblem('Sync failed. Queued fills are kept on this phone and will retry.');
     }
   }
 
@@ -186,8 +202,8 @@
       const tx = db.transaction([ST_STICKERS, ST_QUEUE, ST_META], 'readwrite');
       [ST_STICKERS, ST_QUEUE, ST_META].forEach((s) => tx.objectStore(s).clear());
     } catch (err) {
-      // eslint-disable-next-line no-console
-      console.warn('[OfflineDB] Clear error:', err.message || err);
+      // Logout still completes; next login replaces the cache.
+      debugWarn('clear', err);
     }
   }
 
@@ -332,9 +348,9 @@
 
   function init() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch((err) => {
-        // eslint-disable-next-line no-console
-        console.warn('[ServiceWorker] Registration failed:', err.message || err);
+      navigator.serviceWorker.register(DEBUG ? '/sw.js?debug=1' : '/sw.js').catch((err) => {
+        // Pages still work online without the worker.
+        debugWarn('service worker registration', err);
       });
     }
 

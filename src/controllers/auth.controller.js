@@ -2,6 +2,7 @@ import defaultApiClient, { ApiError } from '../services/apiClient.js';
 import { encryptToken } from '../utils/crypto.js';
 import { generateCsrfToken } from '../middleware/csrf.js';
 import { getSessionToken } from '../middleware/auth.js';
+import logger from '../utils/logger.js';
 
 export function createAuthController(apiClient = defaultApiClient) {
     return {
@@ -73,10 +74,12 @@ export function createAuthController(apiClient = defaultApiClient) {
             const token = getSessionToken(req);
 
             if (token) {
-                // Best effort token revocation at API layer with warning log on failure (Rule 3)
+                // Documented default (Rule 3): the local session is cleared below whatever the API
+                // says, so the user is logged out of this browser. If revocation failed, the API
+                // refresh token simply expires on its own (7 days, F1-AC2); the warning lets an
+                // operator see a pattern of failures.
                 await apiClient.auth.logout(token).catch((err) => {
-                    // eslint-disable-next-line no-console
-                    console.warn('[FCPB-web] Token logout revocation failed:', err.message);
+                    logger.warn('logout: API token revocation failed', { requestId: req.id, err });
                 });
             }
 

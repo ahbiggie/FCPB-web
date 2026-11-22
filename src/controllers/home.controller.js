@@ -1,5 +1,6 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
+import logger from '../utils/logger.js';
 
 export function createHomeController(apiClient = defaultApiClient) {
     return {
@@ -7,6 +8,8 @@ export function createHomeController(apiClient = defaultApiClient) {
             const user = req.session?.user || null;
             const token = getSessionToken(req);
 
+            // null means "could not load": the page shows "unavailable" rather than a
+            // misleading 0, and still renders (documented default, Rule 3).
             let volumeWatchUncontacted = 0;
             let fillsToReview = 0;
             const offlineQueuedFills = 0; // Populated client-side from IndexedDB in offline.js (PRD F15)
@@ -22,8 +25,8 @@ export function createHomeController(apiClient = defaultApiClient) {
                     if (vwResult.status === 'fulfilled' && vwResult.value) {
                         volumeWatchUncontacted = Math.max(0, Number(vwResult.value.uncontacted48hCount) || 0);
                     } else if (vwResult.status === 'rejected') {
-                        // eslint-disable-next-line no-console
-                        console.warn('[FCPB-web] Failed to fetch Volume Watch badge count:', vwResult.reason?.message);
+                        volumeWatchUncontacted = null;
+                        logger.warn('home: Volume Watch badge unavailable', { requestId: req.id, err: vwResult.reason });
                     }
 
                     if (reviewResult.status === 'fulfilled' && reviewResult.value) {
@@ -32,12 +35,14 @@ export function createHomeController(apiClient = defaultApiClient) {
                             : (Number(reviewResult.value.count) || 0);
                         fillsToReview = Math.max(0, totalFills);
                     } else if (reviewResult.status === 'rejected') {
-                        // eslint-disable-next-line no-console
-                        console.warn('[FCPB-web] Failed to fetch Review Queue badge count:', reviewResult.reason?.message);
+                        fillsToReview = null;
+                        logger.warn('home: review queue badge unavailable', { requestId: req.id, err: reviewResult.reason });
                     }
                 } catch (err) {
-                    // eslint-disable-next-line no-console
-                    console.warn('[FCPB-web] Unexpected error fetching manager dashboard badges:', err.message);
+                    // Only a bug in the result handling above can land here (allSettled never rejects).
+                    volumeWatchUncontacted = null;
+                    fillsToReview = null;
+                    logger.error('home: badge handling failed', { requestId: req.id, err });
                 }
             }
 

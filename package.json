@@ -5,13 +5,13 @@
   "main": "server.js",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test \"tests/**/*.test.js\"",
-    "lint": "node --check server.js src/*.js src/**/*.js tests/**/*.js"
+    "lint": "eslint ."
   },
   "repository": {
     "type": "git",
@@ -32,6 +32,7 @@
     "express": "5.3.0"
   },
   "devDependencies": {
+    "eslint": "10.14.0",
     "supertest": "7.3.2"
   }
 }

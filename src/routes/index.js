@@ -1,4 +1,5 @@
 import express from 'express';
+import logger from '../utils/logger.js';
 import { createAuthRouter } from './auth.routes.js';
 import { createAuthController } from '../controllers/auth.controller.js';
 import { createHomeRouter } from './home.routes.js';
@@ -29,8 +30,10 @@ export function createMainRouter(apiClient = defaultApiClient) {
             const apiRes = await apiClient.health();
             apiHealthy = Boolean(apiRes && (apiRes.success || apiRes.status === 'ok'));
         } catch (err) {
-            // eslint-disable-next-line no-console
-            console.warn('[FCPB-web] API health check unreachable:', err.message);
+            // apiConnected: false is the documented answer; the web server itself is up.
+            // One warn per probe while the API is down is intended: an outage should be
+            // loud. Throttle here if a frequent uptime probe makes it too noisy.
+            logger.warn('health: API unreachable', { requestId: req.id, err });
             apiHealthy = false;
         }
 

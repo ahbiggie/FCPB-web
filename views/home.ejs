@@ -24,11 +24,11 @@
             <h2 class="section-title">Forecourt Attention</h2>
             <div class="badge-cards-grid">
                 <a href="/volume-watch" class="badge-card badge-card-warning">
-                    <span class="badge-count"><%= badges.volumeWatchUncontacted %></span>
+                    <span class="badge-count"><%= badges.volumeWatchUncontacted === null ? 'unavailable' : badges.volumeWatchUncontacted %></span>
                     <span class="badge-label">Volume Watch (Not Contacted)</span>
                 </a>
                 <a href="/review-queue" class="badge-card badge-card-info">
-                    <span class="badge-count"><%= badges.fillsToReview %></span>
+                    <span class="badge-count"><%= badges.fillsToReview === null ? 'unavailable' : badges.fillsToReview %></span>
                     <span class="badge-label">Fills Pending Review</span>
                 </a>
             </div>

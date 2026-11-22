@@ -9,6 +9,8 @@ import defaultApiClient from './services/apiClient.js';
 import config from './config/env.js';
 import securityHeaders from './middleware/securityHeaders.js';
 import { wantsHtml } from './utils/requestType.js';
+import logger from './utils/logger.js';
+import { requestId, createHttpLogger } from './middleware/requestContext.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,6 +31,11 @@ export function createApp(options = {}) {
 
     // Disable x-powered-by header and apply security headers (PRD Section 10)
     app.disable('x-powered-by');
+    app.use(requestId);
+    // options.logHttp / options.httpLog let tests switch request logging on and capture it.
+    if (options.logHttp ?? config.logHttp) {
+        app.use(createHttpLogger(options.httpLog));
+    }
     app.use(securityHeaders());
 
     // Body parsing middleware (enforcing PRD Section 10 line 550 limit: 100kb)
@@ -67,14 +74,18 @@ export function createApp(options = {}) {
     });
 
     // Central Error Handler
-    // eslint-disable-next-line no-unused-vars
     app.use((err, req, res, next) => {
         const statusCode = err.status || err.statusCode || 500;
         const message = err.message || 'An unexpected internal server error occurred';
 
         if (statusCode >= 500) {
-            // eslint-disable-next-line no-console
-            console.error('[FCPB-web] Server Error:', err);
+            logger.error('unhandled request error', {
+                requestId: req.id,
+                method: req.method,
+                path: req.originalUrl.split('?')[0],
+                userId: req.session?.user?.id ?? null,
+                err,
+            });
         }
 
         if (err.type === 'entity.too.large' || statusCode === 413) {

@@ -63,6 +63,8 @@
         <span class="status-dot status-offline" aria-hidden="true"></span>
         <span>Working Offline — transactions queued locally and synchronized automatically.</span>
     </div>
+    <%# Filled by public/offline.js when a sync of queued fills fails (phase C0). %>
+    <div id="sync-status" class="sync-status hidden" role="status" aria-live="polite"></div>
 </header>
 
 <main class="main-container" id="main-content">

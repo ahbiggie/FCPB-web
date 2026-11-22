@@ -1,0 +1,5 @@
+# Whitespace-only commits skipped by git blame.
+# Enable once per clone: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style(web): re-indent offline.js to 2 spaces to fit its 15 kb budget (phase C0)
+158992265fb49b3118725ae1a28a46bc038a1ee2

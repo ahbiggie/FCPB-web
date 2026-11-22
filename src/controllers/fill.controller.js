@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { assertSessionFitsCookie } from '../utils/sessionBudget.js';
+import logger from '../utils/logger.js';
 
 const VALID_PRODUCTS = ['PMS', 'AGO'];
 
@@ -233,6 +234,12 @@ export function createFillController(apiClient = defaultApiClient) {
                     lastAttendantByPump: req.session?.lastAttendantByPump || {},
                 });
             } catch (err) {
+                if (err.sessionBytes) {
+                    // Resolves the V15-BASE-01 deferred Minor: operators see oversized cards.
+                    logger.warn('lookup: card too large for the session cookie', {
+                        requestId: req.id, stickerNumber: cleanSticker, sessionBytes: err.sessionBytes,
+                    });
+                }
                 const statusCode = err.statusCode || 404;
                 return res.status(statusCode).render('fill/lookup', {
                     title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',

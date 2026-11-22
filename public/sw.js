@@ -4,6 +4,8 @@
  */
 
 const CACHE_NAME = 'fcpb-forecourt-v2';
+// Console output is off unless the worker is registered with ?debug=1 (device debugging only).
+const DEBUG = new URL(self.location.href).searchParams.get('debug') === '1';
 const STATIC_ASSETS = [
     '/css/style.css',
     '/offline.js',
@@ -13,9 +15,12 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
             return Promise.all(
+                // A missed asset is fetched from the network on first use instead;
+                // install must not fail because one file was briefly unreachable.
                 STATIC_ASSETS.map((asset) => cache.add(asset).catch((err) => {
-                    // eslint-disable-next-line no-console
-                    console.warn('[ServiceWorker] Failed to pre-cache', asset, err.message);
+                    if (DEBUG) {
+                        console.warn('[sw] pre-cache failed', asset, err.message);
+                    }
                 }))
             );
         }).then(() => self.skipWaiting())

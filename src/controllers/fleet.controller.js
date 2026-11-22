@@ -1,6 +1,7 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { calculatePoolLevel } from '../utils/loyalty.js';
+import logger from '../utils/logger.js';
 
 const VALID_OWNER_TYPES = ['company', 'individual'];
 const VALID_OPERATING_PATTERNS = ['daily', 'weekdays', 'haulage_trips', 'irregular'];
@@ -19,6 +20,7 @@ export function createFleetController(apiClient = defaultApiClient) {
             const prospectId = req.query.prospectId ? Number(req.query.prospectId) : null;
 
             let formData = req.session?.onboarding || {};
+            let prefillError = null;
 
             if (prospectId && token && (!formData.companyName || formData.prospectId !== prospectId)) {
                 try {
@@ -36,14 +38,17 @@ export function createFleetController(apiClient = defaultApiClient) {
                         };
                     }
                 } catch (err) {
-                    // eslint-disable-next-line no-console
-                    console.warn('[FCPB-web] Failed to prefill prospect data for onboarding:', err.message);
+                    // Documented default (Rule 3): the wizard opens blank and says so, so the
+                    // supervisor types the details instead of losing the onboarding.
+                    logger.warn('onboarding: prospect prefill failed', { requestId: req.id, prospectId, err });
+                    prefillError = 'Could not load the prospect details. Please enter them below.';
                 }
             }
 
             res.render('fleets/wizard-step1', {
                 title: 'New Fleet Onboarding | Step 1',
                 formData,
+                errorMessage: prefillError,
             });
         },
 

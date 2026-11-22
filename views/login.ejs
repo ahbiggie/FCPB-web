@@ -1,5 +1,8 @@
 <%- include('partials/head', { title: title }) %>
 
+<%# Filled by public/offline.js when a sync of queued fills fails, e.g. "log in again" (phase C0). %>
+<div id="sync-status" class="sync-status hidden" role="status" aria-live="polite"></div>
+
 <main class="main-container auth-main">
     <div class="auth-wrapper">
         <div class="auth-card">

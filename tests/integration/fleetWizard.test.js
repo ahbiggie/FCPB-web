@@ -250,6 +250,28 @@ describe('Multi-Step Fleet Onboarding Wizard Tests (Layer W3 Batch 2)', () => {
         assert.match(res.text, /class="stepper-step is-active"/);
     });
 
+    it('C0 opens Step 1 blank with a visible note when the prospect prefill call fails', async () => {
+        const app = setupMockApp({
+            customFetch: async (url) => {
+                if (url.endsWith('/prospects/42')) {
+                    return {
+                        ok: false,
+                        status: 500,
+                        headers: new Headers({ 'content-type': 'application/json' }),
+                        json: async () => ({ success: false, message: 'Internal server error' }),
+                    };
+                }
+                return null;
+            },
+        });
+        const agent = await loginAs(app);
+
+        const res = await agent.get('/fleets/new?prospectId=42');
+        assert.equal(res.status, 200, 'the wizard still opens');
+        assert.match(res.text, /Could not load the prospect details\. Please enter them below\./);
+        assert.doesNotMatch(res.text, /Kano Express Haulage/);
+    });
+
     it('validates required fields in Step 1 and preserves form inputs on error', async () => {
         const app = setupMockApp();
         const agent = await loginAs(app);

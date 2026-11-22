@@ -611,9 +611,27 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
         const app = setupMockApp({ customFetch: lookupReturning(cardWithDrivers(200)) });
         const agent = await loginAsSupervisor(app);
 
-        const res = await agent.get('/lookup/023');
+        // Capture the logger's stderr line for this one request (warn goes to stderr).
+        const written = [];
+        const originalWrite = process.stderr.write;
+        process.stderr.write = (chunk, ...rest) => {
+            written.push(String(chunk));
+            return originalWrite.call(process.stderr, chunk, ...rest);
+        };
+        let res;
+        try {
+            res = await agent.get('/lookup/023');
+        } finally {
+            process.stderr.write = originalWrite;
+        }
         assert.equal(res.status, 500);
         assert.match(res.text, /too much data to keep in your login session/);
+        const warning = written.map((l) => { try { return JSON.parse(l); } catch { return null; } })
+            .find((e) => e && e.msg === 'lookup: card too large for the session cookie');
+        assert.ok(warning, 'operators see the oversized card in the log');
+        assert.equal(warning.stickerNumber, '023');
+        assert.ok(warning.sessionBytes > 3800);
+        assert.ok(!JSON.stringify(warning).includes('+2348030000'), 'no driver phones in the log');
 
         // The user is still logged in: the oversized card was never written to the cookie.
         const home = await agent.get('/');

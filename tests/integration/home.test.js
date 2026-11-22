@@ -157,7 +157,7 @@ describe('Home Dashboard & Navigation Badges Tests (Layer W3 Batch 1)', () => {
         assert.equal(homeRes.text.includes('href="/settings"'), false, 'Supervisor must not see Settings quick link');
     });
 
-    it('Gracefully falls back to 0 counts if manager badge API endpoints fail or timeout', async () => {
+    it('C0 shows manager badges as unavailable (not a misleading 0) when the badge API calls fail', async () => {
         const managerUser = {
             id: 2,
             fullName: 'Manager On Offline Backend',
@@ -207,9 +207,10 @@ describe('Home Dashboard & Navigation Badges Tests (Layer W3 Batch 1)', () => {
         const authCookies = loginRes.headers['set-cookie'];
         const homeRes = await request(app).get('/').set('Cookie', authCookies);
 
-        // Must still render 200 with 0 badges, not 500 crash
+        // The page still renders (no 500), and says the counts could not be loaded
         assert.equal(homeRes.status, 200);
-        assert.match(homeRes.text, /<span class="badge-count">0<\/span>[\s\S]*?Volume Watch/);
-        assert.match(homeRes.text, /<span class="badge-count">0<\/span>[\s\S]*?Fills Pending Review/);
+        assert.match(homeRes.text, /<span class="badge-count">unavailable<\/span>[\s\S]*?Volume Watch/);
+        assert.match(homeRes.text, /<span class="badge-count">unavailable<\/span>[\s\S]*?Fills Pending Review/);
+        assert.doesNotMatch(homeRes.text, /<span class="badge-count">0<\/span>/);
     });
 });
