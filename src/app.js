@@ -8,6 +8,7 @@ import { createMainRouter } from './routes/index.js';
 import defaultApiClient from './services/apiClient.js';
 import config from './config/env.js';
 import securityHeaders from './middleware/securityHeaders.js';
+import { wantsHtml } from './utils/requestType.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,7 +53,7 @@ export function createApp(options = {}) {
 
     // 404 Handler
     app.use((req, res) => {
-        if (req.accepts('html')) {
+        if (wantsHtml(req)) {
             return res.status(404).render('error', {
                 title: 'Page Not Found',
                 message: `The requested page (${req.originalUrl}) could not be found.`,
@@ -77,7 +78,7 @@ export function createApp(options = {}) {
         }
 
         if (err.type === 'entity.too.large' || statusCode === 413) {
-            if (req.accepts('html')) {
+            if (wantsHtml(req)) {
                 return res.status(413).render('error', {
                     title: 'Payload Too Large',
                     message: 'Request payload exceeds 100kb limit',
@@ -94,7 +95,7 @@ export function createApp(options = {}) {
             ? 'An unexpected internal server error occurred. Please contact technical support.'
             : message;
 
-        if (req.accepts('html')) {
+        if (wantsHtml(req)) {
             return res.status(statusCode).render('error', {
                 title: statusCode === 403 ? 'Access Forbidden' : 'Application Error',
                 message: displayMessage,

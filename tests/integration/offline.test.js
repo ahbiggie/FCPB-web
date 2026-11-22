@@ -218,6 +218,47 @@ describe('Forecourt Offline Cache, Queue & Sync Tests (Layer W4 - PRD F15, D13, 
             assert.match(res.headers.location, /\/login/);
         });
 
+        it('returns 401 JSON to background fetches and does not hijack the post-login redirect', async () => {
+            const app = setupMockApp();
+            const agent = request.agent(app);
+
+            // public/offline.js runs on the login page and fetches with Accept: */*
+            const bg = await agent.get('/offline/sticker-cache').set('Accept', '*/*');
+            assert.equal(bg.status, 401);
+            assert.equal(bg.body.success, false);
+
+            const loginPage = await agent.get('/login');
+            const login = await agent
+                .post('/login')
+                .send({ _csrf: extractCsrf(loginPage.text), phone: supervisorUser.phone, password: 'SuperPassword' });
+            assert.equal(login.status, 302);
+            assert.equal(login.headers.location, '/');
+        });
+
+        it('returns 403 JSON, not an HTML page, to a background fetch from a role without access', async () => {
+            const app = setupMockApp();
+            const agent = await loginAsAttendant(app);
+
+            const res = await agent.get('/offline/sticker-cache').set('Accept', '*/*');
+            assert.equal(res.status, 403);
+            assert.match(res.headers['content-type'], /application\/json/);
+            assert.equal(res.body.success, false);
+        });
+
+        it('still remembers a real page navigation as the post-login destination', async () => {
+            const app = setupMockApp();
+            const agent = request.agent(app);
+
+            const nav = await agent.get('/lookup').set('Accept', 'text/html,application/xhtml+xml,*/*;q=0.8');
+            assert.equal(nav.status, 302);
+
+            const loginPage = await agent.get('/login');
+            const login = await agent
+                .post('/login')
+                .send({ _csrf: extractCsrf(loginPage.text), phone: supervisorUser.phone, password: 'SuperPassword' });
+            assert.equal(login.headers.location, '/lookup');
+        });
+
         it('blocks attendants with HTTP 403 Forbidden', async () => {
             const app = setupMockApp();
             const agent = await loginAsAttendant(app);

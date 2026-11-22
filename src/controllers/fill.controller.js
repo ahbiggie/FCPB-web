@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
+import { assertSessionFitsCookie } from '../utils/sessionBudget.js';
 
 const VALID_PRODUCTS = ['PMS', 'AGO'];
 
@@ -28,6 +29,60 @@ function getSafeCard(card, lookupSessionId, stickerNumber, plateNumber) {
         },
         drivers: card?.drivers || [],
         loyalty: card?.loyalty || { poolLevel: 'vehicle', openVouchers: [] },
+    };
+}
+
+/**
+ * The session is a signed cookie (cookie-session), which browsers silently drop
+ * above ~4 KB (see utils/sessionBudget.js). Keep only the fields that
+ * views/fill/fill-form.ejs and the receipt need, never whole API payloads
+ * (nested tanks, timestamps, full fleet/vehicle rows). The receipt reads
+ * drivers[].fullName/phone and the station data's attendants[].fullName.
+ * Drivers are not capped: the PRD sets no maximum per vehicle, so an oversized
+ * card is caught by assertSessionFitsCookie instead of being silently truncated.
+ */
+function toSessionCard(card) {
+    if (!card) {
+        return null;
+    }
+    const vehicle = card.vehicle || {};
+    const fleet = card.fleet || {};
+    const loyalty = card.loyalty || {};
+    return {
+        session: { id: card.session?.id || '' },
+        sticker: {
+            number: card.sticker?.number ?? '',
+            formattedNumber: card.sticker?.formattedNumber || '',
+        },
+        vehicle: {
+            plateNumber: vehicle.plateNumber || '',
+            vehicleType: vehicle.vehicleType || '',
+            make: vehicle.make || '',
+            poolLevel: vehicle.poolLevel || '',
+            defaultProduct: vehicle.defaultProduct || '',
+            tankCapacityLitres: vehicle.tankCapacityLitres ?? null,
+        },
+        fleet: {
+            companyName: fleet.companyName || '',
+            ownerPhone: fleet.ownerPhone || '',
+        },
+        drivers: Array.isArray(card.drivers)
+            ? card.drivers.map((d) => ({ id: d.id, fullName: d.fullName, phone: d.phone }))
+            : [],
+        loyalty: {
+            poolLevel: loyalty.poolLevel || '',
+            openVouchers: Array.isArray(loyalty.openVouchers)
+                ? loyalty.openVouchers.map((v) => ({ id: v.id }))
+                : [],
+        },
+    };
+}
+
+function toSessionStationData(prices, pumps, attendants) {
+    return {
+        prices,
+        pumps: pumps.map((p) => ({ pumpNumber: p.pumpNumber, product: p.product })),
+        attendants: attendants.map((a) => ({ id: a.id, fullName: a.fullName })),
     };
 }
 
@@ -154,9 +209,18 @@ export function createFillController(apiClient = defaultApiClient) {
                     req.session.recentLookups = [cleanSticker, ...recents].slice(0, 5);
                 }
 
-                // Store current active session card in request session for form re-rendering on validation error
-                req.session.currentLookupCard = card;
-                req.session.currentStationData = { prices, pumps, attendants };
+                // Store a trimmed card for form re-rendering on validation error (see toSessionCard).
+                // Check the size on a copy first: once assigned, cookie-session writes the cookie
+                // even if we then fail, and the browser would drop it and log the user out.
+                const sessionCard = toSessionCard(card);
+                const sessionStationData = toSessionStationData(prices, pumps, attendants);
+                assertSessionFitsCookie({
+                    ...req.session,
+                    currentLookupCard: sessionCard,
+                    currentStationData: sessionStationData,
+                });
+                req.session.currentLookupCard = sessionCard;
+                req.session.currentStationData = sessionStationData;
 
                 return res.render('fill/fill-form', {
                     title: `Log Fill: #${card.sticker.formattedNumber || cleanSticker} | Fuel Fleet Loyalty`,

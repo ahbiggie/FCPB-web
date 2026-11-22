@@ -1,3 +1,4 @@
+import { wantsHtml } from '../utils/requestType.js';
 import { decryptToken } from '../utils/crypto.js';
 
 export function getSessionToken(req) {
@@ -37,7 +38,7 @@ export function requireAuth(req, res, next) {
         return next();
     }
 
-    if (req.method === 'GET' && !req.path.startsWith('/health')) {
+    if (req.method === 'GET' && !req.path.startsWith('/health') && wantsHtml(req)) {
         req.session = req.session || {};
         const rawUrl = req.originalUrl;
         // Strictly block protocol-relative and backslash open redirect vectors
@@ -46,7 +47,7 @@ export function requireAuth(req, res, next) {
         }
     }
 
-    if (req.accepts('html')) {
+    if (wantsHtml(req)) {
         return res.redirect('/login');
     }
 
@@ -61,7 +62,7 @@ export function requireRole(...allowedRoles) {
         const token = getSessionToken(req);
 
         if (!req.session || !req.session.user || !token) {
-            if (req.accepts('html')) {
+            if (wantsHtml(req)) {
                 return res.redirect('/login');
             }
             return res.status(401).json({
@@ -72,7 +73,7 @@ export function requireRole(...allowedRoles) {
 
         const userRole = req.session.user.role;
         if (!allowedRoles.includes(userRole)) {
-            if (req.accepts('html')) {
+            if (wantsHtml(req)) {
                 return res.status(403).render('error', {
                     title: 'Access Denied',
                     message: `Your role (${userRole}) is not authorized to access this resource. Required role: ${allowedRoles.join(' or ')}.`,

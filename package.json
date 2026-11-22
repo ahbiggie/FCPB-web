@@ -4,10 +4,13 @@
   "description": "Server-rendered frontend for commercial fleet loyalty and numbered sticker system at Nigerian fuel retail stations.",
   "main": "server.js",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test 'tests/**/*.test.js'",
+    "test": "node --test \"tests/**/*.test.js\"",
     "lint": "node --check server.js src/*.js src/**/*.js tests/**/*.js"
   },
   "repository": {

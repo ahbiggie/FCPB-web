@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { wantsHtml } from '../utils/requestType.js';
 
 export function generateCsrfToken() {
     return crypto.randomBytes(32).toString('hex');
@@ -36,7 +37,7 @@ export function csrfProtection(req, res, next) {
         error.status = 403;
         error.code = 'EBADCSRFTOKEN';
 
-        if (req.accepts('html')) {
+        if (wantsHtml(req)) {
             return res.status(403).render('error', {
                 title: 'Forbidden - CSRF Validation Failed',
                 message: 'Your form submission failed security verification. Please return, refresh, and resubmit.',

@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { createApp } from '../../src/app.js';
 import { ApiClient } from '../../src/services/apiClient.js';
+import { SESSION_COOKIE_BUDGET_BYTES } from '../../src/utils/sessionBudget.js';
+
+const json = (data) => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ success: true, data }) });
 
 function extractCsrf(html) {
     return html.match(/name="_csrf" value="([^"]+)"/)?.[1];
@@ -529,5 +532,91 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
         assert.equal(recentPage.status, 200);
         assert.match(recentPage.text, /Recent Lookups/);
         assert.match(recentPage.text, /#023/);
+    });
+
+    it('keeps the session cookie under the 4 KB browser limit after a lookup with verbose API payloads', async () => {
+        // Shapes mirror the real API: pumps embed their tank, attendants carry phones and timestamps.
+        const ts = new Date().toISOString();
+        const bulkyPumps = [1, 2, 3, 4, 5, 6].map((n) => ({
+            id: n, stationId: 1, pumpNumber: n, product: n % 2 ? 'AGO' : 'PMS', tankId: n, isActive: true, createdAt: ts, updatedAt: ts,
+            tank: { id: n, stationId: 1, name: `Underground Tank ${n}`, product: n % 2 ? 'AGO' : 'PMS', capacityLitres: '33000.00', isActive: true, createdAt: ts, updatedAt: ts },
+        }));
+        const bulkyAttendants = [1, 2, 3, 4, 5, 6].map((n) => ({
+            id: 200 + n, stationId: 1, fullName: `Attendant Number ${n}`, phone: `+23480555000${n}0`, isActive: true, createdAt: ts, updatedAt: ts,
+        }));
+        const app = setupMockApp({
+            customFetch: async (url) => {
+                if (url.endsWith('/station/pumps')) return json(bulkyPumps);
+                if (url.endsWith('/station/attendants')) return json(bulkyAttendants);
+                return null;
+            },
+        });
+        const agent = await loginAsSupervisor(app);
+
+        const res = await agent.get('/lookup/023');
+        assert.equal(res.status, 200);
+        const sessionCookie = (res.headers['set-cookie'] || []).find((c) => c.startsWith('fcpb_session='));
+        assert.ok(sessionCookie, 'lookup should update the session cookie');
+        const nameAndValue = sessionCookie.split(';')[0];
+        // 3500 leaves room under the 4096-byte browser limit for the cookie attributes
+        // and the separate fcpb_session.sig cookie's share of the Cookie header.
+        assert.ok(nameAndValue.length < 3500, `fcpb_session is ${nameAndValue.length} bytes; browsers drop cookies over ~4096`);
+
+        // The trimmed session data must still re-render the form after a validation error.
+        const bad = await agent.post('/fill').send({
+            _csrf: extractCsrf(res.text),
+            lookupSessionId: mockCard.session.id,
+            stickerNumber: '23',
+            plateNumber: 'KJA-892-XA',
+            plateConfirm: 'ZZZ',
+            product: 'AGO',
+            litres: 30,
+            pumpNumber: 1,
+            attendantId: 201,
+        });
+        assert.equal(bad.status, 422);
+        assert.match(bad.text, /Plate confirmation mismatch/);
+        assert.match(bad.text, /Pump #6 \(PMS\)/);
+        assert.match(bad.text, /Attendant Number 6/);
+        assert.match(bad.text, /Garba Driver \(\+2348077778888\)/);
+        assert.match(bad.text, /Apply 5 L Reward Voucher/);
+        assert.match(bad.text, /Arewa Commercial Transit Ltd/);
+    });
+
+    function cardWithDrivers(count) {
+        return {
+            ...mockCard,
+            drivers: Array.from({ length: count }, (_, i) => ({
+                id: 900 + i, fullName: `Driver With A Long Name ${i + 1}`, phone: `+2348030000${String(i).padStart(3, '0')}`, isDefault: i === 0,
+            })),
+        };
+    }
+
+    function lookupReturning(card) {
+        return async (url) => (url.includes('/lookup/023') ? json(card) : null);
+    }
+
+    it('fits a realistic large card (10 drivers) in the session cookie and still renders the form', async () => {
+        const app = setupMockApp({ customFetch: lookupReturning(cardWithDrivers(10)) });
+        const agent = await loginAsSupervisor(app);
+
+        const res = await agent.get('/lookup/023');
+        assert.equal(res.status, 200);
+        assert.match(res.text, /Driver With A Long Name 10/);
+        const sessionCookie = (res.headers['set-cookie'] || []).find((c) => c.startsWith('fcpb_session='));
+        assert.ok(sessionCookie.split(';')[0].length < SESSION_COOKIE_BUDGET_BYTES);
+    });
+
+    it('fails visibly instead of silently dropping the session when a card is too large', async () => {
+        const app = setupMockApp({ customFetch: lookupReturning(cardWithDrivers(200)) });
+        const agent = await loginAsSupervisor(app);
+
+        const res = await agent.get('/lookup/023');
+        assert.equal(res.status, 500);
+        assert.match(res.text, /too much data to keep in your login session/);
+
+        // The user is still logged in: the oversized card was never written to the cookie.
+        const home = await agent.get('/');
+        assert.equal(home.status, 200);
     });
 });

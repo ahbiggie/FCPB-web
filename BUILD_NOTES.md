@@ -48,3 +48,41 @@ Tracking build execution, review records, package vetting, trade-offs, and techn
 
 ## Blocked Items
 - None.
+
+---
+
+# PRD v1.5 change (branch `build/prd-v1.5`)
+
+The v1.4 build history lives in `docs/BUILD_NOTES.md` and in this file above. v1.5 work is recorded below.
+
+**Branch policy.** The v1.4 build ended up on `main`. From v1.5 on this is deliberate: all work goes on `build/prd-v1.5`, and nothing is committed to `main` directly.
+
+## v1.5 baseline
+
+Measured on `main` (3505a2f) before any v1.5 change.
+
+| Check | Result |
+|---|---|
+| `npm test` | **Broken**: reported `# tests 0`. Same single-quoted glob problem as the API repo on Windows. |
+| `node --test "tests/**/*.test.js"` | 169 tests, 169 pass, 0 fail |
+| Uncommitted browser-test fixes found on `main` | Two real bugs from the first browser test, with 3 tests (2 go red without the fix, 1 is a regression guard). Committed as a reviewed `fix` before v1.5 work. |
+
+Bugs fixed in the baseline `fix(web)` commit:
+
+1. **Session cookie over 4 KB after a lookup.** `cookie-session` stores the session in a signed cookie; the fill controller stored whole API payloads (pumps with nested tanks, attendants with timestamps), so browsers silently dropped the cookie and the user was logged out mid-fill. Now only the fields the fill form needs are stored (`toSessionCard`, `toSessionStationData`).
+2. **Background fetch hijacked the post-login redirect.** `public/offline.js` fetches `/offline/sticker-cache` with `Accept: */*` on the login page; `requireAuth` treated it as a page and saved it as the return URL, so users landed on JSON after login. `wantsHtml()` now only treats `text/html` requests (or no `Accept` header) as pages.
+3. `npm test` glob fixed as in the API repo. After: 172 tests, all pass.
+
+Review round 1 (Fix first) findings fixed before commit:
+
+- `wantsHtml()` moved to `src/utils/requestType.js` and used at every HTML-or-JSON branch (`requireAuth`, `requireRole`, CSRF, 404, error handler), so a background fetch always gets JSON. New test: an attendant's `Accept: */*` fetch of `/offline/sticker-cache` gets a 403 JSON response (red before, green after).
+- `assertSessionFitsCookie()` (`src/utils/sessionBudget.js`, 3800-byte budget) checks the candidate session before the lookup card is stored. An oversized card now shows an error and keeps the user logged in, instead of the browser silently dropping the cookie. Tests: a 10-driver card fits; a 200-driver card fails visibly and the session survives (red before, green after).
+- `"engines": { "node": ">=22" }`: `node --test` expands the test glob itself only from Node 21.
+- Answered: the PRD sets no maximum drivers per vehicle, so drivers are not truncated (the guard catches the extreme case). Queued offline fills stay queued on a 401: `public/offline.js` only removes items when the sync response is `ok`.
+
+## v1.5 tech debt (deferred Minor findings)
+
+| Where | Rule | Finding | Plan |
+|---|---|---|---|
+| `src/controllers/fill.controller.js` lookup `catch` | Rule 3 (observability) | An oversized-session error is shown to the user but not logged. | Log a `warn` line with the size and sticker number in phase C0, when the logger exists. |
+| `package.json` `lint` script | Rule 7 / NFR | `node --check` only checks its first file. | Replaced by ESLint in phase C0. |
