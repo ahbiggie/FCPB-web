@@ -14,7 +14,7 @@
             </header>
 
             <div class="pool-level-banner" role="note">
-                <span style="font-size: 1.5rem;" aria-hidden="true"><%= onboarding.ownerType === 'company' ? '🏢' : '👤' %></span>
+                <span aria-hidden="true"><% if (onboarding.ownerType === 'company') { %><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#building"></use></svg><% } else { %><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#user"></use></svg><% } %></span>
                 <div>
                     <div class="pool-level-banner-title">
                         <%= onboarding.ownerType === 'company' ? 'Company Fleet Pooling Rule (ADR-005, D2)' : 'Individual Fleet Pooling Rule (ADR-005, D2)' %>

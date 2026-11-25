@@ -212,7 +212,7 @@ export function createManagerController(apiClient = defaultApiClient) {
 
                 let successMsg = `Daily forecourt meter close recorded for ${readingDate}.`;
                 if (flagCount > 0) {
-                    successMsg += ` ⚠️ ${flagCount} reconciliation flag(s) raised — inspect Today summary.`;
+                    successMsg += ` Warning: ${flagCount} reconciliation flag(s) raised — inspect Today summary.`;
                 }
 
                 req.session.flashSuccess = successMsg;

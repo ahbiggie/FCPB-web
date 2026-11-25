@@ -3,12 +3,13 @@
  * Provides static asset caching and network-first navigation fallback.
  */
 
-const CACHE_NAME = 'fcpb-forecourt-v2';
+const CACHE_NAME = 'fcpb-forecourt-v3';
 // Console output is off unless the worker is registered with ?debug=1 (device debugging only).
 const DEBUG = new URL(self.location.href).searchParams.get('debug') === '1';
 const STATIC_ASSETS = [
     '/css/style.css',
     '/offline.js',
+    '/icons.svg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -58,7 +59,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     // Static assets: Cache-first with network fallback
-    if (url.pathname.startsWith('/css/') || url.pathname.endsWith('.js')) {
+    if (url.pathname.startsWith('/css/') || url.pathname.endsWith('.js') || url.pathname.endsWith('.svg')) {
         event.respondWith(
             caches.match(request).then((cachedResponse) => {
                 if (cachedResponse) {

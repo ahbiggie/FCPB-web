@@ -7,14 +7,14 @@
     <div class="auth-wrapper">
         <div class="auth-card">
             <div class="auth-header">
-                <span class="auth-icon">⛽</span>
+                <span class="auth-icon" aria-hidden="true"><svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg></span>
                 <h1 class="auth-title">Staff Sign In</h1>
                 <p class="auth-subtitle">Fleet Loyalty & Forecourt Management</p>
             </div>
 
             <% if (locals.error) { %>
                 <div class="alert alert-danger" role="alert">
-                    <span class="alert-icon">⚠️</span>
+                    <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg></span>
                     <span><%= error %></span>
                 </div>
             <% } %>

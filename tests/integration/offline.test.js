@@ -507,12 +507,22 @@ describe('Forecourt Offline Cache, Queue & Sync Tests (Layer W4 - PRD F15, D13, 
     });
 
     describe('Offline Static Assets and Layout Integration', () => {
-        it('serves service worker /sw.js with correct MIME type and v2 cache name', async () => {
+        it('serves service worker /sw.js with correct MIME type and v3 cache name including /icons.svg', async () => {
             const app = setupMockApp();
             const res = await request(app).get('/sw.js');
             assert.equal(res.status, 200);
             assert.match(res.headers['content-type'], /javascript/);
-            assert.match(res.text, /fcpb-forecourt-v2/);
+            assert.match(res.text, /fcpb-forecourt-v3/);
+            assert.match(res.text, /\/icons\.svg/);
+        });
+
+        it('serves vendored SVG sprite /icons.svg with image/svg+xml MIME type', async () => {
+            const app = setupMockApp();
+            const res = await request(app).get('/icons.svg');
+            assert.equal(res.status, 200);
+            assert.match(res.headers['content-type'], /image\/svg\+xml/);
+            const svgText = Buffer.isBuffer(res.body) ? res.body.toString('utf8') : String(res.text || '');
+            assert.match(svgText, /<symbol id="gas-station"/);
         });
 
         it('serves offline queue script /offline.js with correct MIME type', async () => {

@@ -271,12 +271,12 @@
     const overrideReason = (ovrInput?.value || '').trim() || null;
 
     if (!litres || litres <= 0) {
-      alert('⚠️ Please enter a valid fuel volume in litres.');
+      alert('Please enter a valid fuel volume in litres.');
       return;
     }
 
     if (card.plateConfirmChars && plateConfirm !== card.plateConfirmChars.toUpperCase()) {
-      if (!confirm(`⚠️ Plate mismatch:\nEntered "${plateConfirm}" does not match "${card.plateNumber}".\nQueue fill for manager review?`)) return;
+      if (!confirm(`Plate mismatch:\nEntered "${plateConfirm}" does not match "${card.plateNumber}".\nQueue fill for manager review?`)) return;
     }
 
     const lookupDurationMs = card.lookedUpAt ? Math.max(0, Date.now() - card.lookedUpAt) : 0;
@@ -308,7 +308,7 @@
         const num = (form.querySelector('input[name="stickerNumber"]')?.value || '').trim();
         if (!num) return;
         const card = await lookupStickerOffline(num);
-        if (!card) return alert(`⚠️ Sticker #${num} was not found in offline cache or is inactive.`);
+        if (!card) return alert(`Sticker #${num} was not found in offline cache or is inactive.`);
         card.lookedUpAt = Date.now();
         sessionStorage.setItem('offline_card', JSON.stringify(card));
         showOfflineFillForm(card);
@@ -341,7 +341,7 @@
       e.preventDefault();
       const raw = sessionStorage.getItem('offline_card');
       const card = raw ? JSON.parse(raw) : currentOfflineCard;
-      if (!card) return alert('⚠️ Vehicle details not found in offline session. Return to Lookup.');
+      if (!card) return alert('Vehicle details not found in offline session. Return to Lookup.');
       await processFillSubmission(form, card);
     });
   }

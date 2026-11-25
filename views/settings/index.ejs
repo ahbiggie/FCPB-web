@@ -10,12 +10,12 @@
                     Station Administration · Parameters & Forecourt
                 </span>
                 <h1 style="font-size: 1.625rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
-                    ⚙️ Station Settings & Controls
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Station Settings & Controls
                 </h1>
             </div>
             <div>
                 <a href="/today" class="btn btn-secondary" style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
-                    📊 Today Summary
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg> Today Summary
                 </a>
             </div>
         </header>
@@ -25,28 +25,28 @@
             <a href="/settings?tab=prices"
                class="btn <%= tab === 'prices' ? 'btn-primary' : 'btn-secondary' %>"
                style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
-                ⛽ Prices & Costs
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Prices & Costs
             </a>
             <a href="/settings?tab=forecourt"
                class="btn <%= tab === 'forecourt' ? 'btn-primary' : 'btn-secondary' %>"
                style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
-                🏗️ Forecourt Assets
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg> Forecourt Assets
             </a>
             <a href="/settings?tab=stickers"
                class="btn <%= tab === 'stickers' ? 'btn-primary' : 'btn-secondary' %>"
                style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
-                🏷️ Sticker Batches
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#tag"></use></svg> Sticker Batches
             </a>
             <% if (isAdmin) { %>
                 <a href="/settings?tab=loyalty"
                    class="btn <%= tab === 'loyalty' ? 'btn-primary' : 'btn-secondary' %>"
                    style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
-                    🎯 Loyalty Rules
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#target"></use></svg> Loyalty Rules
                 </a>
                 <a href="/settings?tab=audit"
                    class="btn <%= tab === 'audit' ? 'btn-primary' : 'btn-secondary' %>"
                    style="min-height: 48px; line-height: 46px; font-weight: 700; padding: 0 16px;">
-                    📜 Audit Log
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#file-text"></use></svg> Audit Log
                 </a>
             <% } %>
         </div>
@@ -259,7 +259,7 @@
                     </div>
                     <div>
                         <button type="submit" class="btn btn-secondary" style="width: 100%; min-height: 48px; font-weight: 700;">
-                            ➕ Add Pump
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Add Pump
                         </button>
                     </div>
                 </form>
@@ -316,7 +316,7 @@
                     </div>
                     <div>
                         <button type="submit" class="btn btn-secondary" style="width: 100%; min-height: 48px; font-weight: 700;">
-                            ➕ Add Tank
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Add Tank
                         </button>
                     </div>
                 </form>
@@ -364,7 +364,7 @@
                     </div>
                     <div>
                         <button type="submit" class="btn btn-secondary" style="width: 100%; min-height: 48px; font-weight: 700;">
-                            ➕ Add Attendant
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Add Attendant
                         </button>
                     </div>
                 </form>
@@ -622,7 +622,7 @@
                     </div>
                     <div>
                         <button type="submit" class="btn btn-secondary" style="min-height: 48px; font-weight: 700; padding: 0 16px;">
-                            🔍 Filter
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg> Filter
                         </button>
                     </div>
                     <% if (query.entity || query.action || query.from || query.to) { %>
@@ -687,7 +687,7 @@
 
         <div style="margin-top: 20px; text-align: center; display: flex; gap: 12px; justify-content: center;">
             <a href="/" class="btn btn-secondary" style="min-height: 48px; line-height: 46px; font-size: 0.875rem; padding: 0 18px;">
-                🏠 Back to Dashboard
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
             </a>
         </div>
     </div>

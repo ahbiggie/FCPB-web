@@ -4,8 +4,8 @@
 <div class="page-content">
     <div class="wizard-container" style="text-align: center;">
         <div class="wizard-card" style="padding-top: 36px; padding-bottom: 36px;">
-            <div style="width: 72px; height: 72px; border-radius: 50%; background-color: #dcfce7; color: #16a34a; font-size: 2.25rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
-                ✓
+            <div style="width: 72px; height: 72px; border-radius: 50%; background-color: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+                <svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg#circle-check"></use></svg>
             </div>
 
             <h1 class="wizard-card-title" style="font-size: 1.75rem; margin-bottom: 6px;">Fuel Fill Recorded!</h1>
@@ -97,7 +97,7 @@
                     </div>
                     <div style="font-size: 0.8125rem; color: var(--color-text-muted); margin-top: 6px; text-align: right;">
                         <% if (progressPct >= 100) { %>
-                            🎉 Milestone reached! Reward voucher available!
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#award"></use></svg> Milestone reached! Reward voucher available!
                         <% } else { %>
                             <%= Math.max(0, targetLitres - curLitres).toFixed(0) %> L remaining to next 5 L reward voucher
                         <% } %>
@@ -108,7 +108,7 @@
             <!-- Milestone Voucher Issued Banner -->
             <% if (receipt.voucherIssued) { %>
                 <div class="alert alert-warning" role="alert" style="max-width: 520px; margin: 0 auto 24px; text-align: left; background-color: #fef3c7; border: 1px solid #f59e0b; color: #92400e;">
-                    <span class="alert-icon" aria-hidden="true" style="font-size: 1.5rem;">🎉</span>
+                    <span class="alert-icon" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#award"></use></svg></span>
                     <div>
                         <div style="font-weight: 800; font-size: 1rem;">MILESTONE REWARD VOUCHER ISSUED!</div>
                         <div style="font-size: 0.875rem; margin-top: 2px;">
@@ -121,7 +121,7 @@
 
             <div style="display: flex; flex-direction: column; gap: 12px; max-width: 380px; margin: 0 auto;">
                 <a href="/lookup" class="btn btn-primary btn-block btn-lg" style="height: 52px; font-weight: 700;">
-                    ⛽ LOG NEXT FUEL FILL
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> LOG NEXT FUEL FILL
                 </a>
                 <a href="/" class="btn btn-secondary btn-block">
                     Back to Forecourt Dashboard

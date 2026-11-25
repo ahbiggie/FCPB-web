@@ -126,7 +126,9 @@ body {
 }
 
 .brand-logo {
-    font-size: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     line-height: 1;
 }
 
@@ -283,6 +285,7 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     min-height: var(--touch-min);
     min-width: var(--touch-min);
     padding: 12px 20px;
@@ -389,7 +392,10 @@ body {
 }
 
 .btn-hero .hero-icon, .btn-hero .action-icon, .btn-action-hero .action-icon {
-    font-size: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
 }
 
 /* ==========================================================================
@@ -703,7 +709,9 @@ body {
 }
 
 .alert-icon {
-    font-size: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     line-height: 1;
     flex-shrink: 0;
 }
@@ -738,6 +746,7 @@ body {
 .badge {
     display: inline-flex;
     align-items: center;
+    gap: 4px;
     padding: 3px 8px;
     font-size: 0.75rem;
     font-weight: 700;
@@ -967,8 +976,10 @@ body {
 }
 
 .auth-icon {
-    font-size: 2.5rem;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
     margin-bottom: 8px;
 }
 
@@ -1130,7 +1141,10 @@ body {
 }
 
 .quick-icon {
-    font-size: 1.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
 }
 
 /* ==========================================================================
@@ -1395,3 +1409,30 @@ body {
     max-width: 720px;
     margin: 0 auto;
 }
+
+/* ==========================================================================
+   Vendored SVG Icon Sprite (PRD v1.5 D26, ADR-008)
+   ========================================================================== */
+.icon {
+    width: 1.125em;
+    height: 1.125em;
+    display: inline-block;
+    vertical-align: -0.18em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.icon-lg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.icon-xl {
+    width: 2.25rem;
+    height: 2.25rem;
+}
+

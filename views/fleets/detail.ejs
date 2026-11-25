@@ -45,7 +45,7 @@
                 <div>
                     <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Owner Phone:</span>
                     <a href="tel:<%= fleet.ownerPhone %>" style="color: var(--color-primary); font-weight: 700; text-decoration: none;">
-                        📞 <%= fleet.ownerPhone %>
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#phone"></use></svg> <%= fleet.ownerPhone %>
                     </a>
                 </div>
                 <div>
@@ -223,7 +223,7 @@
             <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700;">Recent Fuel Dispensation Fills</h2>
                 <a href="/lookup" class="btn btn-primary" style="font-size: 0.875rem; padding: 6px 14px;">
-                    ⛽ Log Fill
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Log Fill
                 </a>
             </header>
 
@@ -266,17 +266,17 @@
                 </div>
             <% } else if (locals.canViewPurchases === false) { %>
                 <div style="text-align: center; padding: 24px; color: var(--color-text-muted);">
-                    <div style="font-size: 2rem; margin-bottom: 8px;">📋</div>
+                    <div style="margin-bottom: 8px;"><svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg#clipboard-list"></use></svg></div>
                     <div>Dispensation transaction log is restricted to Manager and Admin roles.</div>
                     <div style="margin-top: 12px;">
                         <a href="/lookup" class="btn btn-secondary" style="font-size: 0.875rem;">
-                            ⛽ Log Dispensation
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Log Dispensation
                         </a>
                     </div>
                 </div>
             <% } else { %>
                 <div style="text-align: center; padding: 24px; color: var(--color-text-muted);">
-                    <div style="font-size: 2rem; margin-bottom: 8px;">⛽</div>
+                    <div style="margin-bottom: 8px;"><svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg></div>
                     <div>No fuel dispensation fills recorded for this fleet yet.</div>
                     <div style="margin-top: 12px;">
                         <a href="/lookup" class="btn btn-secondary" style="font-size: 0.875rem;">
@@ -290,13 +290,13 @@
         <!-- Navigation Actions -->
         <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 24px;">
             <a href="/reports/top-customers" class="btn btn-secondary">
-                🏆 Top Customers Ranking
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg> Top Customers Ranking
             </a>
             <a href="/fleets" class="btn btn-secondary">
-                📋 All Fleet Accounts
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#clipboard-list"></use></svg> All Fleet Accounts
             </a>
             <a href="/" class="btn btn-secondary">
-                🏠 Back to Dashboard
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
             </a>
         </div>
     </div>

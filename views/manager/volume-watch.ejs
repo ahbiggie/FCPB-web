@@ -28,10 +28,10 @@
             <!-- Filter Tabs -->
             <div class="tabs" style="margin-bottom: 0;">
                 <a href="/volume-watch?filter=uncontacted" class="tab-item <%= currentFilter === 'uncontacted' ? 'active' : '' %>" style="min-height: 48px; line-height: 46px;">
-                    ⚠️ Needs Outreach (<%= uncontacted48hCount %>)
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg> Needs Outreach (<%= uncontacted48hCount %>)
                 </a>
                 <a href="/volume-watch?filter=all" class="tab-item <%= currentFilter === 'all' ? 'active' : '' %>" style="min-height: 48px; line-height: 46px;">
-                    📋 All Attention Accounts (<%= totalNeedingAttention %>)
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#clipboard-list"></use></svg> All Attention Accounts (<%= totalNeedingAttention %>)
                 </a>
             </div>
         </div>
@@ -76,7 +76,7 @@
 
                                 <% if (r.openVoucher) { %>
                                     <span class="badge badge-info" style="font-size: 0.75rem;">
-                                        🎟️ <%= r.openVoucher.litresOff %> L voucher active
+                                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#ticket"></use></svg> <%= r.openVoucher.litresOff %> L voucher active
                                     </span>
                                 <% } %>
                             </div>
@@ -99,7 +99,7 @@
                             <div>
                                 <span style="color: var(--color-text-muted);">Contact Status:</span>
                                 <% if (r.needsContact) { %>
-                                    <strong style="color: var(--color-danger);">⚠️ Needs Outreach</strong>
+                                    <strong style="color: var(--color-danger);"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg> Needs Outreach</strong>
                                 <% } else { %>
                                     <strong style="color: var(--color-success);">✓ Contacted recently</strong>
                                 <% } %>
@@ -121,7 +121,7 @@
                         <!-- Proactive Contact Logging Form (PRD F14-AC4) -->
                         <details style="border-top: 1px solid var(--color-border); padding-top: 10px;">
                             <summary style="font-size: 0.875rem; font-weight: 700; color: var(--color-primary); cursor: pointer; min-height: 48px; line-height: 48px;">
-                                📞 Log Proactive Fleet Contact
+                                <svg class="icon" aria-hidden="true"><use href="/icons.svg#phone"></use></svg> Log Proactive Fleet Contact
                             </summary>
 
                             <form action="/volume-watch/contact" method="POST" style="margin-top: 12px;">
@@ -133,11 +133,11 @@
                                     <div class="form-group" style="margin-bottom: 0;">
                                         <label class="form-label" style="font-size: 0.75rem;">Touchpoint Type</label>
                                         <select name="type" class="form-select" style="min-height: 48px;">
-                                            <option value="call">📞 Phone Call</option>
-                                            <option value="visit">🚗 Forecourt Visit</option>
-                                            <option value="meeting">🤝 In-Person Meeting</option>
-                                            <option value="sms">💬 SMS Outreach</option>
-                                            <option value="note">📝 Internal Note</option>
+                                            <option value="call">Phone Call</option>
+                                            <option value="visit">Forecourt Visit</option>
+                                            <option value="meeting">In-Person Meeting</option>
+                                            <option value="sms">SMS Outreach</option>
+                                            <option value="note">Internal Note</option>
                                             <option value="other">Other</option>
                                         </select>
                                     </div>
@@ -185,7 +185,7 @@
             </div>
         <% } else { %>
             <div class="card" style="text-align: center; padding: 40px 20px;">
-                <div style="font-size: 2.5rem; margin-bottom: 8px;">🎉</div>
+                <div style="margin-bottom: 8px; color: var(--color-success);"><svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg#award"></use></svg></div>
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 4px;">
                     All Fleets Healthy & Up to Date!
                 </h2>

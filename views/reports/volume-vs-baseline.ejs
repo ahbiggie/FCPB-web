@@ -16,7 +16,7 @@
                 </div>
                 <div>
                     <a href="/reports/top-customers" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
-                        🏆 Top Customers
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg> Top Customers
                     </a>
                 </div>
             </div>
@@ -98,7 +98,7 @@
                                         </div>
                                         <% if (w.missingReadings) { %>
                                             <span class="badge badge-warning" style="font-size: 0.6875rem; margin-top: 2px;">
-                                                ⚠️ <%= w.missingDaysCount %> missing day(s)
+                                                <svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg> <%= w.missingDaysCount %> missing day(s)
                                             </span>
                                         <% } %>
                                     </td>
@@ -176,10 +176,10 @@
 
         <div style="margin-top: 20px; text-align: center; display: flex; gap: 12px; justify-content: center;">
             <a href="/today" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
-                📊 Today Summary
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg> Today Summary
             </a>
             <a href="/" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
-                🏠 Back to Dashboard
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
             </a>
         </div>
     </div>
