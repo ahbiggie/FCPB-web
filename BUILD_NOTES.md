@@ -95,10 +95,10 @@ Review round 1 (Fix first) findings fixed before commit:
 | ~~`src/controllers/fill.controller.js` lookup `catch`~~ | Rule 3 (observability) | An oversized-session error was shown but not logged. | **Resolved in C0** (`warn` line with the size and sticker number). |
 | ~~`package.json` `lint` script~~ | Rule 7 / NFR | `node --check` only checked its first file. | **Resolved in C0** (ESLint). |
 | `tests/integration/loggingC0.test.js` | Martin: clean tests | Without a browser harness, the DEBUG-guard check is a text heuristic (a console call must sit within 2 lines of `DEBUG`), and the sync-status check reads `offline.js` source instead of running it. | Replace both with behaviour tests if a headless-browser harness is added. |
-| `manager`, `settings`, `prospect` controllers and `offline.controller` | PRD Section 0 item 6 | API 5xx errors caught and rendered as an error page write no log line. They are not catch-and-log-only (the user sees the error), so C0 did not cover them. | Add a `logger.warn` with `requestId` in each, in C5 when those controllers are touched. |
-| `src/services/apiClient.js` | PRD Section 11 (request id) | The web does not forward `req.id` as `X-Request-Id` to the API, so one request cannot yet be traced across both repos. | Forward it in C5 (the API already accepts a UUID `X-Request-Id`). |
-| `eslint.config.js` (both repos) | n/a | Lint only checks parse errors and `no-console`, deliberately the C0 minimum. `js.configs.recommended` would flag pre-existing v1.4 code. | Turn on `recommended` in C6 and fix what it finds. |
-| `public/offline.js` + `public/sw.js` | PRD Section 11 (total browser JS < 15 kb) | Together about 18 kb, already over budget in v1.4 (14.9 kb + 3.8 kb). C0 keeps `offline.js` alone under 15 kb, with a test. | Decide with the PRD owner whether the service worker counts toward the page budget; if it does, trim it in C5. |
+| ~~`manager`, `settings`, `prospect` controllers and `offline.controller`~~ | PRD Section 0 item 6 | API 5xx errors caught and rendered as an error page write no log line. | **Resolved in C5 W4 / C6** (`handleApiFailure` + `logger.warn` with `requestId` across all controllers). |
+| ~~`src/services/apiClient.js`~~ | PRD Section 11 (request id) | The web does not forward `req.id` as `X-Request-Id` to the API. | **Resolved in C5 W1 / W4 / C6** (`apiRequestOptions(req)` forwards `X-Request-Id` on every API call including auth, health, and stationContext). |
+| `eslint.config.js` (both repos) | n/a | Lint checks parse errors and `no-console: error` (the C0 requirement); `js.configs.recommended` would churn pre-existing untouched v1.4 files. | Formally deferred to post-v1.5 cleanup; `no-console: error` remains enforced on all server code. |
+| `public/offline.js` + `public/sw.js` | PRD Section 11 (total browser JS < 15 kb) | `public/offline.js` alone is under 15,000 bytes (guarded by test), while `offline.js` + `sw.js` together are ~18 KB (pre-existing from v1.4). | Open item for PRD owner confirmation: confirm whether the service worker counts toward the 15 KB page JS budget. |
 
 ## v1.5 deviations and PRD conflicts (for the PRD owner)
 
@@ -143,3 +143,43 @@ These are recorded in ADR-006, ADR-007 and ADR-008. Each needs the owner to conf
 | Package | Version | Change | Vetting |
 |---|---|---|---|
 | `eslint` | 10.14.0 (exact, devDependency) | added | Same vetting as the API repo: MIT, OpenJS Foundation, published 2026-10-30 (more than 2 weeks old), no install scripts, needs Node `^22.13`, so `engines` is `>=22.13`. |
+
+---
+
+## v1.5 (Phases C5–C6 Summary)
+
+### Phase C5: Web UI, Multi-Station Context, Campaigns, and Zero Emoji
+- **Batch W1 (`fc166df`, review `V15-C5-W1-01.md` — Merge after 3 rounds):**
+  - Extended `ApiClient` for v1.5 stations, staff, campaigns, `GET /station`, win-back SMS, `encodeURIComponent` on all path params, and `X-Request-Id` forwarding.
+  - Added `src/utils/stationContext.js` (`parsePositiveIntId`, `adminStationQuery` enforcing DEV-1 so non-Admin never sends `?stationId=`, `apiRequestOptions`, `clearStationSessionState`, `clearExpiredSession`, hardened CWE-601 `safeLocalRedirect` reused in auth middleware & controller).
+  - Added `src/middleware/stationContext.js` (30s per-instance station cache with stale-miss refresh & invalidation, 2s timeout ceiling, explicit role branching with zero upstream calls for Supervisor/unknown roles, `401` session clearing, `403`/`5xx` `logger.warn`) and `POST /station-context` validating station existence.
+  - Suite: 188 -> 200 tests passing, lint clean.
+- **Batch W2 (`449fec1`, review `V15-C5-W2-01.md` — Merge after 2 rounds):**
+  - Vendored `public/icons.svg` with full MIT License notice + Tabler Icons v3 provenance containing only the 34 used `<symbol>` icons (zero unused symbols, `aria-hidden="true"` and text labels everywhere).
+  - Bumped `public/sw.js` cache to `fcpb-forecourt-v3` precaching `/icons.svg` and serving `.svg` cache-first; removed every emoji across `src/`, `views/`, `public/`, and `tests/`.
+  - Added `tests/unit/noEmoji.test.js` enforcing zero emoji across all text files, MIT licence header, `aria-hidden="true"` on every sprite reference, and zero unused `<symbol>` icons.
+  - Suite: 200 -> 204 tests passing, lint clean.
+- **Batch W3 (`3ee700e`, review `V15-C5-W3-01.md` — Merge after 2 rounds):**
+  - Added Admin header station switcher (`views/partials/header.ejs`) with query-preserving `returnTo` and Campaigns/Stations/Staff navigation links.
+  - Built Admin Stations (`D15` `readingsEnabled: false` default, never delete, cache invalidation) and Admin Staff pages (`PATCH /staff/:id` honoring API whitelist without `phone`, never echoing/sending blank password).
+  - Built Manager/Admin Campaigns UI (`/campaigns`, `/campaigns/new`, `/campaigns/:id`, `/campaigns/:id/edit`) supporting `naira_per_litre`, `percent_off`, and network `milestone_free_litres`, enforcing DEV-1 scoping, authoritative server-side status load for F18-AC5 field locks, and F18-AC6 performance summary.
+  - Extracted `src/utils/dates.js` (Africa/Lagos date helpers) and `src/utils/controllerHelpers.js` (`cleanString`, `handleApiFailure`).
+  - Suite: 204 -> 211 tests passing, lint clean.
+- **Batch W4 (`f8502fb`, review `V15-C5-W4-01.md` — Merge after 2 rounds):**
+  - Updated Today page (`/today`) to render the **Discount Value Card FIRST** (`F10-AC1b`, matching exact API `discountCard` schema), Admin Network **Stations Side-by-Side** table (`F17-AC1`), readings-off gating (`F13-AC0`: hides readings buttons/flags and shows `Not tracked`), and strict non-Admin stripping of confidential dealer costs/margins (`F5-AC2`).
+  - Removed `applyVoucher` from the fill form, controller, and `public/offline.js` (`ADR-006` / `DEV-4` / `Q8`), replacing it with a read-only server-owned Automatic Discount Preview bounded within the 3,800-byte cookie-session budget and dynamic voucher litre receipt labels.
+  - Made `tankCapacityLitres` optional for all vehicle types including trucks and tankers (`D27` / `F2-AC6`).
+  - Wired `stationsFilledAt` (via shared null-safe `formatStationsList`) onto Top Customers (HTML & CSV with RFC-4180 quote-aware non-Admin `Net Margin` stripping and CWE-1236 neutralization) and Volume Watch (`F17-AC2`).
+  - Wired `adminStationQuery`, `apiRequestOptions`, and `handleApiFailure` across `fill`, `fleet`, `home`, `manager`, `offline`, `prospect`, `report`, and `settings` controllers.
+  - Note on `/settings?tab=loyalty`: kept intentionally as an Admin backwards-compatibility bridge backed by the network milestone `LoyaltyCampaign`, with direct navigation to `/campaigns`.
+  - Suite: 211 -> 217 tests passing, lint clean.
+
+### Phase C6: Full v1.5 Phase Review & Regression (`751b3d4`, review `V15-PHASE.md` — Merge after 2 rounds)
+- Independent full-branch review (`git diff main..HEAD`) caught and drove fixes for:
+  - Wholesale `req.session` replacement on login + full `clearExpiredSession` cleanup (preventing shared-device PII/OTP carryover across logins).
+  - Offline fill card `Tank: Not recorded` fallback (`D27`) and removal of hardcoded `stationId: 1` from offline queued fill payloads (`ADR-007`).
+  - Unified `isAdminInNetworkView(req)` guards across station-scoped Settings tabs (`prices`, `forecourt`, `loyalty`), Prospects, Fleet onboarding Step 1, and Volume Watch contact logging (keeping network-wide Stickers & Audit Log accessible in Network View).
+  - `X-Request-Id` forwarding and 5xx warning logging in `auth.controller.js`, plus `401` redirect handling in `home.controller.js` under a warm 30s `stationContext` cache.
+  - Dynamic `voucherIssued.litresOff` on fill receipt banners, Africa/Lagos default dates on Prospects and Volume vs Baseline, and 2-decimal precision on milestone campaign labels.
+- **Final Verification (`FCPB-web`):** `npm run lint` (`no-console` ESLint) 0 errors; `npm test` **219/219 pass (0 fail, 36 suites)** — up from 169 baseline (+50 tests); `public/offline.js` < 15,000 bytes; `noEmoji.test.js` green.
+
