@@ -558,11 +558,11 @@ describe('Forecourt Offline Cache, Queue & Sync Tests (Layer W4 - PRD F15, D13, 
             assert.match(content, /id="offPlateConfirm"/);
         });
 
-        it('verifies fill-form.ejs tags voucher toggle with voucher-section selector (PRD D17)', async () => {
+        it('verifies fill-form.ejs renders read-only discount-preview-section with no applyVoucher toggle (PRD D17, ADR-006)', async () => {
             const fillFormPath = path.resolve(process.cwd(), 'views/fill/fill-form.ejs');
             const content = fs.readFileSync(fillFormPath, 'utf8');
-            assert.match(content, /id="voucher-section"/);
-            assert.match(content, /class="[^"]*voucher-toggle-section[^"]*"/);
+            assert.match(content, /id="discount-preview-section"/);
+            assert.doesNotMatch(content, /name="applyVoucher"/);
         });
     });
 
@@ -586,11 +586,11 @@ describe('Forecourt Offline Cache, Queue & Sync Tests (Layer W4 - PRD F15, D13, 
             assert.match(content, /\/offline\/sticker-cache/, 'ADR-003: client must fetch proxy cache');
         });
 
-        it('suppresses vouchers when offline (PRD D17)', () => {
+        it('hides server discount preview when offline and never references applyVoucher (PRD D17, ADR-006)', () => {
             const offlineJsPath = path.resolve(process.cwd(), 'public/offline.js');
             const content = fs.readFileSync(offlineJsPath, 'utf8');
-            assert.match(content, /voucher/i);
-            assert.match(content, /applyVoucher/);
+            assert.doesNotMatch(content, /applyVoucher/, 'ADR-006 / DEV-4: offline.js must never reference applyVoucher');
+            assert.match(content, /discount-preview-section/);
             assert.match(content, /style\.display = on \? '' : 'none'/);
         });
 

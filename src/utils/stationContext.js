@@ -148,3 +148,29 @@ export function safeLocalRedirect(rawUrl, fallback = '/') {
         return fallback;
     }
 }
+
+/**
+ * Formats a `stationsFilledAt` array from API reports (`[{ stationId, stationName }]` or strings)
+ * defensively without crashing on null entries or missing names (Rule 2 & Rule 4).
+ *
+ * @param {Array} stations
+ * @param {string} [separator=', ']
+ * @returns {string}
+ */
+export function formatStationsList(stations, separator = ', ') {
+    if (!Array.isArray(stations) || stations.length === 0) {
+        return '';
+    }
+    return stations
+        .map((s) => {
+            if (s && typeof s === 'object') {
+                const name = s.stationName || s.name;
+                if (name) return String(name).trim();
+                const id = s.stationId ?? s.id;
+                return id != null ? `Station #${id}` : '';
+            }
+            return typeof s === 'string' || typeof s === 'number' ? String(s).trim() : '';
+        })
+        .filter(Boolean)
+        .join(separator);
+}

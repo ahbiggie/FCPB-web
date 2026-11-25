@@ -131,15 +131,14 @@
                         <span class="input-addon input-addon-append">Litres</span>
                     </div>
 
-                    <!-- Live Cost Preview -->
+                    <!-- Live Cost Preview (gross estimate; final best discount computed by server per ADR-006) -->
                     <div id="costPreview" class="cost-preview-box" aria-live="polite">
                         <div>
-                            <span style="color: var(--color-text-muted);">Estimated Total:</span>
+                            <span style="color: var(--color-text-muted);">Estimated Gross:</span>
                             <span id="previewGross" style="font-weight: 600;">₦0.00</span>
-                            <span id="previewDiscountLine" style="color: #b45309; display: none;"> (-₦0.00 discount)</span>
                         </div>
                         <div class="cost-preview-total">
-                            To Pay: <span id="previewNet">₦0.00</span>
+                            Before Discount: <span id="previewNet">₦0.00</span>
                         </div>
                     </div>
                 </div>
@@ -206,25 +205,48 @@
                     <span class="form-hint">Selected driver will receive an automated SMS fill receipt.</span>
                 </div>
 
-                <!-- 7. 5 L Reward Voucher Redemption Toggle -->
-                <% const hasOpenVoucher = (card?.loyalty?.openVouchers && card.loyalty.openVouchers.length > 0) || (locals.hasOpenVoucher); %>
-                <% if (hasOpenVoucher) { %>
-                    <%
-                        const voucherChecked = locals.formData
-                            ? Boolean(formData.applyVoucher === 'true' || formData.applyVoucher === true || formData.applyVoucher === 'on' || formData.applyVoucher === '1')
-                            : true;
-                    %>
-                    <div class="form-group voucher-toggle-section" id="voucher-section" style="margin-top: 20px;">
-                        <label class="checkbox-card" style="border: 2px solid #b45309; background-color: #fffbeb;">
-                            <input type="checkbox"
-                                   id="applyVoucher"
-                                   name="applyVoucher"
-                                   value="true"
-                                   <%= voucherChecked ? 'checked' : '' %>>
-                            <span class="checkbox-label" style="color: #92400e;">
-                                <svg class="icon" aria-hidden="true"><use href="/icons.svg#gift"></use></svg> <strong>Apply 5 L Reward Voucher</strong> — Redeem earned milestone discount on this fill!
-                            </span>
-                        </label>
+                <!-- 7. Server-Owned Automatic Discount Preview (PRD F6, F18, D24, ADR-006) -->
+                <%
+                    const openVouchers = Array.isArray(card?.loyalty?.openVouchers) ? card.loyalty.openVouchers : [];
+                    const activeCampaigns = Array.isArray(card?.loyalty?.activeCampaigns) ? card.loyalty.activeCampaigns : [];
+                    const moreVouchersCount = Number(card?.loyalty?.moreVouchersCount || 0);
+                    const moreCampaignsCount = Number(card?.loyalty?.moreCampaignsCount || 0);
+                %>
+                <% if (openVouchers.length > 0 || activeCampaigns.length > 0) { %>
+                    <div class="form-group" id="discount-preview-section" style="margin-top: 20px; border: 2px solid #b45309; background-color: #fffbeb; border-radius: var(--radius-md); padding: 14px;">
+                        <div style="font-weight: 800; color: #92400e; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#gift"></use></svg>
+                            <span>Automatic Discount Available</span>
+                        </div>
+                        <p style="font-size: 0.8125rem; color: #78350f; margin-bottom: 8px;">
+                            Best single discount is applied automatically by the server on submit (no stacking).
+                        </p>
+                        <ul style="margin: 0 0 0 18px; font-size: 0.875rem; color: #78350f;">
+                            <% openVouchers.forEach(function(v) { %>
+                                <li>
+                                    <strong><%= v.litresOff ? `${v.litresOff} L ` : '' %>Reward Voucher</strong><% if (v.product) { %> (<%= v.product %>)<% } %>
+                                </li>
+                            <% }); %>
+                            <% if (moreVouchersCount > 0) { %>
+                                <li>+<%= moreVouchersCount %> more open voucher(s)</li>
+                            <% } %>
+                            <% activeCampaigns.forEach(function(c) { %>
+                                <li>
+                                    <strong><%= c.name %></strong>:
+                                    <% if (c.rewardType === 'naira_per_litre') { %>
+                                        ₦<%= Number(c.value || 0).toFixed(2) %>/L off
+                                    <% } else if (c.rewardType === 'percent_off') { %>
+                                        <%= Number(c.value || 0).toFixed(2) %>% off
+                                    <% } else { %>
+                                        Milestone campaign
+                                    <% } %>
+                                    (<%= c.product === 'both' ? 'PMS & AGO' : c.product %>)
+                                </li>
+                            <% }); %>
+                            <% if (moreCampaignsCount > 0) { %>
+                                <li>+<%= moreCampaignsCount %> more active campaign(s)</li>
+                            <% } %>
+                        </ul>
                     </div>
                 <% } %>
 
@@ -259,10 +281,8 @@
     (function() {
         var litresInput = document.getElementById('litres');
         var productRadios = document.querySelectorAll('input[name="product"]');
-        var voucherToggle = document.getElementById('applyVoucher');
         var previewGross = document.getElementById('previewGross');
         var previewNet = document.getElementById('previewNet');
-        var previewDiscountLine = document.getElementById('previewDiscountLine');
         var pumpSelect = document.getElementById('pumpNumber');
 
         function getActivePrice() {
@@ -273,24 +293,11 @@
         function updateCalculations() {
             var litres = Number(litresInput ? litresInput.value : 0) || 0;
             var price = getActivePrice();
-            var applyVoucher = voucherToggle && voucherToggle.checked;
-
             var gross = litres * price;
-            var discountLitres = (applyVoucher && litres >= 5) ? 5 : (applyVoucher ? litres : 0);
-            var discount = discountLitres * price;
-            var net = Math.max(0, gross - discount);
+            var formatted = '₦' + gross.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-            if (previewGross) previewGross.textContent = '₦' + gross.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            if (previewNet) previewNet.textContent = '₦' + net.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-            if (previewDiscountLine) {
-                if (discount > 0) {
-                    previewDiscountLine.style.display = 'inline';
-                    previewDiscountLine.textContent = ' (-₦' + discount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' voucher discount)';
-                } else {
-                    previewDiscountLine.style.display = 'none';
-                }
-            }
+            if (previewGross) previewGross.textContent = formatted;
+            if (previewNet) previewNet.textContent = formatted;
         }
 
         function filterPumps() {
@@ -312,7 +319,6 @@
         }
 
         if (litresInput) litresInput.addEventListener('input', updateCalculations);
-        if (voucherToggle) voucherToggle.addEventListener('change', updateCalculations);
         productRadios.forEach(function(r) {
             r.addEventListener('change', function() {
                 updateCalculations();

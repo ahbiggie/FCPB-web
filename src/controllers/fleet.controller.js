@@ -1,6 +1,8 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { calculatePoolLevel } from '../utils/loyalty.js';
+import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import { handleApiFailure } from '../utils/controllerHelpers.js';
 import logger from '../utils/logger.js';
 
 const VALID_OWNER_TYPES = ['company', 'individual'];
@@ -24,7 +26,12 @@ export function createFleetController(apiClient = defaultApiClient) {
 
             if (prospectId && token && (!formData.companyName || formData.prospectId !== prospectId)) {
                 try {
-                    const prospectRes = await apiClient.prospects.getById(token, prospectId);
+                    const prospectRes = await apiClient.prospects.getById(
+                        token,
+                        prospectId,
+                        adminStationQuery(req),
+                        apiRequestOptions(req),
+                    );
                     const prospect = prospectRes?.data || prospectRes;
                     if (prospect) {
                         formData = {
@@ -38,6 +45,9 @@ export function createFleetController(apiClient = defaultApiClient) {
                         };
                     }
                 } catch (err) {
+                    if (err?.statusCode === 401 && handleApiFailure(req, res, err, 'fleet.showWizardStep1')) {
+                        return undefined;
+                    }
                     // Documented default (Rule 3): the wizard opens blank and says so, so the
                     // supervisor types the details instead of losing the onboarding.
                     logger.warn('onboarding: prospect prefill failed', { requestId: req.id, prospectId, err });
@@ -122,16 +132,21 @@ export function createFleetController(apiClient = defaultApiClient) {
             }
 
             try {
-                const apiRes = await apiClient.fleets.create(token, {
-                    companyName: companyName.trim(),
-                    ownerName: ownerName.trim(),
-                    ownerPhone: ownerPhone.trim(),
-                    ownerType,
-                    operatingPattern,
-                    vehicleCountDeclared: Math.max(1, Number(vehicleCountDeclared) || 1),
-                    productsUsed: parsedProducts,
-                    prospectId: prospectId ? Number(prospectId) : undefined,
-                });
+                const apiRes = await apiClient.fleets.create(
+                    token,
+                    {
+                        companyName: companyName.trim(),
+                        ownerName: ownerName.trim(),
+                        ownerPhone: ownerPhone.trim(),
+                        ownerType,
+                        operatingPattern,
+                        vehicleCountDeclared: Math.max(1, Number(vehicleCountDeclared) || 1),
+                        productsUsed: parsedProducts,
+                        prospectId: prospectId ? Number(prospectId) : undefined,
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 const fleet = apiRes?.data?.fleet || apiRes?.data || apiRes;
                 const devOtpCode = apiRes?.data?.otp?.code || null;
@@ -148,6 +163,7 @@ export function createFleetController(apiClient = defaultApiClient) {
 
                 return res.redirect('/fleets/new/step-2');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fleet.handleWizardStep1')) return undefined;
                 const statusCode = err.statusCode || 400;
                 return res.status(statusCode).render('fleets/wizard-step1', {
                     title: 'New Fleet Onboarding | Step 1',
@@ -193,15 +209,19 @@ export function createFleetController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.fleets.verifyOtp(token, onboarding.fleetId, {
-                    code: code.trim(),
-                });
+                await apiClient.fleets.verifyOtp(
+                    token,
+                    onboarding.fleetId,
+                    { code: code.trim() },
+                    apiRequestOptions(req),
+                );
 
                 req.session.onboarding.step = 3;
                 req.session.onboarding.otpVerified = true;
 
                 return res.redirect('/fleets/new/step-3');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fleet.handleWizardStep2')) return undefined;
                 return res.status(err.statusCode || 400).render('fleets/wizard-step2', {
                     title: 'New Fleet Onboarding | Step 2 (Verify Phone)',
                     errorMessage: err.message || 'Invalid or expired verification code.',
@@ -222,7 +242,7 @@ export function createFleetController(apiClient = defaultApiClient) {
             const token = getSessionToken(req);
 
             try {
-                const apiRes = await apiClient.fleets.sendOtp(token, onboarding.fleetId);
+                const apiRes = await apiClient.fleets.sendOtp(token, onboarding.fleetId, apiRequestOptions(req));
                 const devOtpCode = apiRes?.data?.code || apiRes?.code || null;
                 if (devOtpCode) {
                     req.session.onboarding.devOtpCode = devOtpCode;
@@ -231,6 +251,7 @@ export function createFleetController(apiClient = defaultApiClient) {
                 req.session.flashSuccess = 'A new 6-digit verification code has been sent via SMS.';
                 return res.redirect('/fleets/new/step-2');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fleet.handleResendOtp')) return undefined;
                 req.session.flashError = err.message || 'Failed to resend SMS code. Please wait a minute and try again.';
                 return res.redirect('/fleets/new/step-2');
             }
@@ -278,15 +299,19 @@ export function createFleetController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.fleets.recordConsent(token, onboarding.fleetId, {
-                    consentVersion: '1.0',
-                });
+                await apiClient.fleets.recordConsent(
+                    token,
+                    onboarding.fleetId,
+                    { consentVersion: '1.0' },
+                    apiRequestOptions(req),
+                );
 
                 req.session.onboarding.step = 4;
                 req.session.onboarding.consented = true;
 
                 return res.redirect('/fleets/new/step-4');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fleet.handleWizardStep3')) return undefined;
                 return res.status(err.statusCode || 400).render('fleets/wizard-step3', {
                     title: 'New Fleet Onboarding | Step 3 (NDPA Consent)',
                     errorMessage: err.message || 'Failed to record NDPA consent.',
@@ -374,29 +399,37 @@ export function createFleetController(apiClient = defaultApiClient) {
                 });
             }
 
-            // Tank capacity required for truck and tanker (PRD F2-AC6, D23)
-            const isTruckOrTanker = vehicleType === 'truck' || vehicleType === 'tanker';
-            const parsedCapacity = tankCapacityLitres ? Number(tankCapacityLitres) : null;
+            // PRD v1.5 D27 / F2-AC6: tank capacity is optional for ALL vehicle types (including trucks
+            // and tankers). Validate 1..60,000 L only when a value is supplied.
+            const rawCap = tankCapacityLitres !== undefined && tankCapacityLitres !== null
+                ? String(tankCapacityLitres).trim()
+                : '';
+            const parsedCapacity = rawCap !== '' ? Number(rawCap) : null;
 
-            if (isTruckOrTanker && (!parsedCapacity || parsedCapacity <= 0 || parsedCapacity > 60000)) {
+            if (parsedCapacity !== null && (!Number.isFinite(parsedCapacity) || parsedCapacity < 1 || parsedCapacity > 60000)) {
                 return res.status(400).render('fleets/wizard-step4', {
                     title: 'New Fleet Onboarding | Step 4 (Register Vehicle)',
-                    errorMessage: 'Tank capacity in litres is required for trucks and tankers (1–60,000 L).',
+                    errorMessage: 'Tank capacity in litres must be between 1 and 60,000 L (or leave blank).',
                     onboarding,
                     formData: req.body,
                 });
             }
 
             try {
-                const apiRes = await apiClient.fleets.addVehicle(token, onboarding.fleetId, {
-                    plateNumber: plateNumber.trim().toUpperCase(),
-                    vehicleType,
-                    usageCategory,
-                    defaultProduct,
-                    tankCapacityLitres: parsedCapacity,
-                    make: make ? make.trim() : undefined,
-                    colour: colour ? colour.trim() : undefined,
-                });
+                const apiRes = await apiClient.fleets.addVehicle(
+                    token,
+                    onboarding.fleetId,
+                    {
+                        plateNumber: plateNumber.trim().toUpperCase(),
+                        vehicleType,
+                        usageCategory,
+                        defaultProduct,
+                        tankCapacityLitres: parsedCapacity,
+                        make: make ? make.trim() : undefined,
+                        colour: colour ? colour.trim() : undefined,
+                    },
+                    apiRequestOptions(req),
+                );
 
                 const vehicle = apiRes?.data?.vehicleJson || apiRes?.data || apiRes;
                 const poolLevel = vehicle.poolLevel || calculatePoolLevel(onboarding.ownerType, usageCategory);
@@ -409,6 +442,7 @@ export function createFleetController(apiClient = defaultApiClient) {
 
                 return res.redirect('/fleets/new/step-5');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fleet.handleWizardStep4')) return undefined;
                 return res.status(err.statusCode || 400).render('fleets/wizard-step4', {
                     title: 'New Fleet Onboarding | Step 4 (Register Vehicle)',
                     errorMessage: err.message || 'Failed to register vehicle. Please check plate number.',
@@ -483,18 +517,19 @@ export function createFleetController(apiClient = defaultApiClient) {
             const cleanSticker = stickerNumber.trim().replace(/^#/, '');
 
             try {
+                const reqOpts = apiRequestOptions(req);
                 // 1. Add Driver
                 await apiClient.fleets.addDriver(token, onboarding.fleetId, {
                     fullName: driverName.trim(),
                     phone: driverPhone.trim(),
                     vehicleIds: [onboarding.vehicleId],
                     defaultVehicleId: onboarding.vehicleId,
-                });
+                }, reqOpts);
 
                 // 2. Bind Sticker
                 await apiClient.stickers.bind(token, cleanSticker, {
                     vehicleId: onboarding.vehicleId,
-                });
+                }, reqOpts);
 
                 // 3. Save completion summary
                 const formattedSticker = /^\d+$/.test(cleanSticker)
@@ -518,6 +553,7 @@ export function createFleetController(apiClient = defaultApiClient) {
 
                 return res.redirect('/fleets/new/success');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fleet.handleWizardStep5')) return undefined;
                 return res.status(err.statusCode || 400).render('fleets/wizard-step5', {
                     title: 'New Fleet Onboarding | Step 5 (Driver & Sticker)',
                     errorMessage: err.message || 'Failed to bind sticker or register driver. Please check sticker number.',
@@ -560,8 +596,9 @@ export function createFleetController(apiClient = defaultApiClient) {
             }
 
             try {
+                const reqOpts = apiRequestOptions(req);
                 // Fetch fleet details from API (vehicles, drivers, status)
-                const fleetRes = await apiClient.fleets.getById(token, fleetId);
+                const fleetRes = await apiClient.fleets.getById(token, fleetId, reqOpts);
                 const fleet = fleetRes?.data || fleetRes;
 
                 if (!fleet || !fleet.id) {
@@ -586,15 +623,25 @@ export function createFleetController(apiClient = defaultApiClient) {
                 const canViewPurchases = ['manager', 'admin'].includes(userRole);
                 if (canViewPurchases) {
                     try {
-                        const purchasesRes = await apiClient.purchases.listPurchases(token, {
-                            fleetAccountId: fleetId,
-                            limit: 10,
-                        });
+                        const purchasesRes = await apiClient.purchases.listPurchases(
+                            token,
+                            adminStationQuery(req, { fleetAccountId: fleetId, limit: 10 }),
+                            reqOpts,
+                        );
                         recentFills = Array.isArray(purchasesRes?.data)
                             ? purchasesRes.data
                             : (Array.isArray(purchasesRes) ? purchasesRes : []);
                     } catch (err) {
+                        if (err?.statusCode === 401 && handleApiFailure(req, res, err, 'fleet.showFleetDetail.purchases')) {
+                            return undefined;
+                        }
                         // Non-fatal: manager/admin can still inspect fleet details even if recent fills service is unavailable
+                        logger.warn('fleet.showFleetDetail: failed to load recent fills', {
+                            requestId: req.id,
+                            fleetId,
+                            statusCode: err?.statusCode ?? null,
+                            err,
+                        });
                         recentFills = [];
                     }
                 }
@@ -607,6 +654,7 @@ export function createFleetController(apiClient = defaultApiClient) {
                     canViewPurchases,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fleet.showFleetDetail')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('error', {
                     title: statusCode === 404 ? 'Fleet Not Found' : 'Error Retrieving Fleet',
@@ -624,7 +672,7 @@ export function createFleetController(apiClient = defaultApiClient) {
             const { search = '', page = 1 } = req.query;
 
             try {
-                const apiRes = await apiClient.fleets.list(token, { search, page });
+                const apiRes = await apiClient.fleets.list(token, { search, page }, apiRequestOptions(req));
                 const data = apiRes?.data || apiRes || {};
                 const fleets = Array.isArray(data.fleets) ? data.fleets : (Array.isArray(data) ? data : []);
 
@@ -638,6 +686,7 @@ export function createFleetController(apiClient = defaultApiClient) {
                     user: req.session?.user || null,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fleet.listFleets')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('fleets/index', {
                     title: 'Commercial Fleet Accounts | Fuel Fleet Loyalty',

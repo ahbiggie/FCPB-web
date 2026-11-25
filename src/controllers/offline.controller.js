@@ -1,5 +1,7 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
+import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import logger from '../utils/logger.js';
 
 export function createOfflineController(apiClient = defaultApiClient) {
     return {
@@ -13,7 +15,7 @@ export function createOfflineController(apiClient = defaultApiClient) {
             const ifNoneMatch = req.headers['if-none-match'] || null;
 
             try {
-                const apiRes = await apiClient.offline.getStickerCache(token, ifNoneMatch);
+                const apiRes = await apiClient.offline.getStickerCache(token, ifNoneMatch, apiRequestOptions(req));
 
                 // If API returned 304 Not Modified
                 if (apiRes?.notModified || apiRes?.status === 304) {
@@ -40,6 +42,9 @@ export function createOfflineController(apiClient = defaultApiClient) {
                     return res.status(304).end();
                 }
                 const statusCode = err.statusCode || 500;
+                if (statusCode >= 500) {
+                    logger.warn('offline.getStickerCache: upstream API failure', { requestId: req.id, statusCode, err });
+                }
                 return res.status(statusCode).json({
                     success: false,
                     error: err.message || 'Failed to retrieve offline sticker cache.',
@@ -79,7 +84,12 @@ export function createOfflineController(apiClient = defaultApiClient) {
             }
 
             try {
-                const apiRes = await apiClient.purchases.syncPurchases(token, { items });
+                const apiRes = await apiClient.purchases.syncPurchases(
+                    token,
+                    { items },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
                 const result = apiRes?.data || apiRes || {};
 
                 return res.status(200).json({
@@ -88,6 +98,9 @@ export function createOfflineController(apiClient = defaultApiClient) {
                 });
             } catch (err) {
                 const statusCode = err.statusCode || 500;
+                if (statusCode >= 500) {
+                    logger.warn('offline.syncPurchases: upstream API failure', { requestId: req.id, statusCode, err });
+                }
                 return res.status(statusCode).json({
                     success: false,
                     error: err.message || 'Failed to synchronize offline purchases.',

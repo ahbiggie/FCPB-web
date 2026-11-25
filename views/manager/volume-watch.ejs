@@ -57,6 +57,10 @@
                                     <% if (r.plateNumber || r.vehiclePlate) { %>
                                         · <strong>Vehicle: <%= r.plateNumber || r.vehiclePlate %></strong>
                                     <% } %>
+                                    <% const stationsText = typeof formatStationsList === 'function' ? formatStationsList(r.stationsFilledAt) : ''; %>
+                                    <% if (stationsText) { %>
+                                        · Stations: <strong><%= stationsText %></strong>
+                                    <% } %>
                                 </div>
                             </div>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">

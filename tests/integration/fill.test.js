@@ -182,10 +182,13 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
                         };
                     }
 
+                    // PRD v1.5 ADR-006 / DEV-4: client must NEVER send applyVoucher
+                    assert.equal('applyVoucher' in body, false, 'POST /purchases must never receive applyVoucher from web app');
+
                     const litres = Number(body.litres);
                     const unitPrice = 1100;
-                    const applyVoucher = Boolean(body.applyVoucher);
-                    const discountLitres = applyVoucher ? 5 : 0;
+                    // Server selects the best discount automatically (5 L open voucher wins here)
+                    const discountLitres = 5;
                     const paidLitres = litres - discountLitres;
                     const grossAmount = litres * unitPrice;
                     const discountAmount = discountLitres * unitPrice;
@@ -205,6 +208,7 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
                                 unitPrice: '1100.00',
                                 grossAmount: grossAmount.toFixed(2),
                                 discountAmount: discountAmount.toFixed(2),
+                                discountType: 'voucher',
                                 netAmount: netAmount.toFixed(2),
                                 lookupDurationMs: 14200,
                                 progress: {
@@ -219,7 +223,7 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
                                     litresOff: 5,
                                     expiresAt: new Date(Date.now() + 2592000000).toISOString(),
                                 } : null,
-                                voucherRedeemed: applyVoucher ? { id: 901, litresOff: 5 } : null,
+                                voucherRedeemed: { id: 901, litresOff: 5 },
                             },
                         }),
                     };
@@ -381,8 +385,10 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
         // Inputmode decimal for mobile touch
         assert.match(res.text, /inputmode="decimal"/);
 
-        // Voucher toggle present because mockCard has open voucher
-        assert.match(res.text, /Apply 5 L Reward Voucher/);
+        // Server-owned automatic discount preview shown with zero applyVoucher toggle (ADR-006, DEV-4)
+        assert.match(res.text, /Automatic Discount Available/);
+        assert.match(res.text, /5 L Reward Voucher/);
+        assert.doesNotMatch(res.text, /name="applyVoucher"/);
 
         // D23: Zero odometer capture anywhere on page
         assert.doesNotMatch(res.text, /odometer/i);
@@ -406,20 +412,19 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
         const agent = await loginAsSupervisor(app);
 
         const res = await agent.get('/lookup/023');
-        assert.equal(res.status, 404);
+        assert.equal(res.status, 503);
         assert.match(res.text, /Forecourt pump service unavailable/);
         assert.doesNotMatch(res.text, /Standard Attendant/);
         assert.doesNotMatch(res.text, /Pump #4/);
     });
 
-    it('preserves unchecked voucher state and selected driver on form validation error', async () => {
+    it('preserves selected driver and omits applyVoucher toggle on form validation error (ADR-006)', async () => {
         const app = setupMockApp();
         const agent = await loginAsSupervisor(app);
 
         const formPage = await agent.get('/lookup/023');
         const csrfToken = extractCsrf(formPage.text);
 
-        // Submit with voucher deliberately omitted (unchecked) and driver #72, but invalid litres to trigger re-render
         const reRenderRes = await agent.post('/fill').send({
             _csrf: csrfToken,
             lookupSessionId: mockCard.session.id,
@@ -431,14 +436,13 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
             pumpNumber: '1',
             attendantId: '101',
             driverId: '72',
-            // applyVoucher omitted (unchecked)
         });
 
         assert.equal(reRenderRes.status, 400);
         assert.match(reRenderRes.text, /Litres dispensed must be a valid number/);
 
-        // Checkbox must NOT be checked
-        assert.doesNotMatch(reRenderRes.text, /id="applyVoucher"\s+name="applyVoucher"\s+value="true"\s+checked/);
+        // No applyVoucher checkbox anywhere (ADR-006)
+        assert.doesNotMatch(reRenderRes.text, /name="applyVoucher"/);
 
         // Driver #72 must still be selected
         assert.match(reRenderRes.text, /value="72"\s+selected/);
@@ -491,7 +495,7 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
         assert.equal(mismatchRes.status, 422);
         assert.match(mismatchRes.text, /Plate confirmation mismatch/);
 
-        // Submit valid fill with plate confirmation "2XA" and 5 L voucher applied
+        // Submit valid fill with plate confirmation "2XA" (server automatically applies best discount per ADR-006)
         const successPost = await agent.post('/fill').send({
             _csrf: csrfToken,
             lookupSessionId: mockCard.session.id,
@@ -503,7 +507,6 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
             pumpNumber: '1',
             attendantId: '101',
             driverId: '71',
-            applyVoucher: 'true',
         });
 
         assert.equal(successPost.status, 302);
@@ -579,7 +582,8 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
         assert.match(bad.text, /Pump #6 \(PMS\)/);
         assert.match(bad.text, /Attendant Number 6/);
         assert.match(bad.text, /Garba Driver \(\+2348077778888\)/);
-        assert.match(bad.text, /Apply 5 L Reward Voucher/);
+        assert.match(bad.text, /Automatic Discount Available/);
+        assert.doesNotMatch(bad.text, /name="applyVoucher"/);
         assert.match(bad.text, /Arewa Commercial Transit Ltd/);
     });
 
@@ -596,15 +600,75 @@ describe('Sticker Lookup, Fill Logging & Receipt Tests (Layer W3 Batch 3)', () =
         return async (url) => (url.includes('/lookup/023') ? json(card) : null);
     }
 
-    it('fits a realistic large card (10 drivers) in the session cookie and still renders the form', async () => {
-        const app = setupMockApp({ customFetch: lookupReturning(cardWithDrivers(10)) });
+    it('fits a realistic large card (10 drivers + 5 long-named campaigns + 2 open vouchers) in the session cookie and still renders the form', async () => {
+        const heavyCard = {
+            ...cardWithDrivers(10),
+            loyalty: {
+                poolLevel: 'fleet',
+                openVouchers: [
+                    { id: 1, product: 'AGO', litresOff: 10 },
+                    { id: 2, product: 'PMS', litresOff: 5 },
+                ],
+                activeCampaigns: Array.from({ length: 6 }, (_, i) => ({
+                    id: 100 + i,
+                    name: `Seasonal Highway Commercial Fleet Bonus Campaign Extended Title Number ${i + 1} Extra Text`,
+                    rewardType: i % 2 === 0 ? 'naira_per_litre' : 'percent_off',
+                    value: i % 2 === 0 ? '20.00' : '2.00',
+                    product: 'both',
+                })),
+            },
+        };
+        const app = setupMockApp({ customFetch: lookupReturning(heavyCard) });
         const agent = await loginAsSupervisor(app);
 
         const res = await agent.get('/lookup/023');
         assert.equal(res.status, 200);
         assert.match(res.text, /Driver With A Long Name 10/);
+        assert.match(res.text, /10 L Reward Voucher/);
         const sessionCookie = (res.headers['set-cookie'] || []).find((c) => c.startsWith('fcpb_session='));
         assert.ok(sessionCookie.split(';')[0].length < SESSION_COOKIE_BUDGET_BYTES);
+    });
+
+    it('renders dynamic voucher litre label on receipt for configurable v1.5 milestone vouchers', async () => {
+        const app = setupMockApp({
+            customFetch: async (url, init) => {
+                if (url.includes('/purchases') && init?.method === 'POST') {
+                    return json({
+                        id: 555,
+                        product: 'AGO',
+                        litres: '100.00',
+                        paidLitres: '90.00',
+                        discountLitres: '10.00',
+                        unitPrice: '1100.00',
+                        grossAmount: '110000.00',
+                        discountAmount: '11000.00',
+                        discountType: 'voucher',
+                        netAmount: '99000.00',
+                        voucherRedeemed: { id: 902, litresOff: 10 },
+                        progress: { AGO: { litres: 90, threshold: 500 } },
+                    }, 201);
+                }
+                return null;
+            },
+        });
+        const agent = await loginAsSupervisor(app);
+        const form = await agent.get('/lookup/023');
+        const postRes = await agent.post('/fill').send({
+            _csrf: extractCsrf(form.text),
+            lookupSessionId: mockCard.session.id,
+            stickerNumber: '023',
+            plateNumber: 'KJA-892-XA',
+            plateConfirm: '2XA',
+            product: 'AGO',
+            litres: 100,
+            pumpNumber: 1,
+            attendantId: 201,
+        });
+        assert.equal(postRes.status, 302);
+        const receipt = await agent.get(postRes.headers.location);
+        assert.equal(receipt.status, 200);
+        assert.match(receipt.text, /10 L Voucher Applied:/);
+        assert.doesNotMatch(receipt.text, /5 L Voucher Applied:/);
     });
 
     it('fails visibly instead of silently dropping the session when a card is too large', async () => {

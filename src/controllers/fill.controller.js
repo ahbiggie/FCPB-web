@@ -2,9 +2,17 @@ import crypto from 'crypto';
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { assertSessionFitsCookie } from '../utils/sessionBudget.js';
+import { getAdminStationId, adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import { handleApiFailure } from '../utils/controllerHelpers.js';
 import logger from '../utils/logger.js';
 
 const VALID_PRODUCTS = ['PMS', 'AGO'];
+// Bound preview arrays stored in the signed session cookie (3,800 B budget, Rule 6 & Rule 7):
+// 5 campaigns (~90 B each) + 5 vouchers (~35 B each) <= ~625 B JSON (~835 B base64), leaving
+// ample headroom for 10+ drivers and station metadata while rendering a "+N more" indicator.
+const MAX_SESSION_PREVIEW_CAMPAIGNS = 5;
+const MAX_SESSION_PREVIEW_VOUCHERS = 5;
+const MAX_SESSION_CAMPAIGN_NAME_LEN = 60;
 
 function getSafeCard(card, lookupSessionId, stickerNumber, plateNumber) {
     if (card && card.fleet && card.vehicle && card.sticker) {
@@ -73,8 +81,30 @@ function toSessionCard(card) {
         loyalty: {
             poolLevel: loyalty.poolLevel || '',
             openVouchers: Array.isArray(loyalty.openVouchers)
-                ? loyalty.openVouchers.map((v) => ({ id: v.id }))
+                ? loyalty.openVouchers.slice(0, MAX_SESSION_PREVIEW_VOUCHERS).map((v) => ({
+                    product: v.product || '',
+                    litresOff: v.litresOff ?? null,
+                }))
                 : [],
+            moreVouchersCount: Array.isArray(loyalty.openVouchers)
+                ? Math.max(0, loyalty.openVouchers.length - MAX_SESSION_PREVIEW_VOUCHERS)
+                : 0,
+            activeCampaigns: Array.isArray(loyalty.activeCampaigns)
+                ? loyalty.activeCampaigns.slice(0, MAX_SESSION_PREVIEW_CAMPAIGNS).map((c) => {
+                    const rawName = String(c.name || '');
+                    return {
+                        name: rawName.length > MAX_SESSION_CAMPAIGN_NAME_LEN
+                            ? `${rawName.slice(0, MAX_SESSION_CAMPAIGN_NAME_LEN - 1)}…`
+                            : rawName,
+                        rewardType: c.rewardType || '',
+                        value: c.value ?? '',
+                        product: c.product || '',
+                    };
+                })
+                : [],
+            moreCampaignsCount: Array.isArray(loyalty.activeCampaigns)
+                ? Math.max(0, loyalty.activeCampaigns.length - MAX_SESSION_PREVIEW_CAMPAIGNS)
+                : 0,
         },
     };
 }
@@ -150,26 +180,48 @@ export function createFillController(apiClient = defaultApiClient) {
                 });
             }
 
+            // Admin in Network view must choose a station before logging a forecourt fill
+            if (req.session?.user?.role === 'admin' && getAdminStationId(req) === null) {
+                return res.status(400).render('fill/lookup', {
+                    title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
+                    errorMessage: 'Select a specific station in the header switcher before logging a fill.',
+                    stickerNumber: cleanSticker,
+                    recentLookups: req.session?.recentLookups || [],
+                });
+            }
+
+            const scopeQuery = adminStationQuery(req);
+            const reqOpts = apiRequestOptions(req);
+
+            const unwrapStationRejection = (reason, prefix, fallbackMsg) => {
+                if (reason?.statusCode === 401) {
+                    return reason;
+                }
+                const wrapped = new Error(`${prefix}: ${reason?.message || fallbackMsg}`);
+                wrapped.statusCode = reason?.statusCode || 503;
+                return wrapped;
+            };
+
             try {
                 // 1. Fetch sticker details and create a LookupSession on the server (PRD F4-AC1, D18)
-                const lookupRes = await apiClient.lookup.lookupSticker(token, cleanSticker);
+                const lookupRes = await apiClient.lookup.lookupSticker(token, cleanSticker, scopeQuery, reqOpts);
                 const card = lookupRes?.data || lookupRes;
 
                 // 2. Fetch active prices, pumps, and attendants in parallel (strictly no error masking)
                 const [pricesRes, pumpsRes, attendantsRes] = await Promise.allSettled([
-                    apiClient.station.getPrices(token),
-                    apiClient.station.getPumps(token),
-                    apiClient.station.getAttendants(token),
+                    apiClient.station.getPrices(token, scopeQuery, reqOpts),
+                    apiClient.station.getPumps(token, scopeQuery, reqOpts),
+                    apiClient.station.getAttendants(token, scopeQuery, reqOpts),
                 ]);
 
                 if (pricesRes.status === 'rejected') {
-                    throw new Error(`Station pricing service unavailable: ${pricesRes.reason?.message || 'Failed to retrieve active fuel prices'}`);
+                    throw unwrapStationRejection(pricesRes.reason, 'Station pricing service unavailable', 'Failed to retrieve active fuel prices');
                 }
                 if (pumpsRes.status === 'rejected') {
-                    throw new Error(`Forecourt pump service unavailable: ${pumpsRes.reason?.message || 'Failed to retrieve forecourt pumps'}`);
+                    throw unwrapStationRejection(pumpsRes.reason, 'Forecourt pump service unavailable', 'Failed to retrieve forecourt pumps');
                 }
                 if (attendantsRes.status === 'rejected') {
-                    throw new Error(`Forecourt attendant service unavailable: ${attendantsRes.reason?.message || 'Failed to retrieve active attendants'}`);
+                    throw unwrapStationRejection(attendantsRes.reason, 'Forecourt attendant service unavailable', 'Failed to retrieve active attendants');
                 }
 
                 const prices = {};
@@ -234,6 +286,7 @@ export function createFillController(apiClient = defaultApiClient) {
                     lastAttendantByPump: req.session?.lastAttendantByPump || {},
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fill.showFillForm')) return undefined;
                 if (err.sessionBytes) {
                     // Resolves the V15-BASE-01 deferred Minor: operators see oversized cards.
                     logger.warn('lookup: card too large for the session cookie', {
@@ -265,7 +318,6 @@ export function createFillController(apiClient = defaultApiClient) {
                 pumpNumber,
                 attendantId,
                 driverId,
-                applyVoucher,
                 overrideReason,
             } = req.body;
 
@@ -354,23 +406,26 @@ export function createFillController(apiClient = defaultApiClient) {
             }
 
             const clientUuid = crypto.randomUUID();
-            const isVoucherChecked = Boolean(
-                applyVoucher === 'true' || applyVoucher === true || applyVoucher === 'on' || applyVoucher === '1'
-            );
 
+            // ADR-006 / DEV-4 / Q8: the server owns every discount decision. Never send
+            // applyVoucher, campaignId, or discount fields from the web app.
             try {
-                const apiRes = await apiClient.purchases.createPurchase(token, {
-                    lookupSessionId,
-                    plateConfirm: String(plateConfirm).trim().toUpperCase(),
-                    product,
-                    litres: parsedLitres,
-                    pumpNumber: Number(pumpNumber),
-                    attendantId: Number(attendantId),
-                    driverId: driverId ? Number(driverId) : null,
-                    applyVoucher: isVoucherChecked,
-                    overrideReason: overrideReason ? String(overrideReason).trim() : null,
-                    clientUuid,
-                });
+                const apiRes = await apiClient.purchases.createPurchase(
+                    token,
+                    {
+                        lookupSessionId,
+                        plateConfirm: String(plateConfirm).trim().toUpperCase(),
+                        product,
+                        litres: parsedLitres,
+                        pumpNumber: Number(pumpNumber),
+                        attendantId: Number(attendantId),
+                        driverId: driverId ? Number(driverId) : null,
+                        overrideReason: overrideReason ? String(overrideReason).trim() : null,
+                        clientUuid,
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 const data = apiRes?.data || apiRes;
 
@@ -393,6 +448,8 @@ export function createFillController(apiClient = defaultApiClient) {
                     unitPrice: data.unitPrice,
                     grossAmount: data.grossAmount,
                     discountAmount: data.discountAmount || 0,
+                    discountType: data.discountType || (data.voucherRedeemed ? 'voucher' : 'none'),
+                    campaignId: data.campaignId || null,
                     netAmount: data.netAmount,
                     pumpNumber,
                     attendantName: attendantObj?.fullName || `Attendant #${attendantId}`,
@@ -410,6 +467,7 @@ export function createFillController(apiClient = defaultApiClient) {
 
                 return res.redirect('/fill/success');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'fill.handleFillSubmit')) return undefined;
                 const statusCode = err.statusCode || 422;
                 return res.status(statusCode).render('fill/fill-form', {
                     title: `Log Fill: #${stickerNumber} | Fuel Fleet Loyalty`,

@@ -171,7 +171,9 @@ export function createStationContextMiddleware(apiClient = defaultApiClient, opt
                     if (station) {
                         res.locals.activeStation = station;
                         res.locals.activeStationId = station.id ?? user.stationId ?? null;
-                        res.locals.readingsEnabled = Boolean(station.readingsEnabled);
+                        if (typeof station.readingsEnabled === 'boolean') {
+                            res.locals.readingsEnabled = station.readingsEnabled;
+                        }
                     }
                 } catch (err) {
                     if (err.statusCode === 401) {

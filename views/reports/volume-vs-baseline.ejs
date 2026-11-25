@@ -41,6 +41,14 @@
             </form>
         </div>
 
+        <% if (report.status === 'not_tracked' || report.readingsEnabled === false) { %>
+            <div class="card" style="text-align: center; padding: 32px 20px; margin-bottom: 24px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 8px;">Not Tracked — Daily Meter Readings Disabled</h2>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted);">
+                    Daily meter readings are turned off for this scope, so weekly pump throughput vs 8-week baseline is not tracked.
+                </p>
+            </div>
+        <% } else { %>
         <!-- Baseline Summary Cards -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
             <div class="card" style="padding: 16px;">
@@ -158,6 +166,7 @@
                 </p>
             <% } %>
         </div>
+        <% } %>
 
         <!-- Admin-Only Net Margin Analysis (PRD F13-AC7, F5-AC2) -->
         <% if (isAdmin && report.netLoyaltyMargin !== undefined) { %>

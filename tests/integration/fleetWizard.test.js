@@ -443,8 +443,23 @@ describe('Multi-Step Fleet Onboarding Wizard Tests (Layer W3 Batch 2)', () => {
 
         csrfToken = extractCsrf(step4Page.text);
 
-        // Truck requires tank capacity (PRD F2-AC6, D23)
-        const truckMissingCapacityRes = await agent
+        // PRD v1.5 D27: tank capacity is optional for trucks & tankers, but invalid range (> 60000) is rejected
+        const badCapacityRes = await agent
+            .post('/fleets/new/step-4')
+            .send({
+                _csrf: csrfToken,
+                plateNumber: 'KJA-101-XA',
+                vehicleType: 'truck',
+                usageCategory: 'haulage',
+                defaultProduct: 'AGO',
+                tankCapacityLitres: '70000',
+            });
+
+        assert.equal(badCapacityRes.status, 400);
+        assert.match(badCapacityRes.text, /between 1 and 60,000 L/);
+
+        // Truck saved WITHOUT tank capacity succeeds (PRD v1.5 D27 / F2-AC6)
+        const truckNoCapRes = await agent
             .post('/fleets/new/step-4')
             .send({
                 _csrf: csrfToken,
@@ -453,27 +468,12 @@ describe('Multi-Step Fleet Onboarding Wizard Tests (Layer W3 Batch 2)', () => {
                 usageCategory: 'haulage',
                 defaultProduct: 'AGO',
                 tankCapacityLitres: '',
-            });
-
-        assert.equal(truckMissingCapacityRes.status, 400);
-        assert.match(truckMissingCapacityRes.text, /Tank capacity in litres is required for trucks and tankers/);
-
-        // Submit valid vehicle
-        const validVehicleRes = await agent
-            .post('/fleets/new/step-4')
-            .send({
-                _csrf: csrfToken,
-                plateNumber: 'KJA-101-XA',
-                vehicleType: 'truck',
-                usageCategory: 'haulage',
-                defaultProduct: 'AGO',
-                tankCapacityLitres: '450',
                 make: 'Mack Titan',
                 colour: 'Blue',
             });
 
-        assert.equal(validVehicleRes.status, 302);
-        assert.equal(validVehicleRes.headers.location, '/fleets/new/step-5');
+        assert.equal(truckNoCapRes.status, 302);
+        assert.equal(truckNoCapRes.headers.location, '/fleets/new/step-5');
 
         // Test Back to Step 4 retains previously entered vehicle form data
         const backToStep4 = await agent.get('/fleets/new/step-4');

@@ -1,5 +1,7 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
+import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import { handleApiFailure } from '../utils/controllerHelpers.js';
 
 function isValidPositiveNumber(val) {
     if (val === null || val === undefined || val === '') return false;
@@ -53,9 +55,12 @@ export function createSettingsController(apiClient = defaultApiClient) {
             let auditLogs = [];
             let auditTotal = 0;
 
+            const scopeQuery = adminStationQuery(req);
+            const reqOpts = apiRequestOptions(req);
+
             try {
                 if (tab === 'prices') {
-                    const pricesRes = await apiClient.station.getPrices(token);
+                    const pricesRes = await apiClient.station.getPrices(token, scopeQuery, reqOpts);
                     const rawPrices = Array.isArray(pricesRes?.data) ? pricesRes.data : (Array.isArray(pricesRes) ? pricesRes : []);
                     rawPrices.forEach((p) => {
                         if (p && p.product) {
@@ -70,34 +75,36 @@ export function createSettingsController(apiClient = defaultApiClient) {
                     });
                 } else if (tab === 'forecourt') {
                     const [pumpsRes, tanksRes, attendantsRes] = await Promise.all([
-                        apiClient.station.getPumps(token),
-                        apiClient.station.getTanks(token),
-                        apiClient.station.getAttendants(token),
+                        apiClient.station.getPumps(token, scopeQuery, reqOpts),
+                        apiClient.station.getTanks(token, scopeQuery, reqOpts),
+                        apiClient.station.getAttendants(token, scopeQuery, reqOpts),
                     ]);
                     pumps = Array.isArray(pumpsRes?.data) ? pumpsRes.data : [];
                     tanks = Array.isArray(tanksRes?.data) ? tanksRes.data : [];
                     attendants = Array.isArray(attendantsRes?.data) ? attendantsRes.data : [];
                 } else if (tab === 'loyalty') {
-                    const rulesRes = await apiClient.loyaltyRules.getRules(token);
+                    const rulesRes = await apiClient.loyaltyRules.getRules(token, scopeQuery, reqOpts);
                     rules = Array.isArray(rulesRes?.rules) ? rulesRes.rules : [];
                 } else if (tab === 'stickers') {
                     const stickersRes = await apiClient.stickers.list(token, {
+                        ...scopeQuery,
                         limit: 50,
                         status: req.query.status || undefined,
                         search: req.query.search || undefined,
-                    });
+                    }, reqOpts);
                     const rawStickers = stickersRes?.data?.stickers
                         || stickersRes?.data?.rows
                         || (Array.isArray(stickersRes?.data) ? stickersRes.data : []);
                     stickers = Array.isArray(rawStickers) ? rawStickers : [];
                 } else if (tab === 'audit') {
                     const auditRes = await apiClient.auditLogs.list(token, {
+                        ...scopeQuery,
                         limit: 50,
                         entity: req.query.entity || undefined,
                         action: req.query.action || undefined,
                         from: req.query.from || undefined,
                         to: req.query.to || undefined,
-                    });
+                    }, reqOpts);
                     auditLogs = Array.isArray(auditRes?.logs) ? auditRes.logs : [];
                     auditTotal = auditRes?.total || auditLogs.length;
                 }
@@ -120,6 +127,7 @@ export function createSettingsController(apiClient = defaultApiClient) {
                     csrfToken: req.session?.csrfToken || res.locals?.csrfToken || '',
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.showSettings')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('settings/index', {
                     title: 'Station Settings & Administration | Fuel Fleet Loyalty',
@@ -164,15 +172,21 @@ export function createSettingsController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.station.setPrice(token, {
-                    product: normProduct,
-                    pricePerLitre: Number(pricePerLitre),
-                    effectiveFrom: effectiveFrom ? String(effectiveFrom).trim() : null,
-                });
+                await apiClient.station.setPrice(
+                    token,
+                    {
+                        product: normProduct,
+                        pricePerLitre: Number(pricePerLitre),
+                        effectiveFrom: effectiveFrom ? String(effectiveFrom).trim() : null,
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Retail price for ${normProduct} updated to ₦${Number(pricePerLitre).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per litre.`;
                 return res.redirect('/settings?tab=prices');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.handleUpdatePrice')) return undefined;
                 req.session.formSettings = { type: 'price', ...req.body };
                 req.session.flashError = err.message || 'Failed to update retail price.';
                 return res.redirect('/settings?tab=prices');
@@ -210,15 +224,21 @@ export function createSettingsController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.station.setCost(token, {
-                    product: normProduct,
-                    costPerLitre: Number(costPerLitre),
-                    effectiveFrom: effectiveFrom ? String(effectiveFrom).trim() : null,
-                });
+                await apiClient.station.setCost(
+                    token,
+                    {
+                        product: normProduct,
+                        costPerLitre: Number(costPerLitre),
+                        effectiveFrom: effectiveFrom ? String(effectiveFrom).trim() : null,
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Confidential dealer cost for ${normProduct} updated to ₦${Number(costPerLitre).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per litre.`;
                 return res.redirect('/settings?tab=prices');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.handleUpdateCost')) return undefined;
                 req.session.formSettings = { type: 'cost', ...req.body };
                 req.session.flashError = err.message || 'Failed to update dealer cost.';
                 return res.redirect('/settings?tab=prices');
@@ -257,15 +277,21 @@ export function createSettingsController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.station.createPump(token, {
-                    pumpNumber: Number(pumpNumber),
-                    product: normProduct,
-                    tankId: parsedTankId,
-                });
+                await apiClient.station.createPump(
+                    token,
+                    {
+                        pumpNumber: Number(pumpNumber),
+                        product: normProduct,
+                        tankId: parsedTankId,
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Pump #${pumpNumber} (${normProduct}) configured successfully.`;
                 return res.redirect('/settings?tab=forecourt');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.handleAddPump')) return undefined;
                 req.session.formSettings = { type: 'pump', ...req.body };
                 req.session.flashError = err.message || 'Failed to configure pump.';
                 return res.redirect('/settings?tab=forecourt');
@@ -301,15 +327,21 @@ export function createSettingsController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.station.createTank(token, {
-                    name: cleanName,
-                    product: normProduct,
-                    capacityLitres: Number(capacityLitres),
-                });
+                await apiClient.station.createTank(
+                    token,
+                    {
+                        name: cleanName,
+                        product: normProduct,
+                        capacityLitres: Number(capacityLitres),
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Tank "${cleanName}" (${Number(capacityLitres).toLocaleString()} L ${normProduct}) registered successfully.`;
                 return res.redirect('/settings?tab=forecourt');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.handleAddTank')) return undefined;
                 req.session.formSettings = { type: 'tank', ...req.body };
                 req.session.flashError = err.message || 'Failed to register tank.';
                 return res.redirect('/settings?tab=forecourt');
@@ -332,14 +364,20 @@ export function createSettingsController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.station.createAttendant(token, {
-                    fullName: cleanName,
-                    phone: phone ? String(phone).trim() : null,
-                });
+                await apiClient.station.createAttendant(
+                    token,
+                    {
+                        fullName: cleanName,
+                        phone: phone ? String(phone).trim() : null,
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Pump attendant "${cleanName}" added to forecourt roster.`;
                 return res.redirect('/settings?tab=forecourt');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.handleAddAttendant')) return undefined;
                 req.session.formSettings = { type: 'attendant', ...req.body };
                 req.session.flashError = err.message || 'Failed to add pump attendant.';
                 return res.redirect('/settings?tab=forecourt');
@@ -386,18 +424,24 @@ export function createSettingsController(apiClient = defaultApiClient) {
             const safeWindowMonths = isValidPositiveInt(windowMonths) ? Number(windowMonths) : 12;
 
             try {
-                await apiClient.loyaltyRules.updateRule(token, {
-                    product: normProduct,
-                    thresholdLitres: Number(thresholdLitres),
-                    voucherLitres: Number(voucherLitres),
-                    expiryDays: safeExpiryDays,
-                    windowMonths: safeWindowMonths,
-                    isActive: true,
-                });
+                await apiClient.loyaltyRules.updateRule(
+                    token,
+                    {
+                        product: normProduct,
+                        thresholdLitres: Number(thresholdLitres),
+                        voucherLitres: Number(voucherLitres),
+                        expiryDays: safeExpiryDays,
+                        windowMonths: safeWindowMonths,
+                        isActive: true,
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Loyalty rule for ${normProduct} updated: ${voucherLitres}L voucher per ${thresholdLitres}L accumulated (${safeExpiryDays}-day validity).`;
                 return res.redirect('/settings?tab=loyalty');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.handleUpdateLoyaltyRule')) return undefined;
                 req.session.formSettings = { type: 'loyalty', ...req.body };
                 req.session.flashError = err.message || 'Failed to update loyalty rule.';
                 return res.redirect('/settings?tab=loyalty');
@@ -449,17 +493,22 @@ export function createSettingsController(apiClient = defaultApiClient) {
             }
 
             try {
-                const apiRes = await apiClient.stickers.registerRanges(token, {
-                    startNumber: start,
-                    endNumber: end,
-                    batchLabel: cleanLabel,
-                    generateTokens: generateTokens === 'on' || generateTokens === true || generateTokens === 'true',
-                });
+                const apiRes = await apiClient.stickers.registerRanges(
+                    token,
+                    {
+                        startNumber: start,
+                        endNumber: end,
+                        batchLabel: cleanLabel,
+                        generateTokens: generateTokens === 'on' || generateTokens === true || generateTokens === 'true',
+                    },
+                    apiRequestOptions(req),
+                );
 
                 const createdCount = apiRes?.data?.createdCount || (end - start + 1);
                 req.session.flashSuccess = `Registered ${createdCount} stickers in range #${start} to #${end} successfully.`;
                 return res.redirect('/settings?tab=stickers');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.handleRegisterStickerRange')) return undefined;
                 req.session.formSettings = { type: 'sticker_range', ...req.body };
                 req.session.flashError = err.message || 'Failed to register sticker range.';
                 return res.redirect('/settings?tab=stickers');
@@ -497,14 +546,20 @@ export function createSettingsController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.stickers.updateStatus(token, cleanNumber, {
-                    status: normStatus,
-                    reason: cleanReason,
-                });
+                await apiClient.stickers.updateStatus(
+                    token,
+                    cleanNumber,
+                    {
+                        status: normStatus,
+                        reason: cleanReason,
+                    },
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Sticker #${cleanNumber} marked as ${normStatus}.`;
                 return res.redirect('/settings?tab=stickers');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'settings.handleUpdateStickerStatus')) return undefined;
                 if (err.statusCode === 404) {
                     return res.status(404).render('error', {
                         title: 'Sticker Not Found',

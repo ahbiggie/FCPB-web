@@ -65,13 +65,9 @@
     }
     if (txt) txt.textContent = on ? 'Online' : 'Offline';
 
-    // Hide vouchers when offline (PRD D17)
-    const v = $('applyVoucher');
-    if (v) {
-      const c = v.closest('.voucher-toggle-section') || v.closest('.form-group') || v;
-      c.style.display = on ? '' : 'none';
-      if (!on) v.checked = false;
-    }
+    // Hide server discount preview when offline (PRD D17, ADR-006: server prices on sync)
+    const preview = $('discount-preview-section');
+    if (preview) preview.style.display = on ? '' : 'none';
 
     if (on) syncQueuedFills();
   }
@@ -328,12 +324,8 @@
     if (!form) return;
 
     if (!navigator.onLine) {
-      const v = $('applyVoucher');
-      if (v) {
-        const c = v.closest('.voucher-toggle-section') || v.closest('.form-group') || v;
-        c.style.display = 'none';
-        v.checked = false;
-      }
+      const preview = $('discount-preview-section');
+      if (preview) preview.style.display = 'none';
     }
 
     form.addEventListener('submit', async (e) => {

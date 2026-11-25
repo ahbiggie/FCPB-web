@@ -1,7 +1,14 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
-import { parsePositiveIntId } from '../utils/stationContext.js';
+import {
+    parsePositiveIntId,
+    getAdminStationId,
+    adminStationQuery,
+    apiRequestOptions,
+    formatStationsList,
+} from '../utils/stationContext.js';
 import { getTodayLagosDate, isValidDateString } from '../utils/dates.js';
+import { handleApiFailure } from '../utils/controllerHelpers.js';
 
 function isValidPositiveIntId(rawId) {
     return parsePositiveIntId(rawId) !== null;
@@ -16,15 +23,55 @@ export function createManagerController(apiClient = defaultApiClient) {
         async showDailyReadings(req, res) {
             const token = getSessionToken(req);
             const date = isValidDateString(req.query.date) ? req.query.date.trim() : getTodayLagosDate();
+            const isAdmin = req.session?.user?.role === 'admin';
 
-            // Stashed form readings from validation retry (PRD Section 9 input preservation)
+            // Clear any stashed validation formReadings on every GET /readings/daily entry so
+            // cookie-session budget is never leaked when readings are disabled or in Network view.
             const formReadings = req.session?.formReadings || null;
             if (req.session?.formReadings) {
                 delete req.session.formReadings;
             }
 
+            // Admin in Network view must choose a station before entering daily readings
+            if (isAdmin && getAdminStationId(req) === null) {
+                return res.render('readings/daily', {
+                    title: `Daily Forecourt Readings (${date}) | Fuel Fleet Loyalty`,
+                    date,
+                    pumps: [],
+                    tanks: [],
+                    notes: [],
+                    enteredNote: '',
+                    enteredNoteCategory: 'general',
+                    todayStr: getTodayLagosDate(),
+                    user: req.session?.user || null,
+                    readingsDisabled: false,
+                    networkSelectStationRequired: true,
+                });
+            }
+
+            // PRD F13-AC0 / D15: if readingsEnabled is explicitly false, hide the readings form
+            if (res.locals.readingsEnabled === false) {
+                return res.render('readings/daily', {
+                    title: `Daily Forecourt Readings (${date}) | Fuel Fleet Loyalty`,
+                    date,
+                    pumps: [],
+                    tanks: [],
+                    notes: [],
+                    enteredNote: '',
+                    enteredNoteCategory: 'general',
+                    todayStr: getTodayLagosDate(),
+                    user: req.session?.user || null,
+                    readingsDisabled: true,
+                    networkSelectStationRequired: false,
+                });
+            }
+
             try {
-                const apiRes = await apiClient.readings.getDaily(token, { date });
+                const apiRes = await apiClient.readings.getDaily(
+                    token,
+                    adminStationQuery(req, { date }),
+                    apiRequestOptions(req),
+                );
                 const data = apiRes?.data || apiRes || {};
 
                 const rawPumps = Array.isArray(data.pumps) ? data.pumps : [];
@@ -71,10 +118,14 @@ export function createManagerController(apiClient = defaultApiClient) {
                     enteredNoteCategory,
                     todayStr: getTodayLagosDate(),
                     user: req.session?.user || null,
+                    readingsDisabled: false,
+                    networkSelectStationRequired: false,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'manager.showDailyReadings')) return undefined;
                 const statusCode = err.statusCode || 500;
-                return res.status(statusCode).render('readings/daily', {
+                const isDisabled = statusCode === 422 && /readings/i.test(err.message || '');
+                return res.status(isDisabled ? 200 : statusCode).render('readings/daily', {
                     title: `Daily Forecourt Readings (${date}) | Fuel Fleet Loyalty`,
                     date,
                     pumps: [],
@@ -84,7 +135,9 @@ export function createManagerController(apiClient = defaultApiClient) {
                     enteredNoteCategory: 'general',
                     todayStr: getTodayLagosDate(),
                     user: req.session?.user || null,
-                    errorMessage: err.message || 'Failed to retrieve forecourt readings sheet.',
+                    readingsDisabled: isDisabled,
+                    networkSelectStationRequired: false,
+                    errorMessage: isDisabled ? null : (err.message || 'Failed to retrieve forecourt readings sheet.'),
                 });
             }
         },
@@ -98,6 +151,18 @@ export function createManagerController(apiClient = defaultApiClient) {
             const { date, pumps = {}, tanks = {}, note = '', noteCategory = 'general' } = req.body;
 
             const readingDate = isValidDateString(date) ? date.trim() : getTodayLagosDate();
+            const isAdmin = req.session?.user?.role === 'admin';
+
+            // Enforce the same Network-view and readings-off guards on POST (PRD F13-AC0, Rule 4 & 6)
+            // without saving req.body to req.session.formReadings.
+            if (isAdmin && getAdminStationId(req) === null) {
+                req.session.flashError = 'Select a specific station in the header switcher before recording daily readings.';
+                return res.redirect(`/readings/daily?date=${readingDate}`);
+            }
+            if (res.locals.readingsEnabled === false) {
+                req.session.flashError = 'Daily meter readings are turned off for this station.';
+                return res.redirect(`/readings/daily?date=${readingDate}`);
+            }
 
             // Transform pump readings from form key-value map
             const pumpReadings = [];
@@ -201,7 +266,12 @@ export function createManagerController(apiClient = defaultApiClient) {
             };
 
             try {
-                const apiRes = await apiClient.readings.recordDaily(token, payload);
+                const apiRes = await apiClient.readings.recordDaily(
+                    token,
+                    payload,
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
                 const flagCount = apiRes?.reconciliation?.flagCount || apiRes?.summary?.flagsRaised || 0;
 
                 let successMsg = `Daily forecourt meter close recorded for ${readingDate}.`;
@@ -212,6 +282,7 @@ export function createManagerController(apiClient = defaultApiClient) {
                 req.session.flashSuccess = successMsg;
                 return res.redirect(`/today?date=${readingDate}`);
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'manager.handleRecordDailyReadings')) return undefined;
                 req.session.formReadings = req.body;
                 req.session.flashError = err.message || 'Failed to record daily readings.';
                 return res.redirect(`/readings/daily?date=${readingDate}`);
@@ -219,7 +290,7 @@ export function createManagerController(apiClient = defaultApiClient) {
         },
 
         /**
-         * Today Summary Screen (PRD F10-AC1..AC4)
+         * Today Summary Screen (PRD F10-AC1..AC4, F10-AC1b, F13-AC0, F17-AC1)
          * GET /today?date=YYYY-MM-DD
          */
         async showTodaySummary(req, res) {
@@ -228,14 +299,21 @@ export function createManagerController(apiClient = defaultApiClient) {
             const isAdmin = req.session?.user?.role === 'admin';
 
             try {
-                const apiRes = await apiClient.reports.getDailySummary(token, { date });
+                const apiRes = await apiClient.reports.getDailySummary(
+                    token,
+                    adminStationQuery(req, { date }),
+                    apiRequestOptions(req),
+                );
                 const rawSummary = apiRes?.data || apiRes || {};
                 const summary = { ...rawSummary };
 
-                // Defend confidential net loyalty margin: strictly admin only (PRD F5-AC2, F10-AC3)
+                // Defend confidential dealer margins/costs and network breakdown: strictly admin only (PRD F5-AC2, F10-AC3)
                 if (!isAdmin) {
                     delete summary.netLoyaltyMargin;
                     delete summary.voucherCostAtCostPrice;
+                    delete summary.discountCostAtCostPrice;
+                    delete summary.byStation;
+                    delete summary.isNetwork;
                 }
 
                 return res.render('manager/today', {
@@ -247,6 +325,7 @@ export function createManagerController(apiClient = defaultApiClient) {
                     user: req.session?.user || null,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'manager.showTodaySummary')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('manager/today', {
                     title: `Daily Forecourt Summary (${date}) | Fuel Fleet Loyalty`,
@@ -280,7 +359,11 @@ export function createManagerController(apiClient = defaultApiClient) {
             const { filter = 'uncontacted' } = req.query;
 
             try {
-                const apiRes = await apiClient.reports.getVolumeWatch(token);
+                const apiRes = await apiClient.reports.getVolumeWatch(
+                    token,
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
                 const data = apiRes?.data || apiRes || {};
 
                 const allRows = Array.isArray(data.rows) ? data.rows : [];
@@ -296,8 +379,10 @@ export function createManagerController(apiClient = defaultApiClient) {
                     rows: filteredRows,
                     currentFilter: filter,
                     user: req.session?.user || null,
+                    formatStationsList,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'manager.showVolumeWatch')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('manager/volume-watch', {
                     title: 'Volume Watch Proactive Outreach | Fuel Fleet Loyalty',
@@ -307,6 +392,7 @@ export function createManagerController(apiClient = defaultApiClient) {
                     rows: [],
                     currentFilter: filter,
                     user: req.session?.user || null,
+                    formatStationsList,
                     errorMessage: err.message || 'Failed to retrieve Volume Watch accounts.',
                 });
             }
@@ -355,10 +441,17 @@ export function createManagerController(apiClient = defaultApiClient) {
             };
 
             try {
-                await apiClient.fleets.logContact(token, fleetAccountId, payload);
+                await apiClient.fleets.logContact(
+                    token,
+                    fleetAccountId,
+                    payload,
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
                 req.session.flashSuccess = `Proactive outreach (${normType.toUpperCase()}) logged successfully.`;
                 return res.redirect('/volume-watch');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'manager.handleLogFleetContact')) return undefined;
                 if (err.statusCode === 404) {
                     return res.status(404).render('error', {
                         title: 'Fleet Account Not Found',
@@ -379,7 +472,11 @@ export function createManagerController(apiClient = defaultApiClient) {
             const token = getSessionToken(req);
 
             try {
-                const apiRes = await apiClient.purchases.getReviewQueue(token);
+                const apiRes = await apiClient.purchases.getReviewQueue(
+                    token,
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
                 const purchasesList = Array.isArray(apiRes?.data)
                     ? apiRes.data
                     : (Array.isArray(apiRes) ? apiRes : []);
@@ -391,6 +488,7 @@ export function createManagerController(apiClient = defaultApiClient) {
                     user: req.session?.user || null,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'manager.showReviewQueue')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('manager/review-queue', {
                     title: 'Offline & Flagged Review Queue | Fuel Fleet Loyalty',
@@ -433,14 +531,21 @@ export function createManagerController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.purchases.reviewPurchase(token, purchaseId, {
-                    decision: normDecision,
-                    reason: cleanReason || 'Manager review completed.',
-                });
+                await apiClient.purchases.reviewPurchase(
+                    token,
+                    purchaseId,
+                    {
+                        decision: normDecision,
+                        reason: cleanReason || 'Manager review completed.',
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Purchase #${purchaseId} ${normDecision === 'approve' ? 'approved ✓' : 'rejected ✗'}.`;
                 return res.redirect('/review-queue');
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'manager.handleReviewPurchase')) return undefined;
                 if (err.statusCode === 404) {
                     return res.status(404).render('error', {
                         title: 'Purchase Not Found',
@@ -469,7 +574,11 @@ export function createManagerController(apiClient = defaultApiClient) {
             const to = isValidDateString(req.query.to) ? req.query.to.trim() : today.toISOString().split('T')[0];
 
             try {
-                const apiRes = await apiClient.reports.getVolumeVsBaseline(token, { from, to });
+                const apiRes = await apiClient.reports.getVolumeVsBaseline(
+                    token,
+                    adminStationQuery(req, { from, to }),
+                    apiRequestOptions(req),
+                );
                 const rawReport = apiRes?.data || apiRes || {};
                 const report = { ...rawReport };
 
@@ -488,6 +597,7 @@ export function createManagerController(apiClient = defaultApiClient) {
                     user: req.session?.user || null,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'manager.showVolumeVsBaseline')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('reports/volume-vs-baseline', {
                     title: 'Volume vs Baseline Pilot Performance | Fuel Fleet Loyalty',

@@ -46,11 +46,22 @@
                     <span class="summary-label">Gross Amount:</span>
                     <span class="summary-value">₦<%= Number(receipt.grossAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></span>
                 </div>
-                <% if (receipt.voucherRedeemed || Number(receipt.discountLitres) > 0) { %>
+                <% if (receipt.voucherRedeemed || Number(receipt.discountLitres) > 0 || Number(receipt.discountAmount) > 0) { %>
+                    <%
+                        let discountLabel = 'Discount Applied:';
+                        if (receipt.discountType === 'voucher' || receipt.voucherRedeemed || Number(receipt.discountLitres) > 0) {
+                            const voucherLitres = Number(receipt.discountLitres) || Number(receipt.voucherRedeemed?.litresOff) || 0;
+                            discountLabel = voucherLitres > 0 ? `${voucherLitres} L Voucher Applied:` : 'Reward Voucher Applied:';
+                        } else if (receipt.discountType === 'naira_per_litre') {
+                            discountLabel = 'Campaign Discount (₦/L):';
+                        } else if (receipt.discountType === 'percent_off') {
+                            discountLabel = 'Campaign Discount (%):';
+                        }
+                    %>
                     <div class="summary-row" style="background-color: #fffbeb;">
-                        <span class="summary-label" style="color: #92400e; font-weight: 700;">5 L Voucher Applied:</span>
+                        <span class="summary-label" style="color: #92400e; font-weight: 700;"><%= discountLabel %></span>
                         <span class="summary-value" style="color: #b45309;">
-                            -₦<%= Number(receipt.discountAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %> (5 L Free)
+                            -₦<%= Number(receipt.discountAmount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %><% if (Number(receipt.discountLitres) > 0) { %> (<%= Number(receipt.discountLitres) %> L Free)<% } %>
                         </span>
                     </div>
                 <% } %>

@@ -1,5 +1,6 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
+import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
 import logger from '../utils/logger.js';
 
 export function createHomeController(apiClient = defaultApiClient) {
@@ -16,10 +17,12 @@ export function createHomeController(apiClient = defaultApiClient) {
 
             // Managers and Admins monitor Volume Watch and pending offline review queue (PRD Section 9, F14-AC5, F15-AC4)
             if (user && (user.role === 'manager' || user.role === 'admin') && token) {
+                const scopeQuery = adminStationQuery(req);
+                const reqOpts = apiRequestOptions(req);
                 try {
                     const [vwResult, reviewResult] = await Promise.allSettled([
-                        apiClient.reports.getVolumeWatchBadge(token),
-                        apiClient.purchases.getReviewQueue(token, { limit: 1 }),
+                        apiClient.reports.getVolumeWatchBadge(token, scopeQuery, reqOpts),
+                        apiClient.purchases.getReviewQueue(token, { ...scopeQuery, limit: 1 }, reqOpts),
                     ]);
 
                     if (vwResult.status === 'fulfilled' && vwResult.value) {

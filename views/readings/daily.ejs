@@ -25,24 +25,43 @@
                 Record closing pump meter readings at end of shift (PRD F13, D15). Opening meters are pre-filled automatically from previous close. Tank dips and delivered litres are optional.
             </p>
 
-            <!-- Date Selector Form -->
-            <form method="GET" action="/readings/daily" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
-                <label for="readingDate" style="font-size: 0.875rem; font-weight: 700; min-width: 90px;">
-                    Sheet Date:
-                </label>
-                <input type="date"
-                       id="readingDate"
-                       name="date"
-                       class="form-control"
-                       style="max-width: 180px; min-height: 48px;"
-                       value="<%= date %>"
-                       max="<%= todayStr %>">
-                <button type="submit" class="btn btn-secondary" style="min-height: 48px; font-weight: 600; padding: 0 16px;">
-                    Load Date Sheet ➜
-                </button>
-            </form>
+            <% if (!locals.readingsDisabled && !locals.networkSelectStationRequired) { %>
+                <!-- Date Selector Form -->
+                <form method="GET" action="/readings/daily" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
+                    <label for="readingDate" style="font-size: 0.875rem; font-weight: 700; min-width: 90px;">
+                        Sheet Date:
+                    </label>
+                    <input type="date"
+                           id="readingDate"
+                           name="date"
+                           class="form-control"
+                           style="max-width: 180px; min-height: 48px;"
+                           value="<%= date %>"
+                           max="<%= todayStr %>">
+                    <button type="submit" class="btn btn-secondary" style="min-height: 48px; font-weight: 600; padding: 0 16px;">
+                        Load Date Sheet ➜
+                    </button>
+                </form>
+            <% } %>
         </div>
 
+        <% if (locals.networkSelectStationRequired) { %>
+            <div class="card" style="text-align: center; padding: 32px 20px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 8px;">Select a Station to Enter Daily Readings</h2>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                    You are currently viewing All Stations (Network). Choose a specific station in the header switcher to record closing pump meters.
+                </p>
+                <a href="/today" class="btn btn-secondary">Back to Today Summary</a>
+            </div>
+        <% } else if (locals.readingsDisabled) { %>
+            <div class="card" style="text-align: center; padding: 32px 20px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 8px;">Daily Meter Readings Turned Off</h2>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                    Daily meter readings and reconciliation are disabled for this station. An Admin can enable readings under Stations.
+                </p>
+                <a href="/today" class="btn btn-secondary">Back to Today Summary</a>
+            </div>
+        <% } else { %>
         <form action="/readings/daily" method="POST">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="date" value="<%= date %>">
@@ -263,6 +282,7 @@
                 </button>
             </div>
         </form>
+        <% } %>
     </div>
 </div>
 

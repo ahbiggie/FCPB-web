@@ -55,9 +55,16 @@
                     <span class="quick-icon" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#calendar"></use></svg></span>
                     <span class="quick-title">Today's Summary</span>
                 </a>
-                <a href="/readings/daily" class="quick-link-card">
-                    <span class="quick-icon" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#notes"></use></svg></span>
-                    <span class="quick-title">Daily Meter Close</span>
+                <% const showDailyReadingsLink = locals.readingsEnabled !== false && !(locals.user.role === 'admin' && !locals.activeStationId); %>
+                <% if (showDailyReadingsLink) { %>
+                    <a href="/readings/daily" class="quick-link-card">
+                        <span class="quick-icon" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#notes"></use></svg></span>
+                        <span class="quick-title">Daily Meter Close</span>
+                    </a>
+                <% } %>
+                <a href="/campaigns" class="quick-link-card">
+                    <span class="quick-icon" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#tag"></use></svg></span>
+                    <span class="quick-title">Loyalty Campaigns</span>
                 </a>
                 <a href="/settings" class="quick-link-card">
                     <span class="quick-icon" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#settings"></use></svg></span>

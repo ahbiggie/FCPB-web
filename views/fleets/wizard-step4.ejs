@@ -165,8 +165,7 @@
 
                 <div class="form-group">
                     <label for="tankCapacityLitres" class="form-label">
-                        Fuel Tank Capacity (Litres)
-                        <span id="capacityReqMarker" class="text-danger" style="display: none;">*</span>
+                        Fuel Tank Capacity (Litres — Optional)
                     </label>
                     <div class="input-group">
                         <input type="number"
@@ -175,11 +174,11 @@
                                class="form-control"
                                min="1"
                                max="60000"
-                               placeholder="e.g. 70 for bus, 400 for truck"
+                               placeholder="Optional (e.g. 70 for bus, 400 for truck)"
                                value="<%= locals.formData ? (formData.tankCapacityLitres || '') : '' %>">
                         <span class="input-addon input-addon-append">Litres</span>
                     </div>
-                    <span class="form-hint" id="capacityHint">Required for trucks and tankers (1–60,000 L) per PRD F2-AC6 & D23.</span>
+                    <span class="form-hint" id="capacityHint">Optional for all vehicle types (1–60,000 L). Leave blank if unknown — default cap by vehicle type applies.</span>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
@@ -211,31 +210,5 @@
         </div>
     </div>
 </div>
-
-<script>
-    // Progressive enhancement: highlight tank capacity requirement when truck or tanker selected
-    (function() {
-        var radios = document.querySelectorAll('input[name="vehicleType"]');
-        var marker = document.getElementById('capacityReqMarker');
-        var input = document.getElementById('tankCapacityLitres');
-
-        function updateCapacityRequirement() {
-            var selected = document.querySelector('input[name="vehicleType"]:checked');
-            var val = selected ? selected.value : '';
-            var isTruckOrTanker = (val === 'truck' || val === 'tanker');
-            if (marker) marker.style.display = isTruckOrTanker ? 'inline' : 'none';
-            if (input && isTruckOrTanker) {
-                input.setAttribute('required', 'required');
-            } else if (input) {
-                input.removeAttribute('required');
-            }
-        }
-
-        radios.forEach(function(r) {
-            r.addEventListener('change', updateCapacityRequirement);
-        });
-        updateCapacityRequirement();
-    })();
-</script>
 
 <%- include('../partials/footer') %>

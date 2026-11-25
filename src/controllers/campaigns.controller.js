@@ -211,8 +211,8 @@ export function createCampaignsController(apiClient = defaultApiClient) {
             let parsedExpiryDays = null;
             let parsedWindowMonths = null;
             if (isMilestone) {
-                if (!thresholdLitres || !POSITIVE_DEC2_RE.test(thresholdLitres) || Number(thresholdLitres) <= 0) {
-                    errors.push('Milestone threshold litres must be a positive number.');
+                if (!thresholdLitres || !POSITIVE_DEC2_RE.test(thresholdLitres) || Number(thresholdLitres) < 1) {
+                    errors.push('Milestone threshold litres must be at least 1.');
                 }
                 parsedExpiryDays = parseOptionalIntRange(voucherExpiryDays, 1, 365, 'Voucher expiry days', errors);
                 parsedWindowMonths = parseOptionalIntRange(windowMonths, 1, 36, 'Rolling window months', errors);
@@ -462,8 +462,8 @@ export function createCampaignsController(apiClient = defaultApiClient) {
                 if (isMilestone) {
                     const thresholdLitres = cleanString(body.thresholdLitres);
                     if (thresholdLitres) {
-                        if (!POSITIVE_DEC2_RE.test(thresholdLitres) || Number(thresholdLitres) <= 0) {
-                            errors.push('Milestone threshold litres must be a positive number.');
+                        if (!POSITIVE_DEC2_RE.test(thresholdLitres) || Number(thresholdLitres) < 1) {
+                            errors.push('Milestone threshold litres must be at least 1.');
                         } else {
                             payload.thresholdLitres = thresholdLitres;
                         }

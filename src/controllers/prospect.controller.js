@@ -1,5 +1,7 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
+import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import { handleApiFailure } from '../utils/controllerHelpers.js';
 
 export const VALID_STAGES = ['New', 'Contacted', 'Interested', 'Onboarded', 'Lost'];
 export const VALID_INDUSTRY_SEGMENTS = ['logistics', 'haulage', 'passenger_transport', 'construction', 'agriculture', 'other'];
@@ -49,11 +51,15 @@ export function createProspectController(apiClient = defaultApiClient) {
             const isDueOnly = dueFollowUpsOnly === 'true' || dueFollowUpsOnly === true || dueFollowUpsOnly === '1';
 
             try {
-                const apiRes = await apiClient.prospects.list(token, {
-                    stage: stage === 'all' ? null : stage.toLowerCase(),
-                    dueFollowUpsOnly: isDueOnly,
-                    search: search.trim() || null,
-                });
+                const apiRes = await apiClient.prospects.list(
+                    token,
+                    adminStationQuery(req, {
+                        stage: stage === 'all' ? null : stage.toLowerCase(),
+                        dueFollowUpsOnly: isDueOnly,
+                        search: search.trim() || null,
+                    }),
+                    apiRequestOptions(req),
+                );
 
                 const rawList = Array.isArray(apiRes?.data)
                     ? apiRes.data
@@ -98,6 +104,7 @@ export function createProspectController(apiClient = defaultApiClient) {
                     user: req.session?.user || null,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'prospect.listProspects')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('prospects/index', {
                     title: 'Target Prospects Pipeline | Fuel Fleet Loyalty',
@@ -197,12 +204,18 @@ export function createProspectController(apiClient = defaultApiClient) {
             };
 
             try {
-                const apiRes = await apiClient.prospects.create(token, payload);
+                const apiRes = await apiClient.prospects.create(
+                    token,
+                    payload,
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
                 const prospect = apiRes?.data || apiRes;
 
                 req.session.flashSuccess = `Prospect "${payload.companyName}" registered in acquisition pipeline.`;
                 return res.redirect(`/prospects/${prospect.id}`);
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'prospect.handleCreateProspect')) return undefined;
                 const statusCode = err.statusCode || 400;
                 return res.status(statusCode).render('prospects/new', {
                     title: 'Register New Prospect | Fuel Fleet Loyalty',
@@ -230,7 +243,12 @@ export function createProspectController(apiClient = defaultApiClient) {
             const prospectId = Number(rawId);
 
             try {
-                const apiRes = await apiClient.prospects.getById(token, prospectId);
+                const apiRes = await apiClient.prospects.getById(
+                    token,
+                    prospectId,
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
                 const prospect = apiRes?.data || apiRes;
 
                 if (!prospect || !prospect.id) {
@@ -252,6 +270,7 @@ export function createProspectController(apiClient = defaultApiClient) {
                     user: req.session?.user || null,
                 });
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'prospect.showProspectDetail')) return undefined;
                 const statusCode = err.statusCode || 500;
                 return res.status(statusCode).render('error', {
                     title: statusCode === 404 ? 'Prospect Not Found' : 'Error Retrieving Prospect',
@@ -294,17 +313,24 @@ export function createProspectController(apiClient = defaultApiClient) {
 
             try {
                 // Send lostReason matching API backend and database model schema
-                await apiClient.prospects.update(token, prospectId, {
-                    stage: normStage.toLowerCase(),
-                    lostReason: normStage === 'Lost' ? cleanReason : null,
-                    lossReason: normStage === 'Lost' ? cleanReason : null,
-                    stageNotes: note ? note.trim() : null,
-                    note: note ? note.trim() : null,
-                });
+                await apiClient.prospects.update(
+                    token,
+                    prospectId,
+                    {
+                        stage: normStage.toLowerCase(),
+                        lostReason: normStage === 'Lost' ? cleanReason : null,
+                        lossReason: normStage === 'Lost' ? cleanReason : null,
+                        stageNotes: note ? note.trim() : null,
+                        note: note ? note.trim() : null,
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Prospect stage updated to "${normStage}".`;
                 return res.redirect(`/prospects/${prospectId}`);
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'prospect.handleUpdateStage')) return undefined;
                 req.session.flashError = err.message || 'Failed to update prospect stage.';
                 return res.redirect(`/prospects/${prospectId}`);
             }
@@ -339,16 +365,23 @@ export function createProspectController(apiClient = defaultApiClient) {
             }
 
             try {
-                await apiClient.prospects.addActivity(token, prospectId, {
-                    type: normType,
-                    outcome: outcome ? outcome.trim() : 'other',
-                    note: note.trim(),
-                    nextFollowUpAt: normalizeDateOnly(nextFollowUpAt),
-                });
+                await apiClient.prospects.addActivity(
+                    token,
+                    prospectId,
+                    {
+                        type: normType,
+                        outcome: outcome ? outcome.trim() : 'other',
+                        note: note.trim(),
+                        nextFollowUpAt: normalizeDateOnly(nextFollowUpAt),
+                    },
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
 
                 req.session.flashSuccess = `Outreach ${normType.toUpperCase()} activity logged.`;
                 return res.redirect(`/prospects/${prospectId}`);
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'prospect.handleAddActivity')) return undefined;
                 req.session.flashError = err.message || 'Failed to log prospect activity.';
                 return res.redirect(`/prospects/${prospectId}`);
             }
@@ -372,7 +405,13 @@ export function createProspectController(apiClient = defaultApiClient) {
             const prospectId = Number(rawId);
 
             try {
-                const apiRes = await apiClient.prospects.convert(token, prospectId, {});
+                const apiRes = await apiClient.prospects.convert(
+                    token,
+                    prospectId,
+                    {},
+                    adminStationQuery(req),
+                    apiRequestOptions(req),
+                );
                 const result = apiRes?.data || apiRes;
                 const fleetId = result?.fleetAccount?.id || result?.convertedFleetId;
 
@@ -382,6 +421,7 @@ export function createProspectController(apiClient = defaultApiClient) {
                 }
                 return res.redirect('/fleets/new?prospectId=' + prospectId);
             } catch (err) {
+                if (handleApiFailure(req, res, err, 'prospect.handleConvertProspect')) return undefined;
                 req.session.flashError = err.message || 'Failed to convert prospect to fleet account.';
                 return res.redirect(`/prospects/${prospectId}`);
             }

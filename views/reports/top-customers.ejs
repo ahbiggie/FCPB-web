@@ -134,6 +134,7 @@
                                 <th class="num-cell">Volume (L)</th>
                                 <th class="num-cell">Spend (₦)</th>
                                 <th class="num-cell">Fills</th>
+                                <th>Stations</th>
                                 <th>Last Fill</th>
                                 <th>Trend</th>
                                 <% if (locals.isAdmin) { %>
@@ -181,6 +182,10 @@
                                     </td>
                                     <td class="num-cell">
                                         <%= c.fills %>
+                                    </td>
+                                    <td style="font-size: 0.8125rem;">
+                                        <% const stationsText = typeof formatStationsList === 'function' ? formatStationsList(c.stationsFilledAt) : ''; %>
+                                        <%= stationsText || '—' %>
                                     </td>
                                     <td style="font-size: 0.8125rem;">
                                         <%= c.lastFillDate || '—' %>

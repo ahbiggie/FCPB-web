@@ -1,6 +1,11 @@
 <%- include('../partials/head') %>
 <%- include('../partials/header') %>
 
+<%
+    const readingsOff = summary.readingsEnabled === false || summary.loyaltyShareStatus === 'not_tracked';
+    const isNetworkView = Boolean(summary.isNetwork);
+    const dc = summary.discountCard || null;
+%>
 <div class="page-content">
     <div class="wizard-container" style="max-width: 900px;">
         <!-- Header Card -->
@@ -8,16 +13,18 @@
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                 <div>
                     <span style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
-                        Manager Dashboard · Daily Reconciliation
+                        <%= isNetworkView ? 'Admin Network View · All Stations' : 'Manager Dashboard · Daily Reconciliation' %>
                     </span>
                     <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
                         Today Forecourt & Loyalty Summary
                     </h1>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <a href="/readings/daily?date=<%= date %>" class="btn btn-primary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Enter Meter Readings
-                    </a>
+                    <% if (!readingsOff && !isNetworkView) { %>
+                        <a href="/readings/daily?date=<%= date %>" class="btn btn-primary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Enter Meter Readings
+                        </a>
+                    <% } %>
                     <% if (summary.offlinePendingReviewCount > 0) { %>
                         <a href="/review-queue" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px; border-color: var(--color-warning);">
                             <svg class="icon" aria-hidden="true"><use href="/icons.svg#clipboard-list"></use></svg> Review Queue (<%= summary.offlinePendingReviewCount %>)
@@ -44,8 +51,105 @@
             </form>
         </div>
 
-        <!-- Reconciliation Flags Alert (PRD F10-AC4) -->
-        <% if (summary.reconciliationFlags && summary.reconciliationFlags.length > 0) { %>
+        <!-- Discount Value Card FIRST (PRD v1.5 F10-AC1b) -->
+        <section class="card" id="discount-value-card" aria-label="Discount Value Given" style="margin-bottom: 20px; border-left: 5px solid var(--color-accent);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                <div>
+                    <h2 style="font-size: 1.125rem; font-weight: 800; color: var(--color-text); display: flex; align-items: center; gap: 8px; margin: 0;">
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#gift"></use></svg>
+                        <span>Total Discount Value Given</span>
+                    </h2>
+                    <div style="font-size: 0.8125rem; color: var(--color-text-muted); margin-top: 2px;">
+                        <%= dc ? `${dc.totalFills || 0} discounted fill(s) · ${Number(dc.totalLitres || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L affected` : 'Discounts awarded across vouchers and campaigns today' %>
+                    </div>
+                </div>
+                <div style="font-size: 1.75rem; font-weight: 800; color: var(--color-accent);">
+                    ₦<%= Number(dc ? (dc.totalDiscountAmount ?? 0) : (summary.vouchers?.redeemed?.nairaValue ?? 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                </div>
+            </div>
+
+            <% if (dc && dc.byType) { %>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px;">
+                    <div style="padding: 10px 12px; background: var(--color-surface-muted); border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">Vouchers</div>
+                        <div style="font-size: 1.125rem; font-weight: 800;">₦<%= Number(dc.byType.voucher?.discountAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></div>
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted);"><%= dc.byType.voucher?.fills || 0 %> fills · <%= Number(dc.byType.voucher?.litres || 0).toFixed(2) %> L</div>
+                    </div>
+                    <div style="padding: 10px 12px; background: var(--color-surface-muted); border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">₦/L Campaigns</div>
+                        <div style="font-size: 1.125rem; font-weight: 800;">₦<%= Number(dc.byType.naira_per_litre?.discountAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></div>
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted);"><%= dc.byType.naira_per_litre?.fills || 0 %> fills · <%= Number(dc.byType.naira_per_litre?.litres || 0).toFixed(2) %> L</div>
+                    </div>
+                    <div style="padding: 10px 12px; background: var(--color-surface-muted); border: 1px solid var(--color-border); border-radius: var(--radius-md);">
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">% Off Campaigns</div>
+                        <div style="font-size: 1.125rem; font-weight: 800;">₦<%= Number(dc.byType.percent_off?.discountAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></div>
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted);"><%= dc.byType.percent_off?.fills || 0 %> fills · <%= Number(dc.byType.percent_off?.litres || 0).toFixed(2) %> L</div>
+                    </div>
+                </div>
+            <% } %>
+
+            <% if (dc && Array.isArray(dc.byCampaign) && dc.byCampaign.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Campaign</th>
+                                <th class="num-cell">Fills</th>
+                                <th class="num-cell">Litres</th>
+                                <th class="num-cell">Discount (₦)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% dc.byCampaign.forEach(function(c) { %>
+                                <tr>
+                                    <td><strong><%= c.campaignName || (c.campaignId ? `Campaign #${c.campaignId}` : 'Reward Voucher') %></strong></td>
+                                    <td class="num-cell"><%= c.fills || 0 %></td>
+                                    <td class="num-cell"><%= Number(c.litres || 0).toFixed(2) %> L</td>
+                                    <td class="num-cell">₦<%= Number(c.discountAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </section>
+
+        <%# Admin Network View: Stations Side-by-Side (PRD F17-AC1) %>
+        <% if (isNetworkView && Array.isArray(summary.byStation) && summary.byStation.length > 0) { %>
+            <div class="card" style="margin-bottom: 20px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg>
+                    <span>Stations Side-by-Side (Network Breakdown)</span>
+                </h2>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Station</th>
+                                <th class="num-cell">Fills</th>
+                                <th class="num-cell">Fleet Litres</th>
+                                <th class="num-cell">Discount (₦)</th>
+                                <th>Readings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% summary.byStation.forEach(function(st) { %>
+                                <tr>
+                                    <td><strong><%= st.stationName || `Station #${st.stationId}` %></strong></td>
+                                    <td class="num-cell"><%= st.fillsCount || 0 %></td>
+                                    <td class="num-cell"><%= Number(st.fleetLitres?.total || 0).toLocaleString() %> L</td>
+                                    <td class="num-cell">₦<%= Number(st.discountCard?.totalDiscountAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+                                    <td><%= st.readingsEnabled === false ? 'Not tracked' : 'Enabled' %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- Reconciliation Flags Alert (PRD F10-AC4; hidden when readings disabled per F13-AC0) -->
+        <% if (!readingsOff && summary.reconciliationFlags && summary.reconciliationFlags.length > 0) { %>
             <div class="alert alert-error" style="margin-bottom: 20px; background: #fff5f5; border-left: 4px solid var(--color-danger); padding: 16px;">
                 <h2 style="font-size: 1rem; font-weight: 700; color: var(--color-danger); margin-bottom: 8px;">
                     <svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg> Attention: <%= summary.reconciliationFlags.length %> Reconciliation Flag(s) Raised
@@ -134,7 +238,9 @@
                         <span class="badge badge-info" style="font-size: 0.75rem;">PMS</span>
                     </div>
                     <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-primary); margin-bottom: 4px;">
-                        <% if (summary.loyaltySharePct && summary.loyaltySharePct.PMS !== null && summary.loyaltySharePct.PMS !== undefined) { %>
+                        <% if (readingsOff) { %>
+                            <span style="font-size: 0.9375rem; font-weight: 600; color: var(--color-text-muted);">Not tracked</span>
+                        <% } else if (summary.loyaltySharePct && summary.loyaltySharePct.PMS !== null && summary.loyaltySharePct.PMS !== undefined) { %>
                             <%= summary.loyaltySharePct.PMS %>%
                         <% } else { %>
                             <span style="font-size: 0.9375rem; font-weight: 600; color: var(--color-text-muted);">
@@ -143,7 +249,7 @@
                         <% } %>
                     </div>
                     <div style="font-size: 0.75rem; color: var(--color-text-muted);">
-                        Fleet: <%= summary.fleetLitres?.PMS || 0 %> L / Pump Total: <%= summary.pumpThroughput?.PMS !== null ? summary.pumpThroughput.PMS + ' L' : 'Pending meter close' %>
+                        Fleet: <%= summary.fleetLitres?.PMS || 0 %> L / Pump Total: <%= readingsOff ? 'Not tracked' : (summary.pumpThroughput?.PMS !== null && summary.pumpThroughput?.PMS !== undefined ? summary.pumpThroughput.PMS + ' L' : 'Pending meter close') %>
                     </div>
                 </div>
 
@@ -154,7 +260,9 @@
                         <span class="badge badge-warning" style="font-size: 0.75rem;">AGO</span>
                     </div>
                     <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-primary); margin-bottom: 4px;">
-                        <% if (summary.loyaltySharePct && summary.loyaltySharePct.AGO !== null && summary.loyaltySharePct.AGO !== undefined) { %>
+                        <% if (readingsOff) { %>
+                            <span style="font-size: 0.9375rem; font-weight: 600; color: var(--color-text-muted);">Not tracked</span>
+                        <% } else if (summary.loyaltySharePct && summary.loyaltySharePct.AGO !== null && summary.loyaltySharePct.AGO !== undefined) { %>
                             <%= summary.loyaltySharePct.AGO %>%
                         <% } else { %>
                             <span style="font-size: 0.9375rem; font-weight: 600; color: var(--color-text-muted);">
@@ -163,7 +271,7 @@
                         <% } %>
                     </div>
                     <div style="font-size: 0.75rem; color: var(--color-text-muted);">
-                        Fleet: <%= summary.fleetLitres?.AGO || 0 %> L / Pump Total: <%= summary.pumpThroughput?.AGO !== null ? summary.pumpThroughput.AGO + ' L' : 'Pending meter close' %>
+                        Fleet: <%= summary.fleetLitres?.AGO || 0 %> L / Pump Total: <%= readingsOff ? 'Not tracked' : (summary.pumpThroughput?.AGO !== null && summary.pumpThroughput?.AGO !== undefined ? summary.pumpThroughput.AGO + ' L' : 'Pending meter close') %>
                     </div>
                 </div>
             </div>
@@ -245,14 +353,27 @@
                             ₦<%= Number(summary.voucherCostAtCostPrice || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
                         </div>
                     </div>
+
+                    <% if (summary.discountCostAtCostPrice !== undefined) { %>
+                        <div style="background: var(--color-surface); padding: 14px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
+                            <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
+                                Total Discount Cost (At Cost Price)
+                            </div>
+                            <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                                ₦<%= Number(summary.discountCostAtCostPrice || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                            </div>
+                        </div>
+                    <% } %>
                 </div>
             </div>
         <% } %>
 
         <div style="margin-top: 24px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-            <a href="/readings/daily?date=<%= date %>" class="btn btn-primary" style="min-height: 48px; line-height: 46px; padding: 0 16px;">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Enter Closing Meter Readings
-            </a>
+            <% if (!readingsOff && !isNetworkView) { %>
+                <a href="/readings/daily?date=<%= date %>" class="btn btn-primary" style="min-height: 48px; line-height: 46px; padding: 0 16px;">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Enter Closing Meter Readings
+                </a>
+            <% } %>
             <a href="/" class="btn btn-secondary" style="min-height: 48px; line-height: 46px; padding: 0 16px;">
                 <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
             </a>
