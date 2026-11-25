@@ -1,5 +1,7 @@
 import config from '../config/env.js';
 
+const enc = (val) => encodeURIComponent(String(val));
+
 export class ApiError extends Error {
     constructor(message, statusCode, details = null, raw = null) {
         super(message);
@@ -45,6 +47,7 @@ export class ApiClient {
             token = null,
             query = null,
             headers = {},
+            requestId = null,
             timeout = this.timeoutMs,
         } = options;
 
@@ -70,6 +73,10 @@ export class ApiClient {
 
         if (token) {
             requestHeaders.Authorization = `Bearer ${token}`;
+        }
+
+        if (requestId) {
+            requestHeaders['X-Request-Id'] = String(requestId);
         }
 
         let body = null;
@@ -167,124 +174,155 @@ export class ApiClient {
     // High-level service methods
     get auth() {
         return {
-            login: (phone, password) => this.post('/auth/login', { phone, password }),
-            me: (token) => this.get('/auth/me', { token }),
-            refresh: (refreshToken) => this.post('/auth/refresh', {}, {
-                headers: { Cookie: `refreshToken=${refreshToken}` },
+            login: (phone, password, opts = {}) => this.post('/auth/login', { phone, password }, opts),
+            me: (token, opts = {}) => this.get('/auth/me', { ...opts, token }),
+            refresh: (refreshToken, opts = {}) => this.post('/auth/refresh', {}, {
+                ...opts,
+                headers: { ...(opts?.headers || {}), Cookie: `refreshToken=${refreshToken}` },
             }),
-            logout: (token) => this.post('/auth/logout', {}, { token }),
+            logout: (token, opts = {}) => this.post('/auth/logout', {}, { ...opts, token }),
         };
     }
 
     get health() {
-        return () => this.get('/health');
+        return (opts = {}) => this.get('/health', opts);
+    }
+
+    get stations() {
+        return {
+            list: (token, opts = {}) => this.get('/stations', { ...opts, token }),
+            getById: (token, id, opts = {}) => this.get(`/stations/${enc(id)}`, { ...opts, token }),
+            create: (token, data, opts = {}) => this.post('/stations', data, { ...opts, token }),
+            update: (token, id, data, opts = {}) => this.patch(`/stations/${enc(id)}`, data, { ...opts, token }),
+        };
+    }
+
+    get staff() {
+        return {
+            list: (token, query = null, opts = {}) => this.get('/staff', { ...opts, token, query }),
+            create: (token, data, opts = {}) => this.post('/staff', data, { ...opts, token }),
+            update: (token, id, data, opts = {}) => this.patch(`/staff/${enc(id)}`, data, { ...opts, token }),
+        };
+    }
+
+    get campaigns() {
+        return {
+            list: (token, query = null, opts = {}) => this.get('/campaigns', { ...opts, token, query }),
+            getById: (token, id, query = null, opts = {}) => this.get(`/campaigns/${enc(id)}`, { ...opts, token, query }),
+            create: (token, data, query = null, opts = {}) => this.post('/campaigns', data, { ...opts, token, query }),
+            update: (token, id, data, query = null, opts = {}) => this.patch(`/campaigns/${enc(id)}`, data, { ...opts, token, query }),
+            getSummary: (token, id, query = null, opts = {}) => this.get(`/campaigns/${enc(id)}/summary`, { ...opts, token, query }),
+        };
     }
 
     get reports() {
         return {
-            getVolumeWatchBadge: (token) => this.get('/reports/volume-watch/badge', { token }),
-            getVolumeWatch: (token, query) => this.get('/reports/volume-watch', { token, query }),
-            getTopCustomers: (token, query) => this.get('/reports/top-customers', { token, query }),
-            getDailySummary: (token, query) => this.get('/reports/daily', { token, query }),
-            getVolumeVsBaseline: (token, query) => this.get('/reports/volume-vs-baseline', { token, query }),
+            getVolumeWatchBadge: (token, query = null, opts = {}) => this.get('/reports/volume-watch/badge', { ...opts, token, query }),
+            getVolumeWatch: (token, query = null, opts = {}) => this.get('/reports/volume-watch', { ...opts, token, query }),
+            getTopCustomers: (token, query = null, opts = {}) => this.get('/reports/top-customers', { ...opts, token, query }),
+            getDailySummary: (token, query = null, opts = {}) => this.get('/reports/daily', { ...opts, token, query }),
+            getVolumeVsBaseline: (token, query = null, opts = {}) => this.get('/reports/volume-vs-baseline', { ...opts, token, query }),
         };
     }
 
     get purchases() {
         return {
-            getReviewQueue: (token, query) => this.get('/purchases/review', { token, query }),
-            reviewPurchase: (token, id, data) => this.post(`/purchases/${id}/review`, data, { token }),
-            voidPurchase: (token, id, data) => this.post(`/purchases/${id}/void`, data, { token }),
-            createPurchase: (token, data) => this.post('/purchases', data, { token }),
-            syncPurchases: (token, data) => this.post('/purchases/sync', data, { token }),
-            listPurchases: (token, query) => this.get('/purchases', { token, query }),
+            getReviewQueue: (token, query = null, opts = {}) => this.get('/purchases/review', { ...opts, token, query }),
+            reviewPurchase: (token, id, data, query = null, opts = {}) => this.post(`/purchases/${enc(id)}/review`, data, { ...opts, token, query }),
+            voidPurchase: (token, id, data, query = null, opts = {}) => this.post(`/purchases/${enc(id)}/void`, data, { ...opts, token, query }),
+            createPurchase: (token, data, query = null, opts = {}) => this.post('/purchases', data, { ...opts, token, query }),
+            syncPurchases: (token, data, query = null, opts = {}) => this.post('/purchases/sync', data, { ...opts, token, query }),
+            listPurchases: (token, query = null, opts = {}) => this.get('/purchases', { ...opts, token, query }),
         };
     }
 
     get fleets() {
         return {
-            create: (token, data) => this.post('/fleets', data, { token }),
-            list: (token, query) => this.get('/fleets', { token, query }),
-            getById: (token, id) => this.get(`/fleets/${id}`, { token }),
-            sendOtp: (token, id) => this.post(`/fleets/${id}/otp/send`, {}, { token }),
-            verifyOtp: (token, id, data) => this.post(`/fleets/${id}/otp/verify`, data, { token }),
-            recordConsent: (token, id, data) => this.post(`/fleets/${id}/consent`, data, { token }),
-            addVehicle: (token, id, data) => this.post(`/fleets/${id}/vehicles`, data, { token }),
-            addDriver: (token, id, data) => this.post(`/fleets/${id}/drivers`, data, { token }),
-            listContacts: (token, id) => this.get(`/fleets/${id}/contacts`, { token }),
-            logContact: (token, id, data) => this.post(`/fleets/${id}/contacts`, data, { token }),
+            create: (token, data, query = null, opts = {}) => this.post('/fleets', data, { ...opts, token, query }),
+            list: (token, query = null, opts = {}) => this.get('/fleets', { ...opts, token, query }),
+            getById: (token, id, opts = {}) => this.get(`/fleets/${enc(id)}`, { ...opts, token }),
+            sendOtp: (token, id, opts = {}) => this.post(`/fleets/${enc(id)}/otp/send`, {}, { ...opts, token }),
+            verifyOtp: (token, id, data, opts = {}) => this.post(`/fleets/${enc(id)}/otp/verify`, data, { ...opts, token }),
+            recordConsent: (token, id, data, opts = {}) => this.post(`/fleets/${enc(id)}/consent`, data, { ...opts, token }),
+            addVehicle: (token, id, data, opts = {}) => this.post(`/fleets/${enc(id)}/vehicles`, data, { ...opts, token }),
+            addDriver: (token, id, data, opts = {}) => this.post(`/fleets/${enc(id)}/drivers`, data, { ...opts, token }),
+            listContacts: (token, id, opts = {}) => this.get(`/fleets/${enc(id)}/contacts`, { ...opts, token }),
+            logContact: (token, id, data, query = null, opts = {}) => this.post(`/fleets/${enc(id)}/contacts`, data, { ...opts, token, query }),
+            sendWinBackSms: (token, id, data = {}, query = null, opts = {}) => this.post(`/fleets/${enc(id)}/win-back-sms`, data, { ...opts, token, query }),
         };
     }
 
     get stickers() {
         return {
-            bind: (token, number, data) => this.post(`/stickers/${number}/bind`, data, { token }),
-            getByNumber: (token, number) => this.get(`/stickers/${number}`, { token }),
-            list: (token, query) => this.get('/stickers', { token, query }),
-            registerRanges: (token, data) => this.post('/stickers/ranges', data, { token }),
-            updateStatus: (token, number, data) => this.patch(`/stickers/${number}/status`, data, { token }),
+            bind: (token, number, data, opts = {}) => this.post(`/stickers/${enc(number)}/bind`, data, { ...opts, token }),
+            getByNumber: (token, number, opts = {}) => this.get(`/stickers/${enc(number)}`, { ...opts, token }),
+            list: (token, query = null, opts = {}) => this.get('/stickers', { ...opts, token, query }),
+            registerRanges: (token, data, opts = {}) => this.post('/stickers/ranges', data, { ...opts, token }),
+            updateStatus: (token, number, data, opts = {}) => this.patch(`/stickers/${enc(number)}/status`, data, { ...opts, token }),
         };
     }
 
     get loyaltyRules() {
         return {
-            getRules: (token) => this.get('/loyalty-rules', { token }),
-            updateRule: (token, data) => this.put('/loyalty-rules', data, { token }),
+            getRules: (token, query = null, opts = {}) => this.get('/loyalty-rules', { ...opts, token, query }),
+            updateRule: (token, data, query = null, opts = {}) => this.put('/loyalty-rules', data, { ...opts, token, query }),
         };
     }
 
     get auditLogs() {
         return {
-            list: (token, query) => this.get('/audit-logs', { token, query }),
+            list: (token, query = null, opts = {}) => this.get('/audit-logs', { ...opts, token, query }),
         };
     }
 
     get prospects() {
         return {
-            list: (token, query) => this.get('/prospects', { token, query }),
-            getById: (token, id) => this.get(`/prospects/${id}`, { token }),
-            create: (token, data) => this.post('/prospects', data, { token }),
-            update: (token, id, data) => this.patch(`/prospects/${id}`, data, { token }),
-            addActivity: (token, id, data) => this.post(`/prospects/${id}/activities`, data, { token }),
-            convert: (token, id, data) => this.post(`/prospects/${id}/convert`, data, { token }),
+            list: (token, query = null, opts = {}) => this.get('/prospects', { ...opts, token, query }),
+            getById: (token, id, query = null, opts = {}) => this.get(`/prospects/${enc(id)}`, { ...opts, token, query }),
+            create: (token, data, query = null, opts = {}) => this.post('/prospects', data, { ...opts, token, query }),
+            update: (token, id, data, query = null, opts = {}) => this.patch(`/prospects/${enc(id)}`, data, { ...opts, token, query }),
+            addActivity: (token, id, data, query = null, opts = {}) => this.post(`/prospects/${enc(id)}/activities`, data, { ...opts, token, query }),
+            convert: (token, id, data, query = null, opts = {}) => this.post(`/prospects/${enc(id)}/convert`, data, { ...opts, token, query }),
         };
     }
 
     get lookup() {
         return {
-            lookupSticker: (token, stickerNumber) => this.get(`/lookup/${stickerNumber}`, { token }),
-            lookupByQr: (token, qrToken) => this.get(`/lookup/qr/${qrToken}`, { token }),
-            verifyPlateConfirm: (token, data) => this.post('/lookup/plate-confirm', data, { token }),
+            lookupSticker: (token, stickerNumber, query = null, opts = {}) => this.get(`/lookup/${enc(stickerNumber)}`, { ...opts, token, query }),
+            lookupByQr: (token, qrToken, query = null, opts = {}) => this.get(`/lookup/qr/${enc(qrToken)}`, { ...opts, token, query }),
+            verifyPlateConfirm: (token, data, opts = {}) => this.post('/lookup/plate-confirm', data, { ...opts, token }),
         };
     }
 
     get station() {
         return {
-            getPrices: (token) => this.get('/station/prices', { token }),
-            setPrice: (token, data) => this.put('/station/prices', data, { token }),
-            setCost: (token, data) => this.put('/station/costs', data, { token }),
-            getPumps: (token) => this.get('/station/pumps', { token }),
-            createPump: (token, data) => this.post('/station/pumps', data, { token }),
-            getAttendants: (token) => this.get('/station/attendants', { token }),
-            createAttendant: (token, data) => this.post('/station/attendants', data, { token }),
-            getTanks: (token) => this.get('/station/tanks', { token }),
-            createTank: (token, data) => this.post('/station/tanks', data, { token }),
+            getOwn: (token, query = null, opts = {}) => this.get('/station', { ...opts, token, query }),
+            getPrices: (token, query = null, opts = {}) => this.get('/station/prices', { ...opts, token, query }),
+            setPrice: (token, data, query = null, opts = {}) => this.put('/station/prices', data, { ...opts, token, query }),
+            setCost: (token, data, query = null, opts = {}) => this.put('/station/costs', data, { ...opts, token, query }),
+            getPumps: (token, query = null, opts = {}) => this.get('/station/pumps', { ...opts, token, query }),
+            createPump: (token, data, query = null, opts = {}) => this.post('/station/pumps', data, { ...opts, token, query }),
+            getAttendants: (token, query = null, opts = {}) => this.get('/station/attendants', { ...opts, token, query }),
+            createAttendant: (token, data, query = null, opts = {}) => this.post('/station/attendants', data, { ...opts, token, query }),
+            getTanks: (token, query = null, opts = {}) => this.get('/station/tanks', { ...opts, token, query }),
+            createTank: (token, data, query = null, opts = {}) => this.post('/station/tanks', data, { ...opts, token, query }),
         };
     }
 
     get readings() {
         return {
-            getDaily: (token, query) => this.get('/readings', { token, query }),
-            recordDaily: (token, data) => this.post('/readings/daily', data, { token }),
-            updateOpening: (token, type, id, data) => this.patch(`/readings/${type}/${id}`, data, { token }),
+            getDaily: (token, query = null, opts = {}) => this.get('/readings', { ...opts, token, query }),
+            recordDaily: (token, data, query = null, opts = {}) => this.post('/readings/daily', data, { ...opts, token, query }),
+            updateOpening: (token, type, id, data, query = null, opts = {}) => this.patch(`/readings/${enc(type)}/${enc(id)}`, data, { ...opts, token, query }),
         };
     }
 
     get offline() {
         return {
-            getStickerCache: (token, ifNoneMatch = null) => this.get('/offline/sticker-cache', {
+            getStickerCache: (token, ifNoneMatch = null, opts = {}) => this.get('/offline/sticker-cache', {
+                ...opts,
                 token,
-                headers: ifNoneMatch ? { 'If-None-Match': ifNoneMatch } : {},
+                headers: { ...(opts?.headers || {}), ...(ifNoneMatch ? { 'If-None-Match': ifNoneMatch } : {}) },
                 withMeta: true,
             }),
         };

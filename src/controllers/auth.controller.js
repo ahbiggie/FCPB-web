@@ -2,6 +2,7 @@ import defaultApiClient, { ApiError } from '../services/apiClient.js';
 import { encryptToken } from '../utils/crypto.js';
 import { generateCsrfToken } from '../middleware/csrf.js';
 import { getSessionToken } from '../middleware/auth.js';
+import { safeLocalRedirect } from '../utils/stationContext.js';
 import logger from '../utils/logger.js';
 
 export function createAuthController(apiClient = defaultApiClient) {
@@ -51,9 +52,7 @@ export function createAuthController(apiClient = defaultApiClient) {
                 const rawDest = req.session.returnTo;
                 delete req.session.returnTo;
 
-                const destination = (typeof rawDest === 'string' && rawDest.startsWith('/') && !rawDest.startsWith('//') && !rawDest.startsWith('/\\'))
-                    ? rawDest
-                    : '/';
+                const destination = safeLocalRedirect(rawDest, '/');
 
                 return res.redirect(destination);
             } catch (err) {

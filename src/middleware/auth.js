@@ -1,5 +1,6 @@
 import { wantsHtml } from '../utils/requestType.js';
 import { decryptToken } from '../utils/crypto.js';
+import { safeLocalRedirect } from '../utils/stationContext.js';
 
 export function getSessionToken(req) {
     if (!req.session) {
@@ -40,10 +41,9 @@ export function requireAuth(req, res, next) {
 
     if (req.method === 'GET' && !req.path.startsWith('/health') && wantsHtml(req)) {
         req.session = req.session || {};
-        const rawUrl = req.originalUrl;
-        // Strictly block protocol-relative and backslash open redirect vectors
-        if (typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//') && !rawUrl.startsWith('/\\')) {
-            req.session.returnTo = rawUrl;
+        const safeReturn = safeLocalRedirect(req.originalUrl, null);
+        if (safeReturn) {
+            req.session.returnTo = safeReturn;
         }
     }
 

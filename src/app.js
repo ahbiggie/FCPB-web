@@ -4,6 +4,7 @@ import express from 'express';
 import sessionMiddleware from './middleware/session.js';
 import csrfProtection from './middleware/csrf.js';
 import { loadUser } from './middleware/auth.js';
+import { createStationContextMiddleware } from './middleware/stationContext.js';
 import { createMainRouter } from './routes/index.js';
 import defaultApiClient from './services/apiClient.js';
 import config from './config/env.js';
@@ -53,6 +54,13 @@ export function createApp(options = {}) {
 
     // Load user session profile into view locals
     app.use(loadUser);
+
+    // Load station context (Admin switcher list + station readingsEnabled) for HTML pages
+    const stationContextMiddleware = createStationContextMiddleware(apiClient, {
+        cacheTtlMs: options.stationContextCacheTtlMs,
+    });
+    app.locals.invalidateStationContextCache = stationContextMiddleware.invalidateCache;
+    app.use(stationContextMiddleware);
 
     // Mount application routes
     const mainRouter = options.router || createMainRouter(apiClient);

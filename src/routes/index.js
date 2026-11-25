@@ -1,5 +1,13 @@
 import express from 'express';
 import logger from '../utils/logger.js';
+import { requireRole } from '../middleware/auth.js';
+import {
+    parsePositiveStationId,
+    safeLocalRedirect,
+    apiRequestOptions,
+    clearStationSessionState,
+    clearExpiredSession,
+} from '../utils/stationContext.js';
 import { createAuthRouter } from './auth.routes.js';
 import { createAuthController } from '../controllers/auth.controller.js';
 import { createHomeRouter } from './home.routes.js';
@@ -27,7 +35,7 @@ export function createMainRouter(apiClient = defaultApiClient) {
     router.get('/health', async (req, res) => {
         let apiHealthy = false;
         try {
-            const apiRes = await apiClient.health();
+            const apiRes = await apiClient.health(apiRequestOptions(req));
             apiHealthy = Boolean(apiRes && (apiRes.success || apiRes.status === 'ok'));
         } catch (err) {
             // apiConnected: false is the documented answer; the web server itself is up.
@@ -64,6 +72,52 @@ export function createMainRouter(apiClient = defaultApiClient) {
     const settingsRouter = createSettingsRouter(settingsController);
     const offlineController = createOfflineController(apiClient);
     const offlineRouter = createOfflineRouter(offlineController);
+
+    // Admin header station switcher (PRD F19-AC2): stores only activeStationId (deleted for
+    // Network view) in session, keeping cookie-session tiny (V15-BASE-01). Validates existence
+    // before mutating session and clears station-bound cached form/lookup state on switch.
+    router.post('/station-context', requireRole('admin'), async (req, res) => {
+        const redirectTarget = safeLocalRedirect(req.body?.returnTo, '/');
+        const rawStation = req.body?.stationId;
+
+        if (rawStation === '' || rawStation === 'network' || rawStation === null || rawStation === undefined) {
+            delete req.session.activeStationId;
+            clearStationSessionState(req.session);
+            return res.redirect(redirectTarget);
+        }
+
+        const parsedId = parsePositiveStationId(rawStation);
+        if (parsedId === null) {
+            req.session.flashError = 'Invalid station selection.';
+            return res.redirect(redirectTarget);
+        }
+
+        if (typeof apiClient.stations?.getById === 'function') {
+            try {
+                await apiClient.stations.getById(req.accessToken, parsedId, apiRequestOptions(req));
+            } catch (err) {
+                if (err.statusCode === 401) {
+                    clearExpiredSession(req.session);
+                    return res.redirect('/login');
+                }
+                if (err.statusCode === 404 || err.statusCode === 400) {
+                    req.session.flashError = 'Selected station was not found.';
+                    return res.redirect(redirectTarget);
+                }
+                logger.warn('stationContext: failed to verify station on switch', {
+                    requestId: req.id,
+                    stationId: parsedId,
+                    err,
+                });
+                req.session.flashError = 'Could not verify station right now. Please try again.';
+                return res.redirect(redirectTarget);
+            }
+        }
+
+        req.session.activeStationId = parsedId;
+        clearStationSessionState(req.session);
+        return res.redirect(redirectTarget);
+    });
 
     // Mount Auth, Home, Fleet, Fill, Report, Prospect, Manager, Settings, and Offline routes
     router.use('/', authRouter);
