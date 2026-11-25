@@ -110,7 +110,7 @@
                         <% if (progressPct >= 100) { %>
                             <svg class="icon" aria-hidden="true"><use href="/icons.svg#award"></use></svg> Milestone reached! Reward voucher available!
                         <% } else { %>
-                            <%= Math.max(0, targetLitres - curLitres).toFixed(0) %> L remaining to next 5 L reward voucher
+                            <%= Math.max(0, targetLitres - curLitres).toFixed(0) %> L remaining to next <%= prodProgress.voucherLitres ? `${Number(prodProgress.voucherLitres)} L ` : '' %>reward voucher
                         <% } %>
                     </div>
                 </div>
@@ -123,7 +123,7 @@
                     <div>
                         <div style="font-weight: 800; font-size: 1rem;">MILESTONE REWARD VOUCHER ISSUED!</div>
                         <div style="font-size: 0.875rem; margin-top: 2px;">
-                            A 5 L discount voucher for <%= receipt.voucherIssued.product || receipt.product %> has been credited.
+                            A <%= Number(receipt.voucherIssued.litresOff || 5) %> L discount voucher for <%= receipt.voucherIssued.product || receipt.product %> has been credited.
                             Expiry: <%= receipt.voucherIssued.expiresAt ? new Date(receipt.voucherIssued.expiresAt).toLocaleDateString() : '30 days' %>.
                         </div>
                     </div>

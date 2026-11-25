@@ -1,7 +1,10 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
-import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import { adminStationQuery, apiRequestOptions, isAdminInNetworkView } from '../utils/stationContext.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
+
+const STATION_SCOPED_TABS = new Set(['prices', 'forecourt', 'loyalty']);
+const NETWORK_SELECT_STATION_MSG = 'Select a specific station in the header switcher before managing station settings.';
 
 function isValidPositiveNumber(val) {
     if (val === null || val === undefined || val === '') return false;
@@ -57,6 +60,29 @@ export function createSettingsController(apiClient = defaultApiClient) {
 
             const scopeQuery = adminStationQuery(req);
             const reqOpts = apiRequestOptions(req);
+
+            // Admin in Network view must choose a station before viewing/editing station-scoped tabs
+            // (Prices, Forecourt Assets, Loyalty Rules). Network-wide Stickers & Audit Log remain accessible.
+            if (isAdminInNetworkView(req) && STATION_SCOPED_TABS.has(tab)) {
+                return res.render('settings/index', {
+                    title: 'Station Settings & Administration | Fuel Fleet Loyalty',
+                    tab,
+                    isAdmin,
+                    user,
+                    prices,
+                    pumps,
+                    tanks,
+                    attendants,
+                    rules,
+                    stickers,
+                    auditLogs,
+                    auditTotal,
+                    query: req.query,
+                    formSettings: null,
+                    networkSelectStationRequired: true,
+                    csrfToken: req.session?.csrfToken || res.locals?.csrfToken || '',
+                });
+            }
 
             try {
                 if (tab === 'prices') {
@@ -155,6 +181,10 @@ export function createSettingsController(apiClient = defaultApiClient) {
          * POST /settings/prices (Manager+)
          */
         async handleUpdatePrice(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_SELECT_STATION_MSG;
+                return res.redirect('/settings?tab=prices');
+            }
             const token = getSessionToken(req);
             const { product, pricePerLitre, effectiveFrom } = req.body;
 
@@ -207,6 +237,11 @@ export function createSettingsController(apiClient = defaultApiClient) {
                 });
             }
 
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_SELECT_STATION_MSG;
+                return res.redirect('/settings?tab=prices');
+            }
+
             const token = getSessionToken(req);
             const { product, costPerLitre, effectiveFrom } = req.body;
 
@@ -250,6 +285,10 @@ export function createSettingsController(apiClient = defaultApiClient) {
          * POST /settings/pumps (Manager+)
          */
         async handleAddPump(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_SELECT_STATION_MSG;
+                return res.redirect('/settings?tab=forecourt');
+            }
             const token = getSessionToken(req);
             const { pumpNumber, product, tankId } = req.body;
 
@@ -303,6 +342,10 @@ export function createSettingsController(apiClient = defaultApiClient) {
          * POST /settings/tanks (Manager+)
          */
         async handleAddTank(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_SELECT_STATION_MSG;
+                return res.redirect('/settings?tab=forecourt');
+            }
             const token = getSessionToken(req);
             const { name, product, capacityLitres } = req.body;
 
@@ -353,6 +396,10 @@ export function createSettingsController(apiClient = defaultApiClient) {
          * POST /settings/attendants (Manager+)
          */
         async handleAddAttendant(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_SELECT_STATION_MSG;
+                return res.redirect('/settings?tab=forecourt');
+            }
             const token = getSessionToken(req);
             const { fullName, phone } = req.body;
 
@@ -396,6 +443,11 @@ export function createSettingsController(apiClient = defaultApiClient) {
                     message: 'Configuring loyalty rules is strictly restricted to station administrators.',
                     statusCode: 403,
                 });
+            }
+
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_SELECT_STATION_MSG;
+                return res.redirect('/settings?tab=loyalty');
             }
 
             const token = getSessionToken(req);

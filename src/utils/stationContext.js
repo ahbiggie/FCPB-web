@@ -52,6 +52,16 @@ export function getAdminStationId(req) {
 }
 
 /**
+ * Returns true when the current user is an Admin viewing All Stations (Network view),
+ * i.e. no single station is selected in the header switcher.
+ * @param {object} req
+ * @returns {boolean}
+ */
+export function isAdminInNetworkView(req) {
+    return req?.session?.user?.role === 'admin' && getAdminStationId(req) === null;
+}
+
+/**
  * Builds a query object for station-scoped API calls.
  * - For Admin: the header station switcher (`req.session.activeStationId`, PRD F19-AC2)
  *   is the single source of truth across all pages and reports, avoiding conflicting
@@ -113,6 +123,12 @@ export function clearExpiredSession(session) {
     delete session.user;
     delete session.activeStationId;
     delete session.lastReceipt;
+    delete session.onboarding;
+    delete session.onboardingSummary;
+    delete session.vehicleFormData;
+    delete session.recentLookups;
+    delete session.flashSuccess;
+    delete session.flashError;
     clearStationSessionState(session);
     session.loginError = 'Your session has expired. Please log in again.';
 }

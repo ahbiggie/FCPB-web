@@ -41,7 +41,8 @@ function formatRewardLabel(campaign) {
     if (campaign.rewardType === 'percent_off') {
         return `${Number(campaign.value || 0).toFixed(2)}% off`;
     }
-    return `${Number(campaign.value || 0).toFixed(0)} L voucher / ${Number(campaign.thresholdLitres || 0).toFixed(0)} L`;
+    const fmt = (n) => Number(n || 0).toFixed(2).replace(/\.00$/, '');
+    return `${fmt(campaign.value)} L voucher / ${fmt(campaign.thresholdLitres)} L`;
 }
 
 function canMutateCampaign(user, campaign) {

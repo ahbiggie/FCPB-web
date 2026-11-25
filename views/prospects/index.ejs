@@ -20,6 +20,15 @@
             </div>
         </header>
 
+        <% if (locals.networkSelectStationRequired) { %>
+            <div class="card" style="text-align: center; padding: 32px 20px; margin-bottom: 24px;">
+                <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 8px;">Select a Station to View Prospects</h2>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
+                    You are currently viewing All Stations (Network). Choose a specific station in the header switcher to view or register station prospects.
+                </p>
+                <a href="/today" class="btn btn-secondary">Back to Today Summary</a>
+            </div>
+        <% } else { %>
         <!-- Stage Filter Navigation Tabs (PRD F9-AC4) -->
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
             <% const stages = ['all', 'New', 'Contacted', 'Interested', 'Onboarded', 'Lost']; %>
@@ -166,6 +175,7 @@
                 </div>
             <% } %>
         </div>
+        <% } %>
 
         <div style="margin-top: 24px; text-align: center;">
             <a href="/" class="btn btn-secondary">

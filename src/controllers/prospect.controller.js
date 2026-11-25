@@ -1,12 +1,20 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
-import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import {
+    parsePositiveIntId,
+    adminStationQuery,
+    apiRequestOptions,
+    isAdminInNetworkView,
+} from '../utils/stationContext.js';
+import { getTodayLagosDate } from '../utils/dates.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
 
 export const VALID_STAGES = ['New', 'Contacted', 'Interested', 'Onboarded', 'Lost'];
 export const VALID_INDUSTRY_SEGMENTS = ['logistics', 'haulage', 'passenger_transport', 'construction', 'agriculture', 'other'];
 export const VALID_ACTIVITY_TYPES = ['call', 'visit', 'sms', 'meeting', 'note', 'stage_change', 'other'];
 export const VALID_PRODUCTS = ['PMS', 'AGO'];
+
+const NETWORK_PROSPECT_MSG = 'Select a specific station in the header switcher before viewing or managing station prospects.';
 
 /**
  * Normalizes stage string to TitleCase for standard display (e.g. 'new' -> 'New').
@@ -19,7 +27,7 @@ export function normalizeStage(s) {
 }
 
 function isValidPositiveIntId(rawId) {
-    return Boolean(rawId && /^\d+$/.test(String(rawId).trim()) && Number(rawId) > 0);
+    return parsePositiveIntId(rawId) !== null;
 }
 
 function normalizeDateOnly(dateStr) {
@@ -50,6 +58,20 @@ export function createProspectController(apiClient = defaultApiClient) {
 
             const isDueOnly = dueFollowUpsOnly === 'true' || dueFollowUpsOnly === true || dueFollowUpsOnly === '1';
 
+            if (isAdminInNetworkView(req)) {
+                return res.render('prospects/index', {
+                    title: 'Target Prospects Pipeline | Fuel Fleet Loyalty',
+                    prospects: [],
+                    selectedStage: stage,
+                    dueFollowUpsOnly: isDueOnly,
+                    search,
+                    stageCounts: { all: 0, New: 0, Contacted: 0, Interested: 0, Onboarded: 0, Lost: 0, dueFollowUps: 0 },
+                    todayStr: getTodayLagosDate(),
+                    networkSelectStationRequired: true,
+                    user: req.session?.user || null,
+                });
+            }
+
             try {
                 const apiRes = await apiClient.prospects.list(
                     token,
@@ -76,7 +98,7 @@ export function createProspectController(apiClient = defaultApiClient) {
                     dueFollowUps: 0,
                 };
 
-                const todayStr = new Date().toISOString().split('T')[0];
+                const todayStr = getTodayLagosDate();
 
                 const prospectsList = rawList.map((p) => {
                     const normStage = normalizeStage(p.stage);
@@ -113,7 +135,7 @@ export function createProspectController(apiClient = defaultApiClient) {
                     dueFollowUpsOnly: isDueOnly,
                     search,
                     stageCounts: { all: 0, New: 0, Contacted: 0, Interested: 0, Onboarded: 0, Lost: 0, dueFollowUps: 0 },
-                    todayStr: new Date().toISOString().split('T')[0],
+                    todayStr: getTodayLagosDate(),
                     errorMessage: err.message || 'Failed to retrieve prospects pipeline.',
                     user: req.session?.user || null,
                 });
@@ -124,6 +146,10 @@ export function createProspectController(apiClient = defaultApiClient) {
          * Show Register Prospect Form (PRD F9-AC1)
          */
         showCreateForm(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_PROSPECT_MSG;
+                return res.redirect('/prospects');
+            }
             return res.render('prospects/new', {
                 title: 'Register New Prospect | Fuel Fleet Loyalty',
                 formData: {},
@@ -136,6 +162,10 @@ export function createProspectController(apiClient = defaultApiClient) {
          * Handle Create Prospect Form Submission (PRD F9-AC1, F9-AC2)
          */
         async handleCreateProspect(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_PROSPECT_MSG;
+                return res.redirect('/prospects');
+            }
             const token = getSessionToken(req);
             const {
                 companyName,
@@ -230,6 +260,10 @@ export function createProspectController(apiClient = defaultApiClient) {
          * Prospect Detail & Activity Log (PRD F9-AC3, Section 9)
          */
         async showProspectDetail(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_PROSPECT_MSG;
+                return res.redirect('/prospects');
+            }
             const token = getSessionToken(req);
             const rawId = req.params.id;
 
@@ -266,7 +300,7 @@ export function createProspectController(apiClient = defaultApiClient) {
                     title: `${prospect.companyName} | Prospect Pipeline`,
                     prospect,
                     activities: Array.isArray(prospect.activities) ? prospect.activities : [],
-                    todayStr: new Date().toISOString().split('T')[0],
+                    todayStr: getTodayLagosDate(),
                     user: req.session?.user || null,
                 });
             } catch (err) {
@@ -285,6 +319,10 @@ export function createProspectController(apiClient = defaultApiClient) {
          * "Lost requires a reason"
          */
         async handleUpdateStage(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_PROSPECT_MSG;
+                return res.redirect('/prospects');
+            }
             const token = getSessionToken(req);
             const rawId = req.params.id;
 
@@ -340,6 +378,10 @@ export function createProspectController(apiClient = defaultApiClient) {
          * Log an outreach touchpoint (PRD F9-AC3)
          */
         async handleAddActivity(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_PROSPECT_MSG;
+                return res.redirect('/prospects');
+            }
             const token = getSessionToken(req);
             const rawId = req.params.id;
 
@@ -392,6 +434,10 @@ export function createProspectController(apiClient = defaultApiClient) {
          * Creates a fleet pre-filled from prospect, sets stage Onboarded and links convertedFleetId.
          */
         async handleConvertProspect(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = NETWORK_PROSPECT_MSG;
+                return res.redirect('/prospects');
+            }
             const token = getSessionToken(req);
             const rawId = req.params.id;
 

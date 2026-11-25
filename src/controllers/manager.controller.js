@@ -6,8 +6,9 @@ import {
     adminStationQuery,
     apiRequestOptions,
     formatStationsList,
+    isAdminInNetworkView,
 } from '../utils/stationContext.js';
-import { getTodayLagosDate, isValidDateString } from '../utils/dates.js';
+import { getTodayLagosDate, isValidDateString, toLagosDateInputValue } from '../utils/dates.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
 
 function isValidPositiveIntId(rawId) {
@@ -403,6 +404,10 @@ export function createManagerController(apiClient = defaultApiClient) {
          * POST /volume-watch/contact
          */
         async handleLogFleetContact(req, res) {
+            if (isAdminInNetworkView(req)) {
+                req.session.flashError = 'Select a specific station in the header switcher before logging an outreach contact.';
+                return res.redirect('/volume-watch');
+            }
             const token = getSessionToken(req);
             const rawFleetId = req.body?.fleetAccountId;
 
@@ -566,12 +571,12 @@ export function createManagerController(apiClient = defaultApiClient) {
             const token = getSessionToken(req);
             const isAdmin = req.session?.user?.role === 'admin';
 
-            // Defaults: last 8 weeks to today
-            const today = new Date();
-            const eightWeeksAgo = new Date(today.getTime() - 56 * 24 * 60 * 60 * 1000);
+            // Defaults: last 8 weeks to today in Africa/Lagos (PRD Section 11)
+            const todayStr = getTodayLagosDate();
+            const eightWeeksAgo = new Date(Date.now() - 56 * 24 * 60 * 60 * 1000);
 
-            const from = isValidDateString(req.query.from) ? req.query.from.trim() : eightWeeksAgo.toISOString().split('T')[0];
-            const to = isValidDateString(req.query.to) ? req.query.to.trim() : today.toISOString().split('T')[0];
+            const from = isValidDateString(req.query.from) ? req.query.from.trim() : toLagosDateInputValue(eightWeeksAgo);
+            const to = isValidDateString(req.query.to) ? req.query.to.trim() : todayStr;
 
             try {
                 const apiRes = await apiClient.reports.getVolumeVsBaseline(

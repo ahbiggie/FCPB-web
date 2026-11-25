@@ -1,7 +1,7 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { calculatePoolLevel } from '../utils/loyalty.js';
-import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import { adminStationQuery, apiRequestOptions, isAdminInNetworkView } from '../utils/stationContext.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
 import logger from '../utils/logger.js';
 
@@ -66,6 +66,13 @@ export function createFleetController(apiClient = defaultApiClient) {
          * Step 1: Submit fleet info and trigger OTP (PRD F2-AC1, F2-AC2)
          */
         async handleWizardStep1(req, res) {
+            if (isAdminInNetworkView(req)) {
+                return res.status(400).render('fleets/wizard-step1', {
+                    title: 'New Fleet Onboarding | Step 1',
+                    errorMessage: 'Select a specific station in the header switcher before onboarding a new fleet account.',
+                    formData: req.body,
+                });
+            }
             const token = getSessionToken(req);
             const {
                 companyName,

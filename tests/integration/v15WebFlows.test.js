@@ -540,4 +540,159 @@ describe('Phase C5 Batch W4: Today Discount Card, Readings-Off Gating, Cross-Sta
             '5xx upstream error must emit structured logger.warn',
         );
     });
+
+    it('isolates shared-device session PII/OTP across 401 expiry and subsequent login, and forwards X-Request-Id on login/logout', async () => {
+        let shouldFail401 = false;
+        let currentUser = { id: 2, fullName: 'Manager A', role: 'manager', stationId: 1 };
+        const recorded = [];
+
+        const fetchMock = async (url, init) => {
+            const parsed = new URL(url);
+            recorded.push({ method: init.method, pathname: parsed.pathname, headers: init.headers || {} });
+
+            if (parsed.pathname.endsWith('/auth/login')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([['content-type', 'application/json']]),
+                    json: async () => ({ success: true, data: { accessToken: 'tok-shared', user: currentUser } }),
+                };
+            }
+            if (parsed.pathname.endsWith('/auth/logout')) {
+                return {
+                    ok: true,
+                    status: 200,
+                    headers: new Map([['content-type', 'application/json']]),
+                    json: async () => ({ success: true }),
+                };
+            }
+            if (shouldFail401) {
+                return {
+                    ok: false,
+                    status: 401,
+                    headers: new Map([['content-type', 'application/json']]),
+                    json: async () => ({ success: false, message: 'Token expired' }),
+                };
+            }
+            if (parsed.pathname.endsWith('/fleets') && init.method === 'POST') {
+                return {
+                    ok: true,
+                    status: 201,
+                    headers: new Map([['content-type', 'application/json']]),
+                    json: async () => ({
+                        success: true,
+                        data: {
+                            fleet: { id: 88, companyName: 'User A Private Fleet', ownerPhone: '+2348099998888', ownerType: 'company', operatingPattern: 'daily' },
+                            otp: { code: '654321' },
+                        },
+                    }),
+                };
+            }
+            return {
+                ok: true,
+                status: 200,
+                headers: new Map([['content-type', 'application/json']]),
+                json: async () => ({ success: true, data: { id: 1, name: 'Ikeja', readingsEnabled: true } }),
+            };
+        };
+
+        const apiClient = new ApiClient({ baseUrl: 'http://api.test/api/v1', fetch: fetchMock });
+        const app = createApp({ apiClient, stationContextCacheTtlMs: 30000 });
+        const agent = request.agent(app);
+
+        // User A logs in and starts onboarding (sets session.onboarding with ownerPhone + devOtpCode)
+        const lp1 = await agent.get('/login');
+        const csrf1 = lp1.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+        await agent.post('/login').send({ _csrf: csrf1, phone: '+2348010000002', password: 'Password123!' });
+        assert.ok(recorded.find((r) => r.pathname.endsWith('/auth/login'))?.headers['X-Request-Id'], 'login must forward X-Request-Id');
+
+        const step1 = await agent.get('/fleets/new');
+        const csrfStep1 = step1.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+        const postStep1 = await agent.post('/fleets/new/step-1').send({
+            _csrf: csrfStep1,
+            companyName: 'User A Private Fleet',
+            ownerName: 'Owner A',
+            ownerPhone: '+2348099998888',
+            ownerType: 'company',
+            operatingPattern: 'daily',
+            productsUsed: ['AGO'],
+        });
+        assert.equal(postStep1.status, 302);
+        const step2Before = await agent.get('/fleets/new/step-2');
+        assert.match(step2Before.text, /654321/);
+
+        // Token expires while stationContext cache is warm -> GET / must NOT mask 401 as unavailable
+        shouldFail401 = true;
+        const homeExpired = await agent.get('/');
+        assert.equal(homeExpired.status, 302);
+        assert.equal(homeExpired.headers.location, '/login');
+
+        // User B logs in on the same shared phone -> must NOT inherit User A's onboarding OTP/PII
+        shouldFail401 = false;
+        currentUser = { id: 3, fullName: 'Supervisor B', role: 'supervisor', stationId: 1 };
+        const lp2 = await agent.get('/login');
+        const csrf2 = lp2.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+        await agent.post('/login').send({ _csrf: csrf2, phone: '+2348010000003', password: 'Password123!' });
+
+        const step2After = await agent.get('/fleets/new/step-2');
+        assert.equal(step2After.status, 302);
+        assert.equal(step2After.headers.location, '/fleets/new', 'User B must not inherit User A onboarding state');
+
+        // Logout forwards X-Request-Id
+        const homeB = await agent.get('/');
+        const csrfOut = homeB.text.match(/name="_csrf" value="([^"]+)"/)?.[1];
+        await agent.post('/logout').send({ _csrf: csrfOut });
+        assert.ok(recorded.find((r) => r.pathname.endsWith('/auth/logout'))?.headers['X-Request-Id'], 'logout must forward X-Request-Id');
+    });
+
+    it('guards Admin Network view cleanly on single-station Settings, Prospects, Fleet onboarding, and Volume Watch contact routes', async () => {
+        const { app, recorded } = createV15MockApp({
+            user: { id: 1, fullName: 'Admin', role: 'admin', stationId: null },
+            isNetwork: true,
+        });
+        const cookies = await login(app, '+2348010000001');
+
+        // Single-station Settings tabs prompt station selection without calling station API
+        const settingsPrices = await request(app).get('/settings?tab=prices').set('Cookie', cookies);
+        assert.equal(settingsPrices.status, 200);
+        assert.match(settingsPrices.text, /Select a Station to Manage Settings/);
+        assert.equal(recorded.some((r) => r.pathname.endsWith('/station/prices')), false);
+
+        // Network-wide Audit tab still works in Network view
+        const settingsAudit = await request(app).get('/settings?tab=audit').set('Cookie', cookies);
+        assert.equal(settingsAudit.status, 200);
+        assert.doesNotMatch(settingsAudit.text, /Select a Station to Manage Settings/);
+
+        // Prospects prompts station selection without hitting /prospects
+        const prospectsPage = await request(app).get('/prospects').set('Cookie', cookies);
+        assert.equal(prospectsPage.status, 200);
+        assert.match(prospectsPage.text, /Select a Station to View Prospects/);
+        assert.equal(recorded.some((r) => r.pathname.endsWith('/prospects')), false);
+
+        // POST /fleets/new/step-1 & POST /volume-watch/contact blocked cleanly before hitting API
+        const { csrf, cookies: c1 } = await getCsrf(app, cookies, '/today');
+        const fleetPost = await request(app)
+            .post('/fleets/new/step-1')
+            .set('Cookie', c1)
+            .send({
+                _csrf: csrf,
+                companyName: 'Net Fleet',
+                ownerName: 'Owner',
+                ownerPhone: '+2348012345678',
+                ownerType: 'company',
+                operatingPattern: 'daily',
+                productsUsed: ['AGO'],
+            });
+        assert.equal(fleetPost.status, 400);
+        assert.match(fleetPost.text, /Select a specific station in the header switcher/);
+        assert.equal(recorded.some((r) => r.pathname.endsWith('/fleets') && r.method === 'POST'), false);
+
+        const contactPost = await request(app)
+            .post('/volume-watch/contact')
+            .set('Cookie', c1)
+            .send({ _csrf: csrf, fleetAccountId: '5', type: 'call', note: 'Follow up' });
+        assert.equal(contactPost.status, 302);
+        assert.equal(contactPost.headers.location, '/volume-watch');
+        assert.equal(recorded.some((r) => r.pathname.includes('/contacts')), false);
+    });
 });

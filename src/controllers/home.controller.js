@@ -1,6 +1,6 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
-import { adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import { adminStationQuery, apiRequestOptions, clearExpiredSession } from '../utils/stationContext.js';
 import logger from '../utils/logger.js';
 
 export function createHomeController(apiClient = defaultApiClient) {
@@ -24,6 +24,15 @@ export function createHomeController(apiClient = defaultApiClient) {
                         apiClient.reports.getVolumeWatchBadge(token, scopeQuery, reqOpts),
                         apiClient.purchases.getReviewQueue(token, { ...scopeQuery, limit: 1 }, reqOpts),
                     ]);
+
+                    // Never mask 401 token expiry as "unavailable" when stationContext cache is warm
+                    if (
+                        (vwResult.status === 'rejected' && vwResult.reason?.statusCode === 401)
+                        || (reviewResult.status === 'rejected' && reviewResult.reason?.statusCode === 401)
+                    ) {
+                        clearExpiredSession(req.session);
+                        return res.redirect('/login');
+                    }
 
                     if (vwResult.status === 'fulfilled' && vwResult.value) {
                         volumeWatchUncontacted = Math.max(0, Number(vwResult.value.uncontacted48hCount) || 0);

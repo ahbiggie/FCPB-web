@@ -212,7 +212,7 @@
     setTxt('offline-card-sticker', `#${num}`);
     setTxt('offline-card-plate', card.plateNumber || '---');
     setTxt('offline-card-fleet', card.companyName || card.fleetName || 'Fleet Account');
-    setTxt('offline-card-capacity', `Tank: ${card.tankCapacityLitres || 50} L`);
+    setTxt('offline-card-capacity', card.tankCapacityLitres ? `Tank: ${card.tankCapacityLitres} L` : 'Tank: Not recorded');
 
     const isAgo = card.defaultProduct === 'AGO';
     if ($('offProductAgo')) $('offProductAgo').checked = isAgo;
@@ -277,7 +277,6 @@
 
     const lookupDurationMs = card.lookedUpAt ? Math.max(0, Date.now() - card.lookedUpAt) : 0;
     const fillData = {
-      stationId: card.stationId || 1,
       vehicleId: card.vehicleId || null,
       stickerNumber: card.stickerNumber,
       plateConfirm,

@@ -586,12 +586,15 @@ describe('Forecourt Offline Cache, Queue & Sync Tests (Layer W4 - PRD F15, D13, 
             assert.match(content, /\/offline\/sticker-cache/, 'ADR-003: client must fetch proxy cache');
         });
 
-        it('hides server discount preview when offline and never references applyVoucher (PRD D17, ADR-006)', () => {
+        it('hides server discount preview when offline, never references applyVoucher, omits fabricated 50 L tank fallback, and never sends stationId in queued fills (PRD D17, D27, ADR-006, ADR-007)', () => {
             const offlineJsPath = path.resolve(process.cwd(), 'public/offline.js');
             const content = fs.readFileSync(offlineJsPath, 'utf8');
             assert.doesNotMatch(content, /applyVoucher/, 'ADR-006 / DEV-4: offline.js must never reference applyVoucher');
             assert.match(content, /discount-preview-section/);
             assert.match(content, /style\.display = on \? '' : 'none'/);
+            assert.doesNotMatch(content, /tankCapacityLitres \|\| 50/, 'D27: offline.js must not fabricate a 50 L tank capacity');
+            assert.match(content, /Tank: Not recorded/);
+            assert.doesNotMatch(content, /stationId\s*:/, 'ADR-007: offline queued fills must not fabricate stationId in payload');
         });
 
         it('tracks client lookup duration in offline fill payloads (PRD F15-AC2)', () => {

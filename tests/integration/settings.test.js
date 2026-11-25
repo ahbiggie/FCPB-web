@@ -122,6 +122,30 @@ describe('Station Settings & Admin Tests (Layer W3 Batch 7)', () => {
                     if (customRes) return customRes;
                 }
 
+                // Station list / detail for Admin station context switcher (PRD v1.5 F19-AC2)
+                if (url.endsWith('/stations')) {
+                    return {
+                        ok: true,
+                        status: 200,
+                        headers: new Headers({ 'content-type': 'application/json' }),
+                        json: async () => ({
+                            success: true,
+                            data: [{ id: 1, name: 'Ikeja Flagship', readingsEnabled: true, isActive: true }],
+                        }),
+                    };
+                }
+                if (/\/stations\/1$/.test(url)) {
+                    return {
+                        ok: true,
+                        status: 200,
+                        headers: new Headers({ 'content-type': 'application/json' }),
+                        json: async () => ({
+                            success: true,
+                            data: { id: 1, name: 'Ikeja Flagship', readingsEnabled: true, isActive: true },
+                        }),
+                    };
+                }
+
                 // Station prices
                 if (url.includes('/station/prices')) {
                     if (opts.method === 'PUT') {
@@ -309,6 +333,15 @@ describe('Station Settings & Admin Tests (Layer W3 Batch 7)', () => {
         await agent
             .post('/login')
             .send({ _csrf: csrfToken, phone: user.phone, password: 'ValidPassword123' });
+
+        // PRD v1.5: Admin starts in Network view; select Station 1 via header switcher for single-station settings tabs
+        if (user.role === 'admin') {
+            const homeRes = await agent.get('/');
+            const swCsrf = extractCsrf(homeRes.text);
+            await agent
+                .post('/station-context')
+                .send({ _csrf: swCsrf, stationId: '1', returnTo: '/settings' });
+        }
 
         return agent;
     }
