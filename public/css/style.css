@@ -1436,3 +1436,50 @@ body {
     height: 2.25rem;
 }
 
+/* ==========================================================================
+   Admin Header Station Switcher (PRD v1.5 F19-AC2)
+   ========================================================================== */
+.station-switcher-bar {
+    background-color: var(--color-primary-dark);
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 8px 16px;
+}
+
+.station-switcher-form {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.station-switcher-label {
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.station-switcher-select {
+    min-height: var(--touch-min);
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background-color: #ffffff;
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    flex: 1;
+    min-width: 180px;
+    max-width: 320px;
+}
+
+.station-switcher-btn {
+    min-height: var(--touch-min);
+    padding: 8px 16px;
+    font-size: 0.875rem;
+}
+

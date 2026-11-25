@@ -1,0 +1,77 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 960px;">
+        <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text);">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#users"></use></svg> Staff Accounts
+                </h1>
+                <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 2px;">
+                    <% if (locals.activeStation) { %>
+                        Showing staff assigned to <strong><%= activeStation.name %></strong>. Switch to All Stations in the header for network staff.
+                    <% } else { %>
+                        Showing all staff accounts across the network (PRD F19-AC2).
+                    <% } %>
+                </p>
+            </div>
+            <div>
+                <a href="/staff/new" class="btn btn-primary">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Add Staff
+                </a>
+            </div>
+        </header>
+
+        <div class="card">
+            <% if (staffList && staffList.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Full Name</th>
+                                <th>Phone</th>
+                                <th>Role</th>
+                                <th>Station</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% staffList.forEach(function(u) { %>
+                                <tr>
+                                    <td><strong><%= u.fullName %></strong></td>
+                                    <td><%= u.phone %></td>
+                                    <td><span class="badge badge-<%= u.role %>"><%= String(u.role || '').toUpperCase() %></span></td>
+                                    <td><%= u.stationName %></td>
+                                    <td>
+                                        <span class="badge <%= u.isActive !== false ? 'badge-success' : 'badge-danger' %>">
+                                            <%= u.isActive !== false ? 'Active' : 'Disabled' %>
+                                        </span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <a href="/staff/<%= u.id %>/edit" class="btn btn-secondary btn-sm">
+                                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 32px; color: var(--color-text-muted);">
+                    <p>No staff accounts found for the selected station filter.</p>
+                </div>
+            <% } %>
+        </div>
+
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="/" class="btn btn-secondary">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

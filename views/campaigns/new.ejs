@@ -1,0 +1,139 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container">
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#tag"></use></svg> Create Loyalty Campaign
+                </h1>
+                <p class="wizard-card-desc">
+                    <% if (!isAdmin && locals.activeStation) { %>
+                        Station Manager limits for <strong><%= activeStation.name %></strong>:
+                        up to <strong>₦<%= Number(activeStation.maxNairaPerLitre ?? 20).toFixed(2) %>/L</strong> or
+                        <strong><%= Number(activeStation.maxPercent ?? 2).toFixed(2) %>%</strong> off (PRD D25).
+                    <% } else if (isAdmin) { %>
+                        Create a network-wide campaign or a campaign for the station currently selected in the header switcher.
+                    <% } else { %>
+                        Create a per-station campaign within your station's configured discount limits.
+                    <% } %>
+                </p>
+            </header>
+
+            <form action="/campaigns" method="POST" novalidate>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="form-group">
+                    <label for="campName" class="form-label">Campaign Name <span class="required-indicator">*</span></label>
+                    <input type="text" id="campName" name="name" class="form-control" maxlength="120" required
+                           placeholder="e.g. Weekend Diesel Boost" value="<%= formData.name || '' %>">
+                </div>
+
+                <% if (isAdmin) { %>
+                    <div class="form-group">
+                        <label for="campScope" class="form-label">Scope <span class="required-indicator">*</span></label>
+                        <select id="campScope" name="scope" class="form-select">
+                            <option value="station" <%= formData.scope === 'station' ? 'selected' : '' %>>
+                                Station (<%= locals.activeStation ? activeStation.name : 'select a station in header first' %>)
+                            </option>
+                            <option value="network" <%= formData.scope === 'network' ? 'selected' : '' %>>All Stations (Network)</option>
+                        </select>
+                    </div>
+                <% } %>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="rewardType" class="form-label">Reward Type <span class="required-indicator">*</span></label>
+                        <select id="rewardType" name="rewardType" class="form-select" required>
+                            <option value="naira_per_litre" <%= formData.rewardType === 'naira_per_litre' ? 'selected' : '' %>>₦ Off per Litre</option>
+                            <option value="percent_off" <%= formData.rewardType === 'percent_off' ? 'selected' : '' %>>Percentage Off (%)</option>
+                            <% if (isAdmin) { %>
+                                <option value="milestone_free_litres" <%= formData.rewardType === 'milestone_free_litres' ? 'selected' : '' %>>Milestone Free-Litres Voucher (Network)</option>
+                            <% } %>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="campValue" class="form-label">Discount Value <span class="required-indicator">*</span></label>
+                        <input type="number" id="campValue" name="value" class="form-control" step="0.01" min="0.01" required
+                               placeholder="e.g. 20.00" value="<%= formData.value || '' %>">
+                        <span class="form-hint">₦/L for per-litre, % for percentage (max 20%), or free litres for milestone.</span>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="campProduct" class="form-label">Fuel Product <span class="required-indicator">*</span></label>
+                        <select id="campProduct" name="product" class="form-select" required>
+                            <option value="PMS" <%= formData.product === 'PMS' ? 'selected' : '' %>>PMS (Petrol)</option>
+                            <option value="AGO" <%= formData.product === 'AGO' ? 'selected' : '' %>>AGO (Diesel)</option>
+                            <option value="both" <%= formData.product === 'both' ? 'selected' : '' %>>Both PMS &amp; AGO (non-milestone only)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="minLitresPerFill" class="form-label">Minimum Litres per Fill (Optional)</label>
+                        <input type="number" id="minLitresPerFill" name="minLitresPerFill" class="form-control"
+                               step="0.01" min="0.01" placeholder="e.g. 50" value="<%= formData.minLitresPerFill || '' %>">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="startAt" class="form-label">Start Date <span class="required-indicator">*</span></label>
+                        <input type="date" id="startAt" name="startAt" class="form-control" required
+                               value="<%= formData.startAt || '' %>">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="endAt" class="form-label">End Date <span class="required-indicator">*</span></label>
+                        <input type="date" id="endAt" name="endAt" class="form-control"
+                               value="<%= formData.endAt || '' %>">
+                        <span class="form-hint">Required for ₦/L and % campaigns; optional for network milestone campaigns.</span>
+                    </div>
+                </div>
+
+                <% if (isAdmin) { %>
+                    <fieldset style="border: 1px dashed var(--color-border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px;">
+                        <legend style="font-size: 0.8125rem; font-weight: 700; padding: 0 6px; color: var(--color-text-muted);">
+                            Milestone Voucher Settings (Only when Reward Type is Milestone Free-Litres)
+                        </legend>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="thresholdLitres" class="form-label" style="font-size: 0.8125rem;">Threshold (Litres)</label>
+                                <input type="number" id="thresholdLitres" name="thresholdLitres" class="form-control"
+                                       step="0.01" min="1" value="<%= formData.thresholdLitres || '500' %>">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="voucherExpiryDays" class="form-label" style="font-size: 0.8125rem;">Voucher Expiry (Days)</label>
+                                <input type="number" id="voucherExpiryDays" name="voucherExpiryDays" class="form-control"
+                                       min="1" max="365" value="<%= formData.voucherExpiryDays || '30' %>">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="windowMonths" class="form-label" style="font-size: 0.8125rem;">Rolling Window (Months)</label>
+                                <input type="number" id="windowMonths" name="windowMonths" class="form-control"
+                                       min="1" max="36" value="<%= formData.windowMonths || '12' %>">
+                            </div>
+                        </div>
+                    </fieldset>
+                <% } %>
+
+                <div class="form-group">
+                    <label for="campStatus" class="form-label">Initial Status</label>
+                    <select id="campStatus" name="status" class="form-select">
+                        <option value="active" <%= formData.status === 'active' ? 'selected' : '' %>>Active immediately</option>
+                        <option value="draft" <%= formData.status === 'draft' ? 'selected' : '' %>>Save as Draft</option>
+                    </select>
+                </div>
+
+                <div class="wizard-actions">
+                    <a href="/campaigns" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Create Campaign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -26,6 +26,10 @@ import { createSettingsRouter } from './settings.routes.js';
 import { createSettingsController } from '../controllers/settings.controller.js';
 import { createOfflineRouter } from './offline.routes.js';
 import { createOfflineController } from '../controllers/offline.controller.js';
+import { createAdminRouter } from './admin.routes.js';
+import { createAdminController } from '../controllers/admin.controller.js';
+import { createCampaignsRouter } from './campaigns.routes.js';
+import { createCampaignsController } from '../controllers/campaigns.controller.js';
 import defaultApiClient from '../services/apiClient.js';
 
 export function createMainRouter(apiClient = defaultApiClient) {
@@ -72,6 +76,10 @@ export function createMainRouter(apiClient = defaultApiClient) {
     const settingsRouter = createSettingsRouter(settingsController);
     const offlineController = createOfflineController(apiClient);
     const offlineRouter = createOfflineRouter(offlineController);
+    const adminController = createAdminController(apiClient);
+    const adminRouter = createAdminRouter(adminController);
+    const campaignsController = createCampaignsController(apiClient);
+    const campaignsRouter = createCampaignsRouter(campaignsController);
 
     // Admin header station switcher (PRD F19-AC2): stores only activeStationId (deleted for
     // Network view) in session, keeping cookie-session tiny (V15-BASE-01). Validates existence
@@ -125,6 +133,8 @@ export function createMainRouter(apiClient = defaultApiClient) {
     router.use('/', fillRouter);
     router.use('/', managerRouter);
     router.use('/', offlineRouter);
+    router.use('/', adminRouter);
+    router.use('/campaigns', campaignsRouter);
     router.use('/fleets', fleetRouter);
     router.use('/reports', reportRouter);
     router.use('/prospects', prospectRouter);

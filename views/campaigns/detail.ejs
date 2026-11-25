@@ -1,0 +1,135 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 900px;">
+        <div class="card" style="margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+                <div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                        <span class="badge <%= campaign.scope === 'network' ? 'badge-info' : 'badge-secondary' %>">
+                            <%= campaign.scope === 'network' ? 'Network Campaign' : (campaign.station?.name ? `Station: ${campaign.station.name}` : `Station #${campaign.stationId}`) %>
+                        </span>
+                        <span class="badge <%= campaign.status === 'active' ? 'badge-success' : (campaign.status === 'paused' ? 'badge-warning' : (campaign.status === 'ended' ? 'badge-danger' : 'badge-secondary')) %>">
+                            <%= campaign.status %>
+                        </span>
+                    </div>
+                    <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text);">
+                        <%= campaign.name %>
+                    </h1>
+                </div>
+
+                <% if (canMutate && campaign.status !== 'ended') { %>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <a href="/campaigns/<%= campaign.id %>/edit" class="btn btn-secondary btn-sm">
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Edit
+                        </a>
+                        <% if (campaign.status === 'draft' || campaign.status === 'paused') { %>
+                            <form action="/campaigns/<%= campaign.id %>/status" method="POST">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="status" value="active">
+                                <button type="submit" class="btn btn-success btn-sm">Activate</button>
+                            </form>
+                        <% } %>
+                        <% if (campaign.status === 'active') { %>
+                            <form action="/campaigns/<%= campaign.id %>/status" method="POST">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="status" value="paused">
+                                <button type="submit" class="btn btn-secondary btn-sm">Pause</button>
+                            </form>
+                        <% } %>
+                        <form action="/campaigns/<%= campaign.id %>/status" method="POST">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="hidden" name="status" value="ended">
+                            <button type="submit" class="btn btn-danger btn-sm">End Campaign</button>
+                        </form>
+                    </div>
+                <% } %>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; font-size: 0.9375rem;">
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Reward</div>
+                    <strong><%= formatRewardLabel(campaign) %></strong>
+                </div>
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Product</div>
+                    <strong><%= campaign.product === 'both' ? 'PMS & AGO' : campaign.product %></strong>
+                </div>
+                <div>
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Schedule</div>
+                    <strong><%= toDateInputValue(campaign.startAt) || '—' %> to <%= toDateInputValue(campaign.endAt) || 'Open-ended' %></strong>
+                </div>
+                <% if (campaign.minLitresPerFill) { %>
+                    <div>
+                        <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Min Fill</div>
+                        <strong><%= Number(campaign.minLitresPerFill).toFixed(2) %> L</strong>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Performance Summary (PRD F18-AC6) -->
+        <div class="card" style="margin-bottom: 20px;">
+            <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 14px;">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg> Campaign Performance Summary
+            </h2>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px;">
+                <div style="padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); text-align: center;">
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Total Discount Given</div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-accent); margin-top: 4px;">
+                        ₦<%= Number(totals.discountAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
+                    </div>
+                </div>
+                <div style="padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); text-align: center;">
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Qualifying Fills</div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-primary); margin-top: 4px;">
+                        <%= totals.fills || 0 %>
+                    </div>
+                </div>
+                <div style="padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); text-align: center;">
+                    <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Total Litres</div>
+                    <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); margin-top: 4px;">
+                        <%= Number(totals.litres || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %> L
+                    </div>
+                </div>
+            </div>
+
+            <% if (byStation && byStation.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Station</th>
+                                <th class="num-cell">Fills</th>
+                                <th class="num-cell">Litres</th>
+                                <th class="num-cell">Discount (₦)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% byStation.forEach(function(st) { %>
+                                <tr>
+                                    <td><strong><%= st.stationName %></strong></td>
+                                    <td class="num-cell"><%= st.fills %></td>
+                                    <td class="num-cell"><%= Number(st.litres || 0).toFixed(2) %> L</td>
+                                    <td class="num-cell">₦<%= Number(st.discountAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <p style="font-size: 0.875rem; color: var(--color-text-muted);">No fills have used this campaign yet.</p>
+            <% } %>
+        </div>
+
+        <div style="text-align: center;">
+            <a href="/campaigns" class="btn btn-secondary">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#tag"></use></svg> Back to Campaigns
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

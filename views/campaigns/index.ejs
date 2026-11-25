@@ -1,0 +1,100 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 960px;">
+        <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text);">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#tag"></use></svg> Loyalty Campaigns
+                </h1>
+                <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 2px;">
+                    Per-station and network campaigns. On each fill, the server automatically applies the single highest-value discount (PRD F18, ADR-006).
+                </p>
+            </div>
+            <div>
+                <a href="/campaigns/new" class="btn btn-primary">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> New Campaign
+                </a>
+            </div>
+        </header>
+
+        <!-- Status Filter Tabs -->
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+            <% ['all', 'active', 'draft', 'paused', 'ended'].forEach(function(st) { %>
+                <a href="/campaigns?status=<%= st %>"
+                   class="btn btn-sm <%= statusFilter === st ? 'btn-primary' : 'btn-secondary' %>"
+                   style="text-transform: capitalize;">
+                    <%= st %>
+                </a>
+            <% }); %>
+        </div>
+
+        <div class="card">
+            <% if (campaigns && campaigns.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Campaign</th>
+                                <th>Scope</th>
+                                <th>Reward</th>
+                                <th>Product</th>
+                                <th>Dates</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% campaigns.forEach(function(c) { %>
+                                <tr>
+                                    <td>
+                                        <a href="/campaigns/<%= c.id %>" style="color: var(--color-text); font-weight: 700; text-decoration: none;">
+                                            <%= c.name %>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="badge <%= c.scope === 'network' ? 'badge-info' : 'badge-secondary' %>">
+                                            <%= c.scope === 'network' ? 'Network' : (c.station?.name || `Station #${c.stationId}`) %>
+                                        </span>
+                                    </td>
+                                    <td><strong><%= formatRewardLabel(c) %></strong></td>
+                                    <td><%= c.product === 'both' ? 'PMS & AGO' : c.product %></td>
+                                    <td style="font-size: 0.8125rem;">
+                                        <%= toDateInputValue(c.startAt) || '—' %>
+                                        <% if (c.endAt) { %> to <%= toDateInputValue(c.endAt) %><% } else { %> (open-ended)<% } %>
+                                    </td>
+                                    <td>
+                                        <span class="badge <%= c.status === 'active' ? 'badge-success' : (c.status === 'paused' ? 'badge-warning' : (c.status === 'ended' ? 'badge-danger' : 'badge-secondary')) %>">
+                                            <%= c.status %>
+                                        </span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <a href="/campaigns/<%= c.id %>" class="btn btn-secondary btn-sm">View</a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 32px; color: var(--color-text-muted);">
+                    <p>No campaigns found for this filter.</p>
+                    <div style="margin-top: 12px;">
+                        <a href="/campaigns/new" class="btn btn-primary">
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Create Campaign
+                        </a>
+                    </div>
+                </div>
+            <% } %>
+        </div>
+
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="/" class="btn btn-secondary">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

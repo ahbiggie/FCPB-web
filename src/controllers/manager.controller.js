@@ -1,16 +1,10 @@
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
+import { parsePositiveIntId } from '../utils/stationContext.js';
+import { getTodayLagosDate, isValidDateString } from '../utils/dates.js';
 
 function isValidPositiveIntId(rawId) {
-    return Boolean(rawId && /^\d+$/.test(String(rawId).trim()) && Number(rawId) > 0);
-}
-
-function getTodayLagosDate() {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
-}
-
-function isValidDateString(str) {
-    return Boolean(str && typeof str === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(str.trim()));
+    return parsePositiveIntId(rawId) !== null;
 }
 
 export function createManagerController(apiClient = defaultApiClient) {

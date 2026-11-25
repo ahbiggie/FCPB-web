@@ -1,0 +1,82 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container" style="max-width: 960px;">
+        <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+            <div>
+                <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text);">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg> Stations
+                </h1>
+                <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 2px;">
+                    Manage stations, daily meter readings toggles, and Manager discount limits (PRD F19-AC1, F19-AC5).
+                </p>
+            </div>
+            <div>
+                <a href="/stations/new" class="btn btn-primary">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Add Station
+                </a>
+            </div>
+        </header>
+
+        <div class="card">
+            <% if (stations && stations.length > 0) { %>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Station</th>
+                                <th>Daily Readings</th>
+                                <th class="num-cell">Max ₦/L</th>
+                                <th class="num-cell">Max %</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% stations.forEach(function(st) { %>
+                                <tr>
+                                    <td>
+                                        <strong><%= st.name %></strong>
+                                        <% if (st.address) { %>
+                                            <div style="font-size: 0.75rem; color: var(--color-text-muted);"><%= st.address %></div>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <span class="badge <%= st.readingsEnabled ? 'badge-success' : 'badge-secondary' %>">
+                                            <%= st.readingsEnabled ? 'Enabled' : 'Off' %>
+                                        </span>
+                                    </td>
+                                    <td class="num-cell">₦<%= Number(st.maxNairaPerLitre ?? 20).toFixed(2) %></td>
+                                    <td class="num-cell"><%= Number(st.maxPercent ?? 2).toFixed(2) %>%</td>
+                                    <td>
+                                        <span class="badge <%= st.isActive !== false ? 'badge-success' : 'badge-danger' %>">
+                                            <%= st.isActive !== false ? 'Active' : 'Inactive' %>
+                                        </span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <a href="/stations/<%= st.id %>/edit" class="btn btn-secondary btn-sm">
+                                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <div style="text-align: center; padding: 32px; color: var(--color-text-muted);">
+                    <p>No stations configured yet.</p>
+                </div>
+            <% } %>
+        </div>
+
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="/" class="btn btn-secondary">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

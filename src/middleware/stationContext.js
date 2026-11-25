@@ -14,10 +14,10 @@ const DEFAULT_CACHE_TTL_MS = 30000;
 
 function shouldSkipPath(req) {
     const p = req.path || '';
-    if (p === '/health' || p === '/login' || p === '/logout') {
+    if (p === '/health' || p === '/login' || p === '/logout' || p === '/station-context') {
         return true;
     }
-    if (p === '/offline' || p.startsWith('/offline/')) {
+    if (p === '/offline' || p.startsWith('/offline/') || p === '/sync') {
         return true;
     }
     if (req.query?.format === 'csv') {
@@ -76,8 +76,10 @@ export function createStationContextMiddleware(apiClient = defaultApiClient, opt
         const user = req.session?.user;
         const token = getSessionToken(req);
 
-        // Only load station context for authenticated GET HTML page views
-        if (!user || !token || req.method !== 'GET' || !wantsHtml(req) || shouldSkipPath(req)) {
+        // Load station context for authenticated HTML GET and POST page requests (reusing
+        // the short-TTL cache) so POST validation error re-renders keep the Admin header
+        // station switcher and Manager station limits intact.
+        if (!user || !token || (req.method !== 'GET' && req.method !== 'POST') || !wantsHtml(req) || shouldSkipPath(req)) {
             return next();
         }
 

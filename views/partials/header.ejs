@@ -19,6 +19,27 @@
         <% } %>
     </div>
 
+    <% if (locals.user && user.role === 'admin') { %>
+        <div class="station-switcher-bar" role="region" aria-label="Active station context">
+            <form action="/station-context" method="POST" class="station-switcher-form">
+                <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+                <input type="hidden" name="returnTo" value="<%= locals.currentUrl || locals.currentPath || '/' %>">
+                <label for="header-station-select" class="station-switcher-label">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg> Station:
+                </label>
+                <select id="header-station-select" name="stationId" class="station-switcher-select">
+                    <option value="network" <%= !locals.activeStationId ? 'selected' : '' %>>All Stations (Network)</option>
+                    <% (locals.stations || []).forEach(function(st) { %>
+                        <option value="<%= st.id %>" <%= Number(locals.activeStationId) === Number(st.id) ? 'selected' : '' %>>
+                            <%= st.name %><%= st.isActive === false ? ' (Inactive)' : '' %>
+                        </option>
+                    <% }); %>
+                </select>
+                <button type="submit" class="btn btn-outline station-switcher-btn">Switch</button>
+            </form>
+        </div>
+    <% } %>
+
     <% if (locals.user) { %>
         <nav class="site-nav" aria-label="Forecourt Navigation">
             <div class="nav-container">
@@ -36,6 +57,9 @@
                     <a href="/today" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'page' : 'false' %>">
                         <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg> Today
                     </a>
+                    <a href="/campaigns" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/campaigns') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/campaigns') ? 'page' : 'false' %>">
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#tag"></use></svg> Campaigns
+                    </a>
                     <a href="/volume-watch" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/volume-watch') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/volume-watch') ? 'page' : 'false' %>">
                         <svg class="icon" aria-hidden="true"><use href="/icons.svg#trending-down"></use></svg> Volume Watch
                     </a>
@@ -47,6 +71,15 @@
                     </a>
                     <a href="/settings" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/settings') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/settings') ? 'page' : 'false' %>">
                         <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Settings
+                    </a>
+                <% } %>
+
+                <% if (user.role === 'admin') { %>
+                    <a href="/stations" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/stations') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/stations') ? 'page' : 'false' %>">
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg> Stations
+                    </a>
+                    <a href="/staff" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/staff') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/staff') ? 'page' : 'false' %>">
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#users"></use></svg> Staff
                     </a>
                 <% } %>
 

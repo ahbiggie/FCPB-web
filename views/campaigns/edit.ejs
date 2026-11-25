@@ -1,0 +1,118 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container">
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Edit Campaign
+                </h1>
+                <p class="wizard-card-desc">
+                    <% if (isDraft) { %>
+                        Draft campaign: all terms can still be adjusted before activation.
+                    <% } else { %>
+                        Active/paused campaign (PRD F18-AC5): reward value, product, and start date are locked to preserve auditability. You can edit the name, end date, or status.
+                    <% } %>
+                </p>
+            </header>
+
+            <form action="/campaigns/<%= campaign.id %>/edit" method="POST" novalidate>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="form-group">
+                    <label for="campName" class="form-label">Campaign Name <span class="required-indicator">*</span></label>
+                    <input type="text" id="campName" name="name" class="form-control" maxlength="120" required
+                           value="<%= campaign.name || '' %>">
+                </div>
+
+                <% if (isDraft) { %>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                        <div class="form-group">
+                            <label for="campValue" class="form-label">Discount Value <span class="required-indicator">*</span></label>
+                            <input type="number" id="campValue" name="value" class="form-control" step="0.01" min="0.01" required
+                                   value="<%= campaign.value %>">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="campProduct" class="form-label">Fuel Product <span class="required-indicator">*</span></label>
+                            <select id="campProduct" name="product" class="form-select">
+                                <option value="PMS" <%= campaign.product === 'PMS' ? 'selected' : '' %>>PMS</option>
+                                <option value="AGO" <%= campaign.product === 'AGO' ? 'selected' : '' %>>AGO</option>
+                                <% if (!isMilestone) { %>
+                                    <option value="both" <%= campaign.product === 'both' ? 'selected' : '' %>>Both PMS &amp; AGO</option>
+                                <% } %>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                        <div class="form-group">
+                            <label for="startAt" class="form-label">Start Date <span class="required-indicator">*</span></label>
+                            <input type="date" id="startAt" name="startAt" class="form-control" required
+                                   value="<%= toDateInputValue(campaign.startAt) %>">
+                        </div>
+                        <div class="form-group">
+                            <label for="minLitresPerFill" class="form-label">Minimum Litres per Fill</label>
+                            <input type="number" id="minLitresPerFill" name="minLitresPerFill" class="form-control"
+                                   step="0.01" min="0.01" value="<%= campaign.minLitresPerFill || '' %>">
+                        </div>
+                    </div>
+
+                    <% if (isMilestone) { %>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">
+                            <div class="form-group">
+                                <label for="thresholdLitres" class="form-label">Threshold (Litres) <span class="required-indicator">*</span></label>
+                                <input type="number" id="thresholdLitres" name="thresholdLitres" class="form-control"
+                                       step="0.01" min="1" required value="<%= campaign.thresholdLitres || '' %>">
+                            </div>
+                            <div class="form-group">
+                                <label for="voucherExpiryDays" class="form-label">Voucher Expiry (Days)</label>
+                                <input type="number" id="voucherExpiryDays" name="voucherExpiryDays" class="form-control"
+                                       min="1" max="365" value="<%= campaign.voucherExpiryDays || 30 %>">
+                            </div>
+                            <div class="form-group">
+                                <label for="windowMonths" class="form-label">Rolling Window (Months)</label>
+                                <input type="number" id="windowMonths" name="windowMonths" class="form-control"
+                                       min="1" max="36" value="<%= campaign.windowMonths || 12 %>">
+                            </div>
+                        </div>
+                    <% } %>
+                <% } else { %>
+                    <div class="card" style="background: var(--color-surface-muted); margin-bottom: 16px; padding: 12px;">
+                        <div style="font-size: 0.8125rem; color: var(--color-text-muted);">Locked Terms (PRD F18-AC5)</div>
+                        <div><strong><%= formatRewardLabel(campaign) %></strong> · Product: <strong><%= campaign.product %></strong> · Started: <strong><%= toDateInputValue(campaign.startAt) %></strong></div>
+                    </div>
+                <% } %>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="endAt" class="form-label">
+                            <%= isMilestone ? 'End Date (Optional)' : 'End Date' %>
+                            <% if (!isMilestone) { %><span class="required-indicator">*</span><% } %>
+                        </label>
+                        <input type="date" id="endAt" name="endAt" class="form-control" <%= isMilestone ? '' : 'required' %>
+                               value="<%= toDateInputValue(campaign.endAt) %>">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="campStatus" class="form-label">Status</label>
+                        <select id="campStatus" name="status" class="form-select">
+                            <% if (isDraft) { %><option value="" selected>Keep Draft</option><% } %>
+                            <option value="active" <%= campaign.status === 'active' ? 'selected' : '' %>>Active</option>
+                            <option value="paused" <%= campaign.status === 'paused' ? 'selected' : '' %>>Paused</option>
+                            <option value="ended">Ended</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="wizard-actions">
+                    <a href="/campaigns/<%= campaign.id %>" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Campaign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

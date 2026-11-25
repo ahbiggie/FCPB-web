@@ -13,13 +13,13 @@ function hasControlCharOrBackslash(str) {
 }
 
 /**
- * Parses a positive 32-bit integer station ID, or returns null if empty/invalid.
+ * Parses a positive 32-bit integer ID (matching PostgreSQL INT4 primary keys), or returns null.
  * Accepts only string or number primitives so array/object payloads from urlencoded
  * extended parsing (e.g. `stationId[0]=2`) cannot coerce into a valid ID.
  * @param {*} raw
  * @returns {number|null}
  */
-export function parsePositiveStationId(raw) {
+export function parsePositiveIntId(raw) {
     if (typeof raw !== 'string' && typeof raw !== 'number') {
         return null;
     }
@@ -33,6 +33,8 @@ export function parsePositiveStationId(raw) {
     }
     return num;
 }
+
+export const parsePositiveStationId = parsePositiveIntId;
 
 /**
  * Returns the Admin's currently selected stationId from session, or null for Network view.

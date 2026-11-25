@@ -1,0 +1,96 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="page-content">
+    <div class="wizard-container">
+        <div class="wizard-card">
+            <header class="wizard-card-header">
+                <h1 class="wizard-card-title">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#users"></use></svg>
+                    <%= mode === 'edit' ? 'Edit Staff Account' : 'Add Staff Account' %>
+                </h1>
+                <p class="wizard-card-desc">
+                    Managers and Supervisors belong to one active station; Admins have network-wide access (PRD F19-AC2).
+                </p>
+            </header>
+
+            <form action="<%= mode === 'edit' ? `/staff/${staffMember.id}/edit` : '/staff' %>" method="POST" novalidate>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="form-group">
+                    <label for="fullName" class="form-label">Full Name <span class="required-indicator">*</span></label>
+                    <input type="text" id="fullName" name="fullName" class="form-control" maxlength="120" required
+                           value="<%= staffMember.fullName || '' %>">
+                </div>
+
+                <div class="form-group">
+                    <label for="phone" class="form-label">Phone Number <% if (mode !== 'edit') { %><span class="required-indicator">*</span><% } %></label>
+                    <% if (mode === 'edit') { %>
+                        <input type="tel" id="phone" class="form-control" value="<%= staffMember.phone || '' %>" disabled>
+                        <input type="hidden" name="displayPhone" value="<%= staffMember.phone || '' %>">
+                        <span class="form-hint">Phone number is the login identifier and cannot be changed after creation.</span>
+                    <% } else { %>
+                        <input type="tel" id="phone" name="phone" class="form-control" required
+                               placeholder="e.g. +2348011223344" value="<%= staffMember.phone || '' %>">
+                        <span class="form-hint">Nigerian phone number (E.164 or local 080... format).</span>
+                    <% } %>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                    <div class="form-group">
+                        <label for="role" class="form-label">Role <span class="required-indicator">*</span></label>
+                        <select id="role" name="role" class="form-select" required>
+                            <option value="supervisor" <%= staffMember.role === 'supervisor' ? 'selected' : '' %>>Supervisor</option>
+                            <option value="manager" <%= staffMember.role === 'manager' ? 'selected' : '' %>>Manager</option>
+                            <option value="admin" <%= staffMember.role === 'admin' ? 'selected' : '' %>>Admin (Network)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="stationId" class="form-label">Assigned Station</label>
+                        <select id="stationId" name="stationId" class="form-select">
+                            <option value="">-- None (Admin only) --</option>
+                            <% (stations || []).forEach(function(st) { %>
+                                <option value="<%= st.id %>" <%= Number(staffMember.stationId) === Number(st.id) ? 'selected' : '' %>>
+                                    <%= st.name %>
+                                </option>
+                            <% }); %>
+                        </select>
+                        <span class="form-hint">Required for Manager and Supervisor; ignored for Admin.</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">
+                        <%= mode === 'edit' ? 'Reset Password (leave blank to keep current)' : 'Password' %>
+                        <% if (mode !== 'edit') { %><span class="required-indicator">*</span><% } %>
+                    </label>
+                    <input type="password" id="password" name="password" class="form-control"
+                           autocomplete="new-password" <%= mode === 'edit' ? '' : 'required' %>
+                           placeholder="<%= mode === 'edit' ? 'Optional new password (min 8 chars)' : 'Minimum 8 characters' %>">
+                </div>
+
+                <% if (mode === 'edit') { %>
+                    <div class="form-group">
+                        <label class="checkbox-card">
+                            <input type="checkbox" name="isActive" value="true" <%= staffMember.isActive !== false ? 'checked' : '' %>>
+                            <span class="checkbox-label">
+                                <strong>Account Active</strong><br>
+                                <small>Uncheck to disable login and revoke active refresh tokens.</small>
+                            </span>
+                        </label>
+                    </div>
+                <% } %>
+
+                <div class="wizard-actions">
+                    <a href="/staff" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <%= mode === 'edit' ? 'Save Changes' : 'Create Staff Account' %>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>
