@@ -1,0 +1,266 @@
+<%- include('partials/head', { title: title }) %>
+<%- include('partials/header') %>
+
+<section class="platform-section">
+    <div class="readonly-banner" role="status">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg>
+        Read-Only Station View &mdash; operational actions are disabled (D32). To make station changes, use the Admin or Manager account for this station.
+    </div>
+
+    <% if (view && view.station) { %>
+        <div class="page-header-row">
+            <div>
+                <h1 class="page-title"><%= view.station.name %></h1>
+                <p class="text-muted">
+                    Status: <strong><%= view.station.isActive ? 'Active' : 'Deactivated' %></strong> &middot;
+                    Readings: <strong><%= view.station.readingsEnabled ? 'Enabled' : 'Disabled' %></strong> &middot;
+                    Health: <span class="health-pill health-<%= view.station.health?.status || 'red' %>"><%= view.station.health?.status || 'red' %></span>
+                </p>
+            </div>
+            <div>
+                <a href="/platform/stations" class="btn btn-outline btn-sm">Back to Stations</a>
+            </div>
+        </div>
+
+        <form action="/platform/stations/<%= view.station.id %>/view" method="GET" class="platform-filter-bar">
+            <div class="platform-filter-field">
+                <label for="view-date" class="form-label">Summary Date (Africa/Lagos)</label>
+                <input type="date" id="view-date" name="date" value="<%= selectedDate %>" class="form-control">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Load Date</button>
+            </div>
+        </form>
+
+        <% if (view.todaySummary) { %>
+            <div class="platform-section">
+                <h2 class="section-title">Daily Summary (<%= view.date %>)</h2>
+                <div class="platform-kpi-grid">
+                    <div class="platform-kpi-card">
+                        <div class="platform-kpi-label">PMS Litres</div>
+                        <div class="platform-kpi-value"><%= helpers.formatDecimal(view.todaySummary.fleetLitres?.PMS) %> L</div>
+                    </div>
+                    <div class="platform-kpi-card">
+                        <div class="platform-kpi-label">AGO Litres</div>
+                        <div class="platform-kpi-value"><%= helpers.formatDecimal(view.todaySummary.fleetLitres?.AGO) %> L</div>
+                    </div>
+                    <div class="platform-kpi-card">
+                        <div class="platform-kpi-label">Valid Fills</div>
+                        <div class="platform-kpi-value"><%= helpers.formatInt(view.todaySummary.fillsCount) %></div>
+                    </div>
+                    <div class="platform-kpi-card">
+                        <div class="platform-kpi-label">Discounts Value</div>
+                        <div class="platform-kpi-value">NGN <%= helpers.formatDecimal(view.todaySummary.discountCard?.totalDiscountAmount) %></div>
+                    </div>
+                    <div class="platform-kpi-card">
+                        <div class="platform-kpi-label">Vouchers (Iss / Red)</div>
+                        <div class="platform-kpi-value"><%= helpers.formatInt(view.todaySummary.vouchers?.issued?.count) %> / <%= helpers.formatInt(view.todaySummary.vouchers?.redeemed?.count) %></div>
+                    </div>
+                    <div class="platform-kpi-card">
+                        <div class="platform-kpi-label">Pending Review</div>
+                        <div class="platform-kpi-value"><%= helpers.formatInt(view.todaySummary.offlinePendingReviewCount) %></div>
+                    </div>
+                </div>
+            </div>
+        <% } %>
+
+        <div class="platform-section">
+            <h2 class="section-title">Readings &amp; Reconciliation Status</h2>
+            <div class="platform-kpi-grid">
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Readings Mode</div>
+                    <div class="platform-kpi-value"><%= view.readingsStatus?.readingsEnabled ? 'Enabled' : 'Disabled' %></div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Readings Freshness</div>
+                    <div class="platform-kpi-value">
+                        <% if (!view.readingsStatus?.readingsEnabled) { %>
+                            Off
+                        <% } else if (view.readingsStatus?.readingsOverdue) { %>
+                            <span class="health-pill health-amber">Overdue</span>
+                        <% } else { %>
+                            <span class="health-pill health-green">Up to date</span>
+                        <% } %>
+                    </div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Latest Pump Reading</div>
+                    <div class="platform-kpi-value"><%= view.readingsStatus?.latestPumpReadingDate || 'None' %></div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Latest Tank Reading</div>
+                    <div class="platform-kpi-value"><%= view.readingsStatus?.latestTankReadingDate || 'None' %></div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Open Flags</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(view.readingsStatus?.openReconciliationFlagsCount) %></div>
+                </div>
+            </div>
+
+            <% if (Array.isArray(view.readingsStatus?.openReconciliationFlags) && view.readingsStatus.openReconciliationFlags.length > 0) { %>
+                <div class="platform-table-wrap platform-inline-mt">
+                    <table class="platform-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Product</th>
+                                <th>Flag Type</th>
+                                <th>Expected</th>
+                                <th>Actual</th>
+                                <th>Explanation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% view.readingsStatus.openReconciliationFlags.forEach((flag) => { %>
+                                <tr>
+                                    <td><%= flag.date || '-' %></td>
+                                    <td><%= flag.product || '-' %></td>
+                                    <td><%= flag.type || '-' %></td>
+                                    <td><%= helpers.formatDecimal(flag.expected) %></td>
+                                    <td><%= helpers.formatDecimal(flag.actual) %></td>
+                                    <td><%= flag.explanation || '-' %></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="platform-section">
+            <h2 class="section-title">Recent Fills (Latest 20)</h2>
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Sticker / Plate</th>
+                            <th>Fleet</th>
+                            <th>Product</th>
+                            <th>Litres</th>
+                            <th>Discount (NGN)</th>
+                            <th>Staff</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(view.recentFills) && view.recentFills.length > 0) { %>
+                            <% view.recentFills.forEach((f) => { %>
+                                <tr>
+                                    <td><%= helpers.formatLagosDateTime(f.purchasedAt) %></td>
+                                    <td><span class="platform-code-mono"><%= f.stickerNumber || '-' %></span> / <%= f.plateNumber || '-' %></td>
+                                    <td><%= f.fleetCompanyName || '-' %></td>
+                                    <td><%= f.product %></td>
+                                    <td><%= helpers.formatDecimal(f.litres) %></td>
+                                    <td><%= helpers.formatDecimal(f.discountAmount) %></td>
+                                    <td><%= f.staffName || '-' %></td>
+                                    <td><%= f.status %><%= f.reviewStatus && f.reviewStatus !== 'none' ? (' (' + f.reviewStatus + ')') : '' %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="8" class="text-muted">No recent fills recorded.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="platform-section">
+            <h2 class="section-title">Offline Review Queue (<%= Array.isArray(view.reviewQueue) ? view.reviewQueue.length : 0 %>)</h2>
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Captured / Purchased</th>
+                            <th>Plate</th>
+                            <th>Product</th>
+                            <th>Litres</th>
+                            <th>Staff</th>
+                            <th>Review Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(view.reviewQueue) && view.reviewQueue.length > 0) { %>
+                            <% view.reviewQueue.forEach((q) => { %>
+                                <tr>
+                                    <td><%= helpers.formatLagosDateTime(q.purchasedAt) %></td>
+                                    <td><%= q.plateNumber || '-' %></td>
+                                    <td><%= q.product %></td>
+                                    <td><%= helpers.formatDecimal(q.litres) %></td>
+                                    <td><%= q.staffName || '-' %></td>
+                                    <td><%= q.reviewReason || '-' %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="6" class="text-muted">No fills pending offline review.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="platform-section">
+            <h2 class="section-title">Campaigns (<%= Array.isArray(view.campaigns) ? view.campaigns.length : 0 %>)</h2>
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Product</th>
+                            <th>Reward</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(view.campaigns) && view.campaigns.length > 0) { %>
+                            <% view.campaigns.forEach((c) => { %>
+                                <tr>
+                                    <td><%= c.name %></td>
+                                    <td><%= c.product %></td>
+                                    <td><%= c.rewardType %></td>
+                                    <td><%= c.status %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="4" class="text-muted">No campaigns for this station.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="platform-section">
+            <h2 class="section-title">Volume Watch (<%= Array.isArray(view.volumeWatch?.rows) ? view.volumeWatch.rows.length : 0 %>)</h2>
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Fleet</th>
+                            <th>Owner</th>
+                            <th>Phone</th>
+                            <th>Drop</th>
+                            <th>Needs Contact</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(view.volumeWatch?.rows) && view.volumeWatch.rows.length > 0) { %>
+                            <% view.volumeWatch.rows.forEach((r) => { %>
+                                <tr>
+                                    <td><%= r.companyName %></td>
+                                    <td><%= r.ownerName || '-' %></td>
+                                    <td><%= r.ownerPhone || '-' %></td>
+                                    <td><%= r.dropPct !== null && r.dropPct !== undefined ? (helpers.formatDecimal(r.dropPct) + '%') : '-' %></td>
+                                    <td><%= r.needsContact ? 'Yes' : 'No' %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="5" class="text-muted">No Volume Watch alerts for this station.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <% } %>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,143 @@
+<%- include('partials/head', { title: title }) %>
+<%- include('partials/header') %>
+
+<section class="platform-section">
+    <div class="page-header-row">
+        <div>
+            <h1 class="page-title">Users &amp; Access</h1>
+            <p class="text-muted">Total matching staff: <%= helpers.formatInt(total) %></p>
+        </div>
+        <div>
+            <a href="/platform/users/new" class="btn btn-primary btn-sm">
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Add Staff User
+            </a>
+        </div>
+    </div>
+
+    <form action="/platform/users" method="GET" class="platform-filter-bar">
+        <div class="platform-filter-field">
+            <label for="u-q" class="form-label">Search (Name or Phone)</label>
+            <input type="text" id="u-q" name="q" value="<%= filters.q %>" placeholder="Name, 080..., last 4" class="form-control">
+        </div>
+
+        <div class="platform-filter-field">
+            <label for="u-role" class="form-label">Role</label>
+            <select id="u-role" name="role" class="form-control">
+                <option value="">All Roles</option>
+                <option value="supervisor" <%= filters.role === 'supervisor' ? 'selected' : '' %>>Supervisor</option>
+                <option value="manager" <%= filters.role === 'manager' ? 'selected' : '' %>>Manager</option>
+                <option value="admin" <%= filters.role === 'admin' ? 'selected' : '' %>>Admin</option>
+                <option value="superadmin" <%= filters.role === 'superadmin' ? 'selected' : '' %>>Super Admin</option>
+            </select>
+        </div>
+
+        <div class="platform-filter-field">
+            <label for="u-station" class="form-label">Station</label>
+            <select id="u-station" name="stationId" class="form-control">
+                <option value="">All Stations</option>
+                <option value="none" <%= filters.stationId === 'none' ? 'selected' : '' %>>Network (No Station)</option>
+                <% stations.forEach((st) => { %>
+                    <option value="<%= st.id %>" <%= String(filters.stationId) === String(st.id) ? 'selected' : '' %>><%= st.name %></option>
+                <% }) %>
+            </select>
+        </div>
+
+        <div class="platform-filter-field">
+            <label for="u-status" class="form-label">Status</label>
+            <select id="u-status" name="status" class="form-control">
+                <option value="">All</option>
+                <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>Active</option>
+                <option value="inactive" <%= filters.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+            </select>
+        </div>
+
+        <div class="platform-filter-field">
+            <label for="u-locked" class="form-label">Locked</label>
+            <select id="u-locked" name="locked" class="form-control">
+                <option value="">All</option>
+                <option value="true" <%= filters.locked === 'true' ? 'selected' : '' %>>Locked Only</option>
+                <option value="false" <%= filters.locked === 'false' ? 'selected' : '' %>>Unlocked Only</option>
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+            <a href="/platform/users" class="btn btn-outline btn-sm">Reset</a>
+        </div>
+    </form>
+
+    <div class="platform-table-wrap">
+        <table class="platform-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Station</th>
+                    <th>Status</th>
+                    <th>Last Login</th>
+                    <th>Failed Logins</th>
+                    <th>Locked Until</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (Array.isArray(users) && users.length > 0) { %>
+                    <% users.forEach((u) => { %>
+                        <tr>
+                            <td><a href="/platform/users/<%= u.id %>"><strong><%= u.fullName %></strong></a></td>
+                            <td><span class="platform-code-mono"><%= u.phone %></span></td>
+                            <td><%= u.role %></td>
+                            <td><%= u.stationName || 'Network' %></td>
+                            <td>
+                                <span class="health-pill <%= u.isActive ? 'health-green' : 'health-red' %>">
+                                    <%= u.isActive ? 'Active' : 'Inactive' %>
+                                </span>
+                            </td>
+                            <td><%= u.lastLoginAt ? helpers.formatLagosDateTime(u.lastLoginAt) : 'Never' %></td>
+                            <td><%= helpers.formatInt(u.failedLoginCount) %></td>
+                            <td>
+                                <% if (u.isLocked && u.lockedUntil) { %>
+                                    <span class="health-pill health-red"><%= helpers.formatLagosDateTime(u.lockedUntil) %></span>
+                                <% } else { %>
+                                    -
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="8" class="text-muted">No staff users match the current filters.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <%
+        const qsBase = new URLSearchParams();
+        if (filters.q) qsBase.set('q', filters.q);
+        if (filters.role) qsBase.set('role', filters.role);
+        if (filters.stationId) qsBase.set('stationId', filters.stationId);
+        if (filters.status) qsBase.set('status', filters.status);
+        if (filters.locked) qsBase.set('locked', filters.locked);
+        const buildPageUrl = (targetPage) => {
+            const p = new URLSearchParams(qsBase.toString());
+            p.set('page', String(targetPage));
+            return `/platform/users?${p.toString()}`;
+        };
+        const prevPage = Math.max(1, Math.min(page - 1, totalPages));
+    %>
+    <% if (totalPages > 1 || page > 1) { %>
+        <div class="platform-inline-mt">
+            <span>Page <%= page %> of <%= totalPages %></span>
+            <% if (page > 1) { %>
+                <a href="<%= buildPageUrl(prevPage) %>" class="btn btn-outline btn-sm">Previous</a>
+            <% } %>
+            <% if (page < totalPages) { %>
+                <a href="<%= buildPageUrl(page + 1) %>" class="btn btn-outline btn-sm">Next</a>
+            <% } %>
+        </div>
+    <% } %>
+</section>
+
+<%- include('partials/footer') %>

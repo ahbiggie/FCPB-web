@@ -7,7 +7,19 @@ export function getTodayLagosDate() {
 }
 
 export function isValidDateString(str) {
-    return Boolean(str && typeof str === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(str.trim()));
+    if (!str || typeof str !== 'string') return false;
+    const trimmed = str.trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    return (
+        dt.getUTCFullYear() === year
+        && dt.getUTCMonth() === month - 1
+        && dt.getUTCDate() === day
+    );
 }
 
 /**

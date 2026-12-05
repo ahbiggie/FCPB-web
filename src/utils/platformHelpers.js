@@ -125,6 +125,26 @@ export function formatInt(value, fallback = '-') {
     return Math.round(n).toLocaleString('en-NG');
 }
 
+export const MIN_REASON_LENGTH = 10;
+export const MAX_REASON_LENGTH = 500;
+
+/**
+ * Validates a D31 written audit reason locally before calling the platform API.
+ * Mirrors API bounds (10..500 characters) so obvious errors fail fast without a round-trip.
+ *
+ * @param {string} reason
+ * @returns {string|null} Error message when invalid, or `null` when valid
+ */
+export function validateD31Reason(reason) {
+    if (typeof reason !== 'string' || reason.length < MIN_REASON_LENGTH) {
+        return `Please provide a written reason of at least ${MIN_REASON_LENGTH} characters.`;
+    }
+    if (reason.length > MAX_REASON_LENGTH) {
+        return `Written reason must not exceed ${MAX_REASON_LENGTH} characters.`;
+    }
+    return null;
+}
+
 export { formatLagosDateTime };
 
 export const platformViewHelpers = Object.freeze({

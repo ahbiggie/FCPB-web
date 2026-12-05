@@ -1,0 +1,229 @@
+<%- include('partials/head', { title: title, autoRefreshSeconds: typeof locals.autoRefreshSeconds === 'number' ? locals.autoRefreshSeconds : 60 }) %>
+<%- include('partials/header') %>
+
+<section class="platform-section">
+    <div class="page-header-row">
+        <div>
+            <h1 class="page-title">Network Overview</h1>
+            <% if (overview && overview.window) { %>
+                <p class="text-muted">Window: <%= overview.window.startDate %> to <%= overview.window.endDate %> (Africa/Lagos) &middot; Auto-refreshes every 60s</p>
+            <% } %>
+        </div>
+        <div class="platform-range-links" aria-label="Overview date range">
+            <a href="/platform?range=today" class="btn btn-sm <%= filters.range === 'today' ? 'btn-primary' : 'btn-outline' %>">Today</a>
+            <a href="/platform?range=7d" class="btn btn-sm <%= filters.range === '7d' ? 'btn-primary' : 'btn-outline' %>">7 Days</a>
+            <a href="/platform?range=30d" class="btn btn-sm <%= filters.range === '30d' ? 'btn-primary' : 'btn-outline' %>">30 Days</a>
+        </div>
+    </div>
+
+    <% if (overview && overview.totals) { %>
+        <div class="platform-kpi-grid">
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Active Stations</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.activeStationsCount) %> / <%= helpers.formatInt(overview.totals.totalStationsCount) %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Total Litres</div>
+                <div class="platform-kpi-value"><%= helpers.formatDecimal(overview.totals.litresByProduct?.total) %> L</div>
+                <div class="text-muted">PMS: <%= helpers.formatDecimal(overview.totals.litresByProduct?.PMS) %> &middot; AGO: <%= helpers.formatDecimal(overview.totals.litresByProduct?.AGO) %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Valid Fills</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.fillsCount) %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Discounts Given</div>
+                <div class="platform-kpi-value">NGN <%= helpers.formatDecimal(overview.totals.discountNairaByType?.total) %></div>
+                <div class="text-muted">V: <%= helpers.formatDecimal(overview.totals.discountNairaByType?.voucher) %> &middot; N/L: <%= helpers.formatDecimal(overview.totals.discountNairaByType?.naira_per_litre) %> &middot; %: <%= helpers.formatDecimal(overview.totals.discountNairaByType?.percent_off) %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Active Fleets</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.activeFleetsCount) %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Vouchers (Iss / Red)</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.vouchersIssuedCount) %> / <%= helpers.formatInt(overview.totals.vouchersRedeemedCount) %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Offline Review Queue</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.offlinePendingReviewCount) %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Open Recon Flags</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.openReconciliationFlagsCount) %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Volume Watch &gt;48h</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.volumeWatchUncontacted48hCount) %></div>
+            </div>
+        </div>
+
+        <div class="platform-section">
+            <h2 class="section-title">Per-Station Breakdown</h2>
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Station</th>
+                            <th>Status</th>
+                            <th>PMS (L)</th>
+                            <th>AGO (L)</th>
+                            <th>Total (L)</th>
+                            <th>Fills</th>
+                            <th>Discounts (NGN)</th>
+                            <th>Fleets</th>
+                            <th>Vouchers (I/R)</th>
+                            <th>Pending Review</th>
+                            <th>Open Flags</th>
+                            <th>VW &gt;48h</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(overview.byStation) && overview.byStation.length > 0) { %>
+                            <% overview.byStation.forEach((st) => { %>
+                                <tr>
+                                    <td><a href="/platform/stations/<%= st.stationId %>/view"><%= st.stationName %></a></td>
+                                    <td><span class="health-pill <%= st.isActive ? 'health-green' : 'health-red' %>"><%= st.isActive ? 'Active' : 'Inactive' %></span></td>
+                                    <td><%= helpers.formatDecimal(st.litresByProduct?.PMS) %></td>
+                                    <td><%= helpers.formatDecimal(st.litresByProduct?.AGO) %></td>
+                                    <td><%= helpers.formatDecimal(st.litresByProduct?.total) %></td>
+                                    <td><%= helpers.formatInt(st.fillsCount) %></td>
+                                    <td>
+                                        <strong><%= helpers.formatDecimal(st.discountNairaByType?.total) %></strong>
+                                        <br><small class="text-muted">V: <%= helpers.formatDecimal(st.discountNairaByType?.voucher) %> &middot; N/L: <%= helpers.formatDecimal(st.discountNairaByType?.naira_per_litre) %> &middot; %: <%= helpers.formatDecimal(st.discountNairaByType?.percent_off) %></small>
+                                    </td>
+                                    <td><%= helpers.formatInt(st.activeFleetsCount) %></td>
+                                    <td><%= helpers.formatInt(st.vouchersIssuedCount) %> / <%= helpers.formatInt(st.vouchersRedeemedCount) %></td>
+                                    <td><%= helpers.formatInt(st.offlinePendingReviewCount) %></td>
+                                    <td><%= st.readingsEnabled ? helpers.formatInt(st.openReconciliationFlagsCount) : 'Off' %></td>
+                                    <td><%= helpers.formatInt(st.volumeWatchUncontacted48hCount) %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="12" class="text-muted">No stations configured.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <% } %>
+
+    <div class="platform-section" id="live-fills">
+        <h2 class="section-title">Live Fills Feed (Latest 50)</h2>
+
+        <% if (locals.fillsError) { %>
+            <div class="alert alert-danger" role="alert">
+                <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg></span>
+                <span><%= fillsError %></span>
+            </div>
+        <% } %>
+
+        <form action="/platform#live-fills" method="GET" class="platform-filter-bar">
+            <input type="hidden" name="range" value="<%= filters.range %>">
+
+            <div class="platform-filter-field">
+                <label for="filter-station" class="form-label">Station</label>
+                <select id="filter-station" name="stationId" class="form-control">
+                    <option value="">All Stations</option>
+                    <% if (overview && Array.isArray(overview.byStation)) { %>
+                        <% overview.byStation.forEach((st) => { %>
+                            <option value="<%= st.stationId %>" <%= String(filters.stationId) === String(st.stationId) ? 'selected' : '' %>><%= st.stationName %></option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="filter-product" class="form-label">Product</label>
+                <select id="filter-product" name="product" class="form-control">
+                    <option value="">All</option>
+                    <option value="PMS" <%= filters.product === 'PMS' ? 'selected' : '' %>>PMS</option>
+                    <option value="AGO" <%= filters.product === 'AGO' ? 'selected' : '' %>>AGO</option>
+                </select>
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="filter-discount" class="form-label">Discount Type</label>
+                <select id="filter-discount" name="discountType" class="form-control">
+                    <option value="">All</option>
+                    <option value="none" <%= filters.discountType === 'none' ? 'selected' : '' %>>None</option>
+                    <option value="voucher" <%= filters.discountType === 'voucher' ? 'selected' : '' %>>Voucher</option>
+                    <option value="campaign" <%= filters.discountType === 'campaign' ? 'selected' : '' %>>Campaign (All)</option>
+                    <option value="naira_per_litre" <%= filters.discountType === 'naira_per_litre' ? 'selected' : '' %>>Naira / Litre</option>
+                    <option value="percent_off" <%= filters.discountType === 'percent_off' ? 'selected' : '' %>>Percent Off</option>
+                </select>
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="filter-from" class="form-label">From</label>
+                <input type="date" id="filter-from" name="from" value="<%= filters.from %>" class="form-control">
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="filter-to" class="form-label">To</label>
+                <input type="date" id="filter-to" name="to" value="<%= filters.to %>" class="form-control">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+                <a href="/platform?range=<%= encodeURIComponent(filters.range) %>#live-fills" class="btn btn-outline btn-sm">Reset</a>
+            </div>
+        </form>
+
+        <div class="platform-table-wrap">
+            <table class="platform-table">
+                <thead>
+                    <tr>
+                        <th>Time (Lagos)</th>
+                        <th>Station</th>
+                        <th>Sticker / Plate</th>
+                        <th>Fleet</th>
+                        <th>Product</th>
+                        <th>Litres</th>
+                        <th>Discount</th>
+                        <th>Net (NGN)</th>
+                        <th>Staff</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (Array.isArray(fills) && fills.length > 0) { %>
+                        <% fills.forEach((f) => { %>
+                            <tr>
+                                <td><%= helpers.formatLagosDateTime(f.purchasedAt) %></td>
+                                <td><a href="/platform/stations/<%= f.stationId %>/view"><%= f.stationName || ('Station #' + f.stationId) %></a></td>
+                                <td><span class="platform-code-mono"><%= f.stickerNumber || '-' %></span><br><small><%= f.plateNumber || '-' %></small></td>
+                                <td><%= f.fleetCompanyName || '-' %></td>
+                                <td><%= f.product %></td>
+                                <td><%= helpers.formatDecimal(f.litres) %></td>
+                                <td>
+                                    <% if (f.discountAmount > 0) { %>
+                                        NGN <%= helpers.formatDecimal(f.discountAmount) %> (<%= f.discountType %>)
+                                    <% } else { %>
+                                        -
+                                    <% } %>
+                                </td>
+                                <td><%= helpers.formatDecimal(f.netAmount) %></td>
+                                <td><%= f.staffName || '-' %></td>
+                                <td>
+                                    <%= f.status %>
+                                    <% if (f.reviewStatus && f.reviewStatus !== 'none') { %>
+                                        <br><small>(<%= f.reviewStatus %>)</small>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="10" class="text-muted">No fills match the current filter.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<%- include('partials/footer') %>

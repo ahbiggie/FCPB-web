@@ -1,0 +1,96 @@
+<%- include('partials/head', { title: title }) %>
+<%- include('partials/header') %>
+
+<section class="platform-section platform-narrow">
+    <div class="card">
+        <div class="card-header">
+            <h1 class="page-title">Add Staff User</h1>
+            <p class="text-muted">Create a staff account for any station or role. Supervisors and Managers must be assigned to an active station; Admin and Super Admin belong to no station.</p>
+        </div>
+
+        <form action="/platform/users/new" method="POST" class="auth-form" novalidate>
+            <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+
+            <div class="form-group">
+                <label for="fullName" class="form-label">Full Name</label>
+                <input
+                    type="text"
+                    id="fullName"
+                    name="fullName"
+                    class="form-control"
+                    value="<%= form.fullName %>"
+                    maxlength="120"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="phone" class="form-label">Phone Number</label>
+                <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    class="form-control"
+                    value="<%= form.phone %>"
+                    placeholder="08012345678"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Initial Password (min 8 characters)</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-control"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="role" class="form-label">Role</label>
+                <select id="role" name="role" class="form-control" required>
+                    <option value="supervisor" <%= form.role === 'supervisor' ? 'selected' : '' %>>Supervisor</option>
+                    <option value="manager" <%= form.role === 'manager' ? 'selected' : '' %>>Manager</option>
+                    <option value="admin" <%= form.role === 'admin' ? 'selected' : '' %>>Admin (Network)</option>
+                    <option value="superadmin" <%= form.role === 'superadmin' ? 'selected' : '' %>>Super Admin (Requires D31 re-auth &amp; reason)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="stationId" class="form-label">Station (Required for Supervisor/Manager; leave blank for Admin/Super Admin)</label>
+                <select id="stationId" name="stationId" class="form-control">
+                    <option value="">None (Network Role)</option>
+                    <% stations.forEach((st) => { %>
+                        <option value="<%= st.id %>" <%= String(form.stationId) === String(st.id) ? 'selected' : '' %>>
+                            <%= st.name %><%= st.isActive ? '' : ' (Inactive)' %>
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="reason" class="form-label">Written Reason (Required for Super Admin, min 10 characters)</label>
+                <input
+                    type="text"
+                    id="reason"
+                    name="reason"
+                    class="form-control"
+                    value="<%= form.reason %>"
+                    maxlength="500"
+                    placeholder="Required when creating a Super Admin account"
+                >
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">Create Staff User</button>
+                <a href="/platform/users" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<%- include('partials/footer') %>
