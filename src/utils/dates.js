@@ -25,3 +25,21 @@ export function toLagosDateInputValue(val) {
     if (Number.isNaN(d.getTime())) return '';
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(d);
 }
+
+// Africa/Lagos (WAT) is permanently UTC+01:00 with no Daylight Saving Time (PRD Section 11).
+const LAGOS_OFFSET_MS = 60 * 60 * 1000;
+
+/**
+ * Formats an ISO timestamp or Date in Africa/Lagos (WAT) as `YYYY-MM-DD HH:MM WAT`.
+ * Returns `'-'` when missing or invalid (Rule 3: never mask missing timestamps).
+ *
+ * @param {string|Date|null|undefined} value
+ * @returns {string}
+ */
+export function formatLagosDateTime(value) {
+    if (!value) return '-';
+    const d = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(d.getTime())) return '-';
+    const shifted = new Date(d.getTime() + LAGOS_OFFSET_MS);
+    return `${shifted.toISOString().slice(0, 16).replace('T', ' ')} WAT`;
+}

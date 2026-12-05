@@ -7,6 +7,10 @@ export function createHomeController(apiClient = defaultApiClient) {
     return {
         async showHome(req, res) {
             const user = req.session?.user || null;
+            if (user?.role === 'superadmin') {
+                // PRD v1.6 D32 & D34: Super Admin operates from /platform, never the green forecourt screen.
+                return res.redirect('/platform');
+            }
             const token = getSessionToken(req);
 
             // null means "could not load": the page shows "unavailable" rather than a

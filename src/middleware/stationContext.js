@@ -14,7 +14,17 @@ const DEFAULT_CACHE_TTL_MS = 30000;
 
 function shouldSkipPath(req) {
     const p = req.path || '';
-    if (p === '/health' || p === '/login' || p === '/logout' || p === '/station-context') {
+    if (
+        p === '/health'
+        || p === '/login'
+        || p === '/login/otp'
+        || p === '/change-password'
+        || p === '/logout'
+        || p === '/station-context'
+    ) {
+        return true;
+    }
+    if (p === '/platform' || p.startsWith('/platform/')) {
         return true;
     }
     if (p === '/offline' || p.startsWith('/offline/') || p === '/sync') {

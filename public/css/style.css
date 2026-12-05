@@ -1483,3 +1483,258 @@ body {
     font-size: 0.875rem;
 }
 
+/* ============================================================================
+   PRD v1.6 Platform Super Admin Panel (/platform) — Distinct Deep-Indigo Theme
+   360px mobile-first, 100% server-rendered (zero browser JS required)
+   ============================================================================ */
+.platform-body {
+    background-color: #f4f5fb;
+}
+
+.platform-header {
+    background-color: #1e1b4b;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(30, 27, 75, 0.25);
+}
+
+.platform-header .brand-link,
+.platform-header .user-name {
+    color: #ffffff;
+}
+
+.platform-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: #4f46e5;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.badge-superadmin {
+    background-color: #312e81;
+    color: #e0e7ff;
+    border: 1px solid #6366f1;
+}
+
+.platform-btn-outline {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.45);
+    background-color: transparent;
+}
+
+.platform-btn-outline:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.platform-nav {
+    background-color: #312e81;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    overflow-x: auto;
+}
+
+.platform-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--touch-min);
+    padding: 8px 12px;
+    color: #e0e7ff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+}
+
+.platform-nav-link.active,
+.platform-nav-link:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-bottom-color: #a5b4fc;
+}
+
+.platform-main {
+    padding-top: 16px;
+    padding-bottom: 32px;
+}
+
+.platform-section {
+    margin-bottom: 20px;
+}
+
+.platform-narrow {
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.platform-inline-mt {
+    margin-top: 12px;
+}
+
+.platform-auth-card {
+    border-top: 4px solid #312e81;
+}
+
+.platform-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.platform-kpi-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius-md);
+    padding: 12px;
+}
+
+.platform-kpi-label {
+    font-size: 0.75rem;
+    color: #475569;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.platform-kpi-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-top: 4px;
+}
+
+.platform-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius-md);
+    padding: 12px;
+    margin-bottom: 16px;
+}
+
+.platform-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 130px;
+    flex: 1 1 140px;
+}
+
+.platform-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius-md);
+}
+
+.platform-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.platform-table th,
+.platform-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+}
+
+.platform-table th {
+    background-color: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.health-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.health-green {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.health-amber {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.health-red {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.readonly-banner {
+    background-color: #eef2ff;
+    border: 1px solid #818cf8;
+    color: #1e1b4b;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    margin-bottom: 16px;
+    font-weight: 600;
+}
+
+.platform-bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.platform-bar-row {
+    display: grid;
+    grid-template-columns: 60px 1fr 44px;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8125rem;
+}
+
+.platform-bar-track {
+    background-color: #e2e8f0;
+    border-radius: 4px;
+    height: 12px;
+    overflow: hidden;
+}
+
+.platform-bar-fill {
+    background-color: #dc2626;
+    height: 100%;
+}
+
+.platform-secret-callout {
+    background-color: #fefce8;
+    border: 2px solid #ca8a04;
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 16px;
+}
+
+.platform-code-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375rem;
+    background-color: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.platform-footer {
+    border-top: 1px solid #cbd5e1;
+}
+
+

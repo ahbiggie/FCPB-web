@@ -1,0 +1,36 @@
+<%- include('partials/head', { title: title }) %>
+<%- include('partials/header') %>
+
+<section class="platform-section platform-narrow">
+    <div class="card">
+        <div class="card-header">
+            <h1 class="page-title">Confirm Your Password</h1>
+            <p class="text-muted">Sensitive platform changes require password confirmation. Once verified, your session stays authorized for 5 minutes.</p>
+        </div>
+
+        <form action="/platform/reauth" method="POST" class="auth-form" novalidate>
+            <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+            <input type="hidden" name="returnTo" value="<%= returnTo %>">
+
+            <div class="form-group">
+                <label for="password" class="form-label">Super Admin Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-control"
+                    autocomplete="current-password"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">Confirm Password</button>
+                <a href="<%= returnTo %>" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<%- include('partials/footer') %>

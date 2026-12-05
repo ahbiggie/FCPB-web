@@ -11,6 +11,10 @@ export class ApiError extends Error {
         this.raw = raw;
     }
 
+    get code() {
+        return (this.raw && typeof this.raw === 'object' && this.raw.code) ? this.raw.code : null;
+    }
+
     get isNotFound() {
         return this.statusCode === 404;
     }
@@ -134,6 +138,7 @@ export class ApiClient {
                     data: responseData,
                     etag,
                     status: response.status,
+                    headers: response.headers || null,
                     notModified: false,
                 };
             }
@@ -175,6 +180,8 @@ export class ApiClient {
     get auth() {
         return {
             login: (phone, password, opts = {}) => this.post('/auth/login', { phone, password }, opts),
+            verifySuperAdminOtp: (challengeToken, otp, opts = {}) => this.post('/auth/superadmin/verify-otp', { challengeToken, otp }, opts),
+            changePassword: (token, data, opts = {}) => this.post('/auth/change-password', data, { ...opts, token }),
             me: (token, opts = {}) => this.get('/auth/me', { ...opts, token }),
             refresh: (refreshToken, opts = {}) => this.post('/auth/refresh', {}, {
                 ...opts,
@@ -325,6 +332,48 @@ export class ApiClient {
                 headers: { ...(opts?.headers || {}), ...(ifNoneMatch ? { 'If-None-Match': ifNoneMatch } : {}) },
                 withMeta: true,
             }),
+        };
+    }
+
+    get platform() {
+        return {
+            me: (token, opts = {}) => this.get('/platform/me', { ...opts, token }),
+            reauth: (token, password, opts = {}) => this.post('/platform/reauth', { password }, { ...opts, token }),
+            getHealth: (token, opts = {}) => this.get('/platform/health', { ...opts, token }),
+            getSmsHealth: (token, opts = {}) => this.get('/platform/health/sms', { ...opts, token }),
+            retrySms: (token, id, opts = {}) => this.post(`/platform/health/sms/${enc(id)}/retry`, {}, { ...opts, token }),
+            getOfflineHealth: (token, opts = {}) => this.get('/platform/health/offline', { ...opts, token }),
+            getConfig: (token, opts = {}) => this.get('/platform/health/config', { ...opts, token }),
+            listUsers: (token, query = null, opts = {}) => this.get('/platform/users', { ...opts, token, query }),
+            getUser: (token, id, opts = {}) => this.get(`/platform/users/${enc(id)}`, { ...opts, token }),
+            createUser: (token, data, opts = {}) => this.post('/platform/users', data, { ...opts, token }),
+            updateUserRoleStation: (token, id, data, opts = {}) => this.patch(`/platform/users/${enc(id)}/role-station`, data, { ...opts, token }),
+            setUserStatus: (token, id, data, opts = {}) => this.post(`/platform/users/${enc(id)}/status`, data, { ...opts, token }),
+            resetUserPassword: (token, id, data, opts = {}) => this.post(`/platform/users/${enc(id)}/reset-password`, data, { ...opts, token }),
+            forceLogoutUser: (token, id, data, opts = {}) => this.post(`/platform/users/${enc(id)}/force-logout`, data, { ...opts, token }),
+            unlockUser: (token, id, data, opts = {}) => this.post(`/platform/users/${enc(id)}/unlock`, data, { ...opts, token }),
+            listStations: (token, opts = {}) => this.get('/platform/stations', { ...opts, token }),
+            setStationStatus: (token, id, data, opts = {}) => this.post(`/platform/stations/${enc(id)}/status`, data, { ...opts, token }),
+            getStationView: (token, id, query = null, opts = {}) => this.get(`/platform/stations/${enc(id)}/view`, {
+                ...opts,
+                token,
+                query,
+                headers: { ...(opts?.headers || {}), 'X-Platform-View': 'readonly' },
+            }),
+            getOverview: (token, query = null, opts = {}) => this.get('/platform/overview', { ...opts, token, query }),
+            getLiveFills: (token, query = null, opts = {}) => this.get('/platform/fills/live', { ...opts, token, query }),
+            searchAudit: (token, query = null, opts = {}) => this.get('/platform/security/audit', { ...opts, token, query }),
+            exportAuditCsv: (token, query = null, opts = {}) => this.get('/platform/security/audit/export', {
+                ...opts,
+                token,
+                query,
+                headers: { ...(opts?.headers || {}), Accept: 'text/csv' },
+                withMeta: true,
+            }),
+            getLoginActivity: (token, query = null, opts = {}) => this.get('/platform/security/logins', { ...opts, token, query }),
+            getRiskSignals: (token, opts = {}) => this.get('/platform/security/risk-signals', { ...opts, token }),
+            getSettings: (token, opts = {}) => this.get('/platform/settings', { ...opts, token }),
+            updateSettings: (token, data, opts = {}) => this.patch('/platform/settings', data, { ...opts, token }),
         };
     }
 }

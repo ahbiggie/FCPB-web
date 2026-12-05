@@ -12,6 +12,13 @@
                 <p class="auth-subtitle">Fleet Loyalty & Forecourt Management</p>
             </div>
 
+            <% if (locals.success) { %>
+                <div class="alert alert-success" role="status">
+                    <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#circle-check"></use></svg></span>
+                    <span><%= success %></span>
+                </div>
+            <% } %>
+
             <% if (locals.error) { %>
                 <div class="alert alert-danger" role="alert">
                     <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg></span>

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <% if (typeof autoRefreshSeconds === 'number' && autoRefreshSeconds > 0) { %>
+        <meta http-equiv="refresh" content="<%= autoRefreshSeconds %>">
+    <% } %>
+    <meta name="description" content="Platform Super Admin Control Panel">
+    <meta name="theme-color" content="#1e1b4b">
+    <title><%= typeof title !== 'undefined' ? title : 'Platform Control Panel' %></title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="platform-body">

@@ -1,0 +1,62 @@
+<header class="platform-header">
+    <div class="header-container">
+        <a href="/platform" class="brand-link" aria-label="Platform Control Panel Home">
+            <span class="brand-logo" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#bolt"></use></svg></span>
+            <span class="brand-title">Fleet Loyalty</span>
+            <span class="platform-badge">Platform</span>
+        </a>
+
+        <% if (locals.user) { %>
+            <div class="user-menu">
+                <span class="user-info">
+                    <span class="user-name"><%= user.fullName %></span>
+                    <span class="badge badge-superadmin">SUPERADMIN</span>
+                </span>
+                <form action="/logout" method="POST" class="logout-form">
+                    <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+                    <button type="submit" class="btn btn-outline platform-btn-outline" aria-label="Log out of platform account">Log out</button>
+                </form>
+            </div>
+        <% } %>
+    </div>
+
+    <% if (locals.user && user.role === 'superadmin') { %>
+        <nav class="platform-nav" aria-label="Platform Navigation">
+            <div class="nav-container">
+                <a href="/platform" class="platform-nav-link <%= locals.currentPath === '/platform' || locals.currentPath === '/platform/' ? 'active' : '' %>" aria-current="<%= locals.currentPath === '/platform' || locals.currentPath === '/platform/' ? 'page' : 'false' %>">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg> Overview
+                </a>
+                <a href="/platform/stations" class="platform-nav-link <%= locals.currentPath && locals.currentPath.startsWith('/platform/stations') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/platform/stations') ? 'page' : 'false' %>">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg> Stations
+                </a>
+                <a href="/platform/users" class="platform-nav-link <%= locals.currentPath && locals.currentPath.startsWith('/platform/users') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/platform/users') ? 'page' : 'false' %>">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#users"></use></svg> Users
+                </a>
+                <a href="/platform/health" class="platform-nav-link <%= locals.currentPath && locals.currentPath.startsWith('/platform/health') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/platform/health') ? 'page' : 'false' %>">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#circle-check"></use></svg> Health
+                </a>
+                <a href="/platform/security" class="platform-nav-link <%= locals.currentPath && locals.currentPath.startsWith('/platform/security') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/platform/security') ? 'page' : 'false' %>">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg> Security
+                </a>
+                <a href="/platform/settings" class="platform-nav-link <%= locals.currentPath && locals.currentPath.startsWith('/platform/settings') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/platform/settings') ? 'page' : 'false' %>">
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Settings
+                </a>
+            </div>
+        </nav>
+    <% } %>
+</header>
+
+<main class="main-container platform-main" id="main-content">
+    <% if (locals.successMessage) { %>
+        <div class="alert alert-success" role="status">
+            <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#circle-check"></use></svg></span>
+            <span><%= successMessage %></span>
+        </div>
+    <% } %>
+
+    <% if (locals.errorMessage || locals.error) { %>
+        <div class="alert alert-danger" role="alert">
+            <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg></span>
+            <span><%= locals.errorMessage || locals.error %></span>
+        </div>
+    <% } %>

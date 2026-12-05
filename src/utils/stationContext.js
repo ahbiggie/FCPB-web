@@ -129,6 +129,10 @@ export function clearExpiredSession(session) {
     delete session.recentLookups;
     delete session.flashSuccess;
     delete session.flashError;
+    delete session.superadminSessionStartedAt;
+    delete session.superadminLastActivityAt;
+    delete session.otpChallenge;
+    delete session.tempPasswordOnce;
     clearStationSessionState(session);
     session.loginError = 'Your session has expired. Please log in again.';
 }

@@ -1,0 +1,51 @@
+<%- include('../platform/partials/head', { title: title }) %>
+
+<main class="main-container auth-main">
+    <div class="auth-wrapper">
+        <div class="auth-card platform-auth-card">
+            <div class="auth-header">
+                <span class="platform-badge">Platform</span>
+                <h1 class="auth-title">Two-Step Verification</h1>
+                <p class="auth-subtitle">Enter the 6-digit SMS code sent to <strong><%= maskedPhone %></strong>.</p>
+            </div>
+
+            <% if (locals.error) { %>
+                <div class="alert alert-danger" role="alert">
+                    <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg></span>
+                    <span><%= error %></span>
+                </div>
+            <% } %>
+
+            <form action="/login/otp" method="POST" class="auth-form" novalidate>
+                <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+
+                <div class="form-group">
+                    <label for="otp" class="form-label">6-Digit SMS Code</label>
+                    <input
+                        type="text"
+                        id="otp"
+                        name="otp"
+                        class="form-control"
+                        placeholder="123456"
+                        inputmode="numeric"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
+                        autocomplete="one-time-code"
+                        required
+                        autofocus
+                    >
+                    <small class="form-hint">5 wrong codes will lock this account for 15 minutes.</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">
+                        Verify and Sign In
+                    </button>
+                    <a href="/login" class="btn btn-outline btn-block">Back to Sign In</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>
