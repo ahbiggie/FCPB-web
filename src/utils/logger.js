@@ -17,7 +17,7 @@ const LEVELS = { error: 0, warn: 1, info: 2, debug: 3 };
 
 // Keys whose values must never reach a log line (tokens, passwords, OTP codes, cookies).
 // `^otp` and `^code` are anchored so keys like statusCode or errorCode stay visible.
-const SECRET_KEY = /pass(word)?|token|secret|authorization|cookie|apikey|api_key|^otp|^code(hash)?$/i;
+const SECRET_KEY = /pass(word)?|token|secret|authorization|cookie|apikey|api_key|devotp|otpcode|^otp|^code(hash)?$/i;
 const PHONE_KEY = /phone|recipient/i;
 // Identifier keys (id, requestId, userId, voucherId...) hold UUIDs or numbers, not
 // free text; masking digit runs inside a UUID would break log correlation.

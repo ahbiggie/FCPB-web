@@ -1,4 +1,5 @@
 import defaultApiClient, { ApiError } from '../services/apiClient.js';
+import config from '../config/env.js';
 import { encryptToken, decryptToken } from '../utils/crypto.js';
 import { generateCsrfToken } from '../middleware/csrf.js';
 import { getSessionToken, getWebAuthNowMs } from '../middleware/auth.js';
@@ -10,16 +11,40 @@ import logger from '../utils/logger.js';
 const OTP_CHALLENGE_TTL_MS = 10 * 60 * 1000;
 // Matches API `passwordService.MIN_PASSWORD_LENGTH` (8 chars; bcrypt 72-byte ceiling enforced server-side).
 const MIN_PASSWORD_LENGTH = 8;
+// Explicit fail-closed allowlist for displaying SMS dry-run devOtpCode (never staging/production/typos).
+const DEV_OTP_ENVS = new Set(['development', 'test']);
 
-function getDecryptedChallengeToken(session) {
+function isDevOtpAllowed() {
+    const runtimeEnv = process.env.NODE_ENV || 'development';
+    return DEV_OTP_ENVS.has(config.env) && DEV_OTP_ENVS.has(runtimeEnv);
+}
+
+function getActiveOtpChallenge(session) {
     const challenge = session?.otpChallenge;
     if (!challenge || getWebAuthNowMs() >= Number(challenge.expiresAt || 0)) {
         return null;
     }
-    if (!challenge.encryptedChallengeToken) {
+    return challenge;
+}
+
+function getDecryptedChallengeToken(session) {
+    const challenge = getActiveOtpChallenge(session);
+    if (!challenge?.encryptedChallengeToken) {
         return null;
     }
     return decryptToken(challenge.encryptedChallengeToken);
+}
+
+function getDecryptedDevOtpCode(session) {
+    if (!isDevOtpAllowed()) {
+        return null;
+    }
+    const challenge = getActiveOtpChallenge(session);
+    if (!challenge?.encryptedDevOtpCode) {
+        return null;
+    }
+    const decrypted = decryptToken(challenge.encryptedDevOtpCode);
+    return decrypted && /^\d{6}$/.test(decrypted) ? decrypted : null;
 }
 
 export function createAuthController(apiClient = defaultApiClient) {
@@ -65,12 +90,18 @@ export function createAuthController(apiClient = defaultApiClient) {
                 // Encrypt challengeToken at rest inside cookie-session (ADR-003).
                 if (result?.data && (result.data.otpRequired === true || result.data.status === 'otp_required') && result.data.challengeToken) {
                     const returnTo = safePlatformReturnTo(req.session?.returnTo, '/platform');
+                    const rawDevOtp = isDevOtpAllowed()
+                        && typeof result.data.devOtpCode === 'string'
+                        && /^\d{6}$/.test(result.data.devOtpCode)
+                        ? result.data.devOtpCode
+                        : null;
                     req.session = {
                         rememberedPhone: rawPhone,
                         csrfToken: generateCsrfToken(),
                         returnTo,
                         otpChallenge: {
                             encryptedChallengeToken: encryptToken(result.data.challengeToken),
+                            ...(rawDevOtp ? { encryptedDevOtpCode: encryptToken(rawDevOtp) } : {}),
                             maskedPhone: result.data.maskedPhone || 'your registered phone',
                             expiresAt: getWebAuthNowMs() + OTP_CHALLENGE_TTL_MS,
                         },
@@ -150,6 +181,7 @@ export function createAuthController(apiClient = defaultApiClient) {
             return res.render('auth/superadmin-otp', {
                 title: 'Super Admin Verification | Platform',
                 maskedPhone: req.session.otpChallenge.maskedPhone || 'your registered phone',
+                devOtpCode: getDecryptedDevOtpCode(req.session),
                 error: null,
             });
         },
@@ -165,11 +197,13 @@ export function createAuthController(apiClient = defaultApiClient) {
             }
 
             const maskedPhone = req.session.otpChallenge.maskedPhone || 'your registered phone';
+            const devOtpCode = getDecryptedDevOtpCode(req.session);
             const otp = typeof req.body?.otp === 'string' ? req.body.otp.trim() : '';
             if (!/^\d{6}$/.test(otp)) {
                 return res.status(400).render('auth/superadmin-otp', {
                     title: 'Super Admin Verification | Platform',
                     maskedPhone,
+                    devOtpCode,
                     error: 'Enter the 6-digit verification code sent by SMS.',
                 });
             }
@@ -228,6 +262,7 @@ export function createAuthController(apiClient = defaultApiClient) {
                 return res.status(statusCode).render('auth/superadmin-otp', {
                     title: 'Super Admin Verification | Platform',
                     maskedPhone,
+                    devOtpCode,
                     error: errorMessage,
                 });
             }

@@ -16,6 +16,7 @@ import {
     formatDecimal,
     formatInt,
 } from '../../src/utils/platformHelpers.js';
+import { sanitize as sanitizeLog } from '../../src/utils/logger.js';
 
 function extractCsrf(html) {
     const match = html.match(/name="_csrf"\s+value="([^"]+)"/);
@@ -580,5 +581,134 @@ describe('Phase S6 Batch W1: Super Admin OTP login, forced password change, D30 
         });
         assert.equal(rPost.status, 302);
         assert.equal(rPost.headers.location, '/login');
+    });
+
+    it('renders encrypted devOtpCode banner on /login/otp in development/test dry-run mode and fails closed on staging/production/malformed/expired', async () => {
+        // 0. Logger sanitizer MUST redact devOtpCode and encryptedDevOtpCode
+        const sanitized = sanitizeLog({ devOtpCode: '654321', encryptedDevOtpCode: 'enc', statusCode: 400 });
+        assert.equal(sanitized.devOtpCode, '[redacted]');
+        assert.equal(sanitized.encryptedDevOtpCode, '[redacted]');
+        assert.equal(sanitized.statusCode, 400);
+
+        let nowMs = Date.parse('2026-12-06T10:00:00.000Z');
+        setWebAuthClock(() => nowMs);
+
+        let returnedDevOtp = '654321';
+        const saUser = { id: 99, fullName: 'Platform Owner', phone: '+2348099990001', role: 'superadmin', stationId: null };
+        const { app } = createTestHarness({
+            onRequest: ({ pathname, body }) => {
+                if (pathname.endsWith('/auth/login')) {
+                    return {
+                        status: 200,
+                        body: {
+                            success: true,
+                            data: {
+                                status: 'otp_required',
+                                otpRequired: true,
+                                challengeToken: 'chal-dry-1',
+                                maskedPhone: '***0001',
+                                devOtpCode: returnedDevOtp,
+                            },
+                        },
+                    };
+                }
+                if (pathname.endsWith('/auth/superadmin/verify-otp') && body.otp === '654321') {
+                    return { status: 200, body: { success: true, data: { user: saUser, accessToken: 'sa-dry-jwt' } } };
+                }
+                return null;
+            },
+        });
+
+        // 1. Development/test: encrypted in cookie, rendered in banner with no-store & zero <script>, preserved on bad input
+        const agent = request.agent(app);
+        const loginPage = await agent.get('/login');
+        const step1 = await agent.post('/login').type('form').send({
+            _csrf: extractCsrf(loginPage.text),
+            phone: '08099990001',
+            password: 'OwnerPassword123!',
+        });
+        assert.equal(step1.status, 302);
+        assert.equal(step1.headers.location, '/login/otp');
+        const cookies = (step1.headers['set-cookie'] || []).join(';');
+        assert.ok(!cookies.includes('654321'), 'devOtpCode must be AES-encrypted in session cookie, never plaintext');
+
+        const otpPage = await agent.get('/login/otp');
+        assert.equal(otpPage.status, 200);
+        assert.ok(otpPage.headers['cache-control']?.includes('no-store'));
+        assert.ok(otpPage.text.includes('SMS Dry-Run (Development Only)'));
+        assert.ok(otpPage.text.includes('TERMII_SENDER_ID'));
+        assert.ok(otpPage.text.includes('654321'));
+        assert.ok(!/<script\b/i.test(otpPage.text));
+
+        // Validation error keeps banner visible AND retains Cache-Control: no-store
+        const badOtp = await agent.post('/login/otp').type('form').send({
+            _csrf: extractCsrf(otpPage.text),
+            otp: 'abc',
+        });
+        assert.equal(badOtp.status, 400);
+        assert.ok(badOtp.headers['cache-control']?.includes('no-store'));
+        assert.ok(badOtp.text.includes('654321'));
+
+        // Submitting the dev code signs in cleanly
+        const okOtp = await agent.post('/login/otp').type('form').send({
+            _csrf: extractCsrf(badOtp.text),
+            otp: '654321',
+        });
+        assert.equal(okOtp.status, 302);
+        assert.equal(okOtp.headers.location, '/platform');
+
+        // 2. Malformed / non-6-digit devOtpCode from upstream is strictly dropped before encryption/rendering
+        for (const badVal of ['12345', '<script>alert(1)</script>', 654321]) {
+            returnedDevOtp = badVal;
+            const badAgent = request.agent(app);
+            const lg = await badAgent.get('/login');
+            await badAgent.post('/login').type('form').send({
+                _csrf: extractCsrf(lg.text),
+                phone: '08099990001',
+                password: 'OwnerPassword123!',
+            });
+            const otpRes = await badAgent.get('/login/otp');
+            assert.equal(otpRes.status, 200);
+            assert.ok(!otpRes.text.includes('SMS Dry-Run'), `Malformed devOtpCode (${String(badVal)}) must be dropped`);
+        }
+        returnedDevOtp = '654321';
+
+        // 3. Challenge expiration (10m) clears otpChallenge (incl. encryptedDevOtpCode) and redirects to /login
+        const expAgent = request.agent(app);
+        const expLg = await expAgent.get('/login');
+        await expAgent.post('/login').type('form').send({
+            _csrf: extractCsrf(expLg.text),
+            phone: '08099990001',
+            password: 'OwnerPassword123!',
+        });
+        nowMs += 10 * 60 * 1000;
+        const expiredOtp = await expAgent.get('/login/otp');
+        assert.equal(expiredOtp.status, 302);
+        assert.equal(expiredOtp.headers.location, '/login');
+
+        // 4. Staging / production / typos MUST fail closed and never store or render devOtpCode
+        const origEnv = process.env.NODE_ENV;
+        try {
+            for (const blockedEnv of ['staging', 'production', 'prod']) {
+                process.env.NODE_ENV = blockedEnv;
+                const blockedAgent = request.agent(app);
+                const pLogin = await blockedAgent.get('/login');
+                await blockedAgent.post('/login').type('form').send({
+                    _csrf: extractCsrf(pLogin.text),
+                    phone: '08099990001',
+                    password: 'OwnerPassword123!',
+                });
+                const pOtp = await blockedAgent.get('/login/otp');
+                assert.equal(pOtp.status, 200);
+                assert.ok(!pOtp.text.includes('654321'), `NODE_ENV=${blockedEnv} must never render devOtpCode`);
+                assert.ok(!pOtp.text.includes('SMS Dry-Run'));
+            }
+        } finally {
+            if (origEnv === undefined) {
+                delete process.env.NODE_ENV;
+            } else {
+                process.env.NODE_ENV = origEnv;
+            }
+        }
     });
 });

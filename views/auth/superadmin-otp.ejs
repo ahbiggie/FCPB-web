@@ -9,6 +9,14 @@
                 <p class="auth-subtitle">Enter the 6-digit SMS code sent to <strong><%= maskedPhone %></strong>.</p>
             </div>
 
+            <% if (locals.devOtpCode) { %>
+                <div class="platform-secret-callout" role="status">
+                    <strong>SMS Dry-Run (Development Only):</strong>
+                    Verification code is <code class="platform-code-mono"><%= devOtpCode %></code>.
+                    Configure <code>TERMII_API_KEY</code> and <code>TERMII_SENDER_ID</code> and set <code>SMS_DRY_RUN=false</code> for live SMS delivery.
+                </div>
+            <% } %>
+
             <% if (locals.error) { %>
                 <div class="alert alert-danger" role="alert">
                     <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg></span>
