@@ -1,6 +1,7 @@
 import { wantsHtml } from '../utils/requestType.js';
 import { decryptToken } from '../utils/crypto.js';
 import { safeLocalRedirect, clearExpiredSession } from '../utils/stationContext.js';
+import { roleSatisfies, isAdminOrAbove } from '../utils/roles.js';
 
 // PRD v1.6 D30: Super Admin session timeouts (15m idle, 8h absolute ceiling).
 // OPEN-Q: FCPB-web keeps v1.5's single encrypted-access-token cookie-session model (no refresh-cookie
@@ -144,6 +145,7 @@ function verifyAuthenticatedSession(req, res, { unauthenticatedMessage = 'Authen
 
 export function loadUser(req, res, next) {
     res.locals.user = req.session?.user || null;
+    res.locals.isAdminOrAbove = isAdminOrAbove(req.session?.user?.role);
     res.locals.stationId = req.session?.user?.stationId || null;
     res.locals.currentPath = req.path;
     res.locals.currentUrl = req.method === 'GET' ? safeLocalRedirect(req.originalUrl, '/') : req.path;
@@ -174,7 +176,7 @@ export function requireRole(...allowedRoles) {
         }
 
         const userRole = req.session.user.role;
-        if (!allowed.includes(userRole)) {
+        if (!roleSatisfies(userRole, allowed)) {
             if (wantsHtml(req)) {
                 return res.status(403).render('error', {
                     title: 'Access Denied',

@@ -126,6 +126,10 @@ export function createPlatformOpsController(apiClient = defaultApiClient) {
         },
 
         async showStations(req, res) {
+            const createdStationNotice = req.session?.createdStationNotice || null;
+            if (req.session?.createdStationNotice) {
+                delete req.session.createdStationNotice;
+            }
             try {
                 const stationsRes = await apiClient.platform.listStations(req.accessToken, apiRequestOptions(req));
                 const data = stationsRes?.data || { stations: [], thresholds: null, evaluatedAt: null };
@@ -138,6 +142,7 @@ export function createPlatformOpsController(apiClient = defaultApiClient) {
                     stations: Array.isArray(data.stations) ? data.stations : [],
                     thresholds: data.thresholds || null,
                     evaluatedAt: data.evaluatedAt || null,
+                    createdStationNotice,
                     helpers: platformViewHelpers,
                 });
             } catch (err) {
@@ -150,6 +155,7 @@ export function createPlatformOpsController(apiClient = defaultApiClient) {
                     stations: [],
                     thresholds: null,
                     evaluatedAt: null,
+                    createdStationNotice,
                     error: handled.message,
                     helpers: platformViewHelpers,
                 });

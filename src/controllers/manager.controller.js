@@ -10,6 +10,7 @@ import {
 } from '../utils/stationContext.js';
 import { getTodayLagosDate, isValidDateString, toLagosDateInputValue } from '../utils/dates.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
+import { isAdminOrAbove } from '../utils/roles.js';
 
 function isValidPositiveIntId(rawId) {
     return parsePositiveIntId(rawId) !== null;
@@ -24,7 +25,7 @@ export function createManagerController(apiClient = defaultApiClient) {
         async showDailyReadings(req, res) {
             const token = getSessionToken(req);
             const date = isValidDateString(req.query.date) ? req.query.date.trim() : getTodayLagosDate();
-            const isAdmin = req.session?.user?.role === 'admin';
+            const isAdmin = isAdminOrAbove(req.session?.user?.role);
 
             // Clear any stashed validation formReadings on every GET /readings/daily entry so
             // cookie-session budget is never leaked when readings are disabled or in Network view.
@@ -152,7 +153,7 @@ export function createManagerController(apiClient = defaultApiClient) {
             const { date, pumps = {}, tanks = {}, note = '', noteCategory = 'general' } = req.body;
 
             const readingDate = isValidDateString(date) ? date.trim() : getTodayLagosDate();
-            const isAdmin = req.session?.user?.role === 'admin';
+            const isAdmin = isAdminOrAbove(req.session?.user?.role);
 
             // Enforce the same Network-view and readings-off guards on POST (PRD F13-AC0, Rule 4 & 6)
             // without saving req.body to req.session.formReadings.
@@ -297,7 +298,7 @@ export function createManagerController(apiClient = defaultApiClient) {
         async showTodaySummary(req, res) {
             const token = getSessionToken(req);
             const date = isValidDateString(req.query.date) ? req.query.date.trim() : getTodayLagosDate();
-            const isAdmin = req.session?.user?.role === 'admin';
+            const isAdmin = isAdminOrAbove(req.session?.user?.role);
 
             try {
                 const apiRes = await apiClient.reports.getDailySummary(
@@ -569,7 +570,7 @@ export function createManagerController(apiClient = defaultApiClient) {
          */
         async showVolumeVsBaseline(req, res) {
             const token = getSessionToken(req);
-            const isAdmin = req.session?.user?.role === 'admin';
+            const isAdmin = isAdminOrAbove(req.session?.user?.role);
 
             // Defaults: last 8 weeks to today in Africa/Lagos (PRD Section 11)
             const todayStr = getTodayLagosDate();

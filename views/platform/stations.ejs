@@ -15,10 +15,20 @@
                 <% } %>
             </p>
         </div>
-        <div>
-            <a href="/platform/stations" class="btn btn-outline btn-sm">Refresh Health</a>
+        <div class="platform-header-actions">
+            <a href="/platform/stations/new" class="btn btn-primary btn-sm">Add Station</a>
+            <a href="/platform/stations" class="btn btn-secondary btn-sm">Refresh Health</a>
         </div>
     </div>
+
+    <% if (locals.createdStationNotice) { %>
+        <div class="alert alert-success platform-created-station-banner" role="alert">
+            <span>Station &ldquo;<strong><%= createdStationNotice.name %></strong>&rdquo; created.</span>
+            <% if (createdStationNotice.id) { %>
+                <a href="/platform/users/new?stationId=<%= createdStationNotice.id %>" class="btn btn-primary btn-sm">Add staff for this station</a>
+            <% } %>
+        </div>
+    <% } %>
 
     <div class="platform-table-wrap">
         <table class="platform-table">
@@ -67,7 +77,10 @@
                             </td>
                             <td>
                                 <div class="platform-station-actions">
-                                    <a href="/platform/stations/<%= st.id %>/view" class="btn btn-outline btn-sm">Read-Only View</a>
+                                    <div class="platform-action-links">
+                                        <a href="/platform/stations/<%= st.id %>/view" class="btn btn-secondary btn-sm">Read-Only View</a>
+                                        <a href="/platform/stations/<%= st.id %>/edit" class="btn btn-secondary btn-sm">Edit</a>
+                                    </div>
 
                                     <form action="/platform/stations/<%= st.id %>/status" method="POST" class="platform-inline-mt">
                                         <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">

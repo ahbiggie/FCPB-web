@@ -19,7 +19,7 @@
         <% } %>
     </div>
 
-    <% if (locals.user && user.role === 'admin') { %>
+    <% if (locals.user && locals.isAdminOrAbove) { %>
         <div class="station-switcher-bar" role="region" aria-label="Active station context">
             <form action="/station-context" method="POST" class="station-switcher-form">
                 <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">

@@ -1,3 +1,5 @@
+import { isAdminOrAbove } from './roles.js';
+
 // Matches PostgreSQL INT4 primary keys (1..2147483647) and the API's validatePositiveInt ceiling.
 const MAX_PG_INT4 = 2147483647;
 
@@ -45,20 +47,20 @@ export const parsePositiveStationId = parsePositiveIntId;
  * @returns {number|null}
  */
 export function getAdminStationId(req) {
-    if (req?.session?.user?.role !== 'admin') {
+    if (!isAdminOrAbove(req?.session?.user?.role)) {
         return null;
     }
     return parsePositiveStationId(req.session?.activeStationId);
 }
 
 /**
- * Returns true when the current user is an Admin viewing All Stations (Network view),
+ * Returns true when the current user is an Admin or Super Admin viewing All Stations (Network view),
  * i.e. no single station is selected in the header switcher.
  * @param {object} req
  * @returns {boolean}
  */
 export function isAdminInNetworkView(req) {
-    return req?.session?.user?.role === 'admin' && getAdminStationId(req) === null;
+    return isAdminOrAbove(req?.session?.user?.role) && getAdminStationId(req) === null;
 }
 
 /**
@@ -133,6 +135,7 @@ export function clearExpiredSession(session) {
     delete session.superadminLastActivityAt;
     delete session.otpChallenge;
     delete session.tempPasswordOnce;
+    delete session.createdStationNotice;
     delete session.returnTo;
     clearStationSessionState(session);
     session.loginError = 'Your session has expired. Please log in again.';

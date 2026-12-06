@@ -2,6 +2,7 @@ import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from './auth.js';
 import { wantsHtml } from '../utils/requestType.js';
 import { getAdminStationId, apiRequestOptions, clearExpiredSession } from '../utils/stationContext.js';
+import { isAdminOrAbove } from '../utils/roles.js';
 import logger from '../utils/logger.js';
 
 // Short bounded timeout (2s vs ApiClient's 10s default) so slow header metadata never
@@ -95,7 +96,7 @@ export function createStationContextMiddleware(apiClient = defaultApiClient, opt
 
         const opts = apiRequestOptions(req, { timeout: timeoutMs });
 
-        if (user.role === 'admin') {
+        if (isAdminOrAbove(user.role)) {
             const activeStationId = getAdminStationId(req);
             res.locals.activeStationId = activeStationId;
 

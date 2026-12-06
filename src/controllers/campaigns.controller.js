@@ -8,6 +8,7 @@ import {
 } from '../utils/stationContext.js';
 import { getTodayLagosDate, isValidDateString, toLagosDateInputValue } from '../utils/dates.js';
 import { cleanString, handleApiFailure } from '../utils/controllerHelpers.js';
+import { isAdminOrAbove } from '../utils/roles.js';
 
 const VALID_STATUS_FILTERS = new Set(['all', 'draft', 'active', 'paused', 'ended']);
 const VALID_PRODUCTS = new Set(['PMS', 'AGO', 'both']);
@@ -47,7 +48,7 @@ function formatRewardLabel(campaign) {
 
 function canMutateCampaign(user, campaign) {
     if (!user || !campaign) return false;
-    if (user.role === 'admin') return true;
+    if (isAdminOrAbove(user.role)) return true;
     return (
         user.role === 'manager'
         && campaign.scope === 'station'
@@ -93,7 +94,7 @@ export function createCampaignsController(apiClient = defaultApiClient) {
                     title: 'Campaigns | Fuel Fleet Loyalty',
                     campaigns,
                     statusFilter,
-                    isAdmin: req.session?.user?.role === 'admin',
+                    isAdmin: isAdminOrAbove(req.session?.user?.role),
                     formatRewardLabel,
                     toDateInputValue: toLagosDateInputValue,
                 });
@@ -103,7 +104,7 @@ export function createCampaignsController(apiClient = defaultApiClient) {
                     title: 'Campaigns | Fuel Fleet Loyalty',
                     campaigns: [],
                     statusFilter,
-                    isAdmin: req.session?.user?.role === 'admin',
+                    isAdmin: isAdminOrAbove(req.session?.user?.role),
                     formatRewardLabel,
                     toDateInputValue: toLagosDateInputValue,
                     errorMessage: err.message || 'Unable to load campaigns.',
@@ -113,7 +114,7 @@ export function createCampaignsController(apiClient = defaultApiClient) {
 
         /** GET /campaigns/new — Create campaign form (PRD F18-AC1..AC4, D25) */
         showNewCampaign(req, res) {
-            const isAdmin = req.session?.user?.role === 'admin';
+            const isAdmin = isAdminOrAbove(req.session?.user?.role);
             const defaultScope = isAdmin && !res.locals.activeStationId ? 'network' : 'station';
             return res.render('campaigns/new', {
                 title: 'New Campaign | Fuel Fleet Loyalty',
@@ -138,7 +139,7 @@ export function createCampaignsController(apiClient = defaultApiClient) {
         /** POST /campaigns — Submit new campaign (DEV-1: no stationId for Manager, never in body) */
         async createCampaign(req, res) {
             const token = getSessionToken(req);
-            const isAdmin = req.session?.user?.role === 'admin';
+            const isAdmin = isAdminOrAbove(req.session?.user?.role);
             const body = req.body || {};
 
             const name = cleanString(body.name);

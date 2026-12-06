@@ -2,6 +2,7 @@ import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { adminStationQuery, apiRequestOptions, isAdminInNetworkView } from '../utils/stationContext.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
+import { isAdminOrAbove } from '../utils/roles.js';
 
 const STATION_SCOPED_TABS = new Set(['prices', 'forecourt', 'loyalty']);
 const NETWORK_SELECT_STATION_MSG = 'Select a specific station in the header switcher before managing station settings.';
@@ -30,7 +31,7 @@ export function createSettingsController(apiClient = defaultApiClient) {
         async showSettings(req, res) {
             const token = getSessionToken(req);
             const user = req.session?.user || {};
-            const isAdmin = user.role === 'admin';
+            const isAdmin = isAdminOrAbove(user.role);
             const requestedTab = String(req.query.tab || 'prices').toLowerCase();
             const tab = VALID_TABS.includes(requestedTab) ? requestedTab : 'prices';
 
@@ -229,7 +230,7 @@ export function createSettingsController(apiClient = defaultApiClient) {
          */
         async handleUpdateCost(req, res) {
             const user = req.session?.user || {};
-            if (user.role !== 'admin') {
+            if (!isAdminOrAbove(user.role)) {
                 return res.status(403).render('error', {
                     title: 'Admin Privileges Required',
                     message: 'Setting dealer cost per litre is restricted to station administrators.',
@@ -437,7 +438,7 @@ export function createSettingsController(apiClient = defaultApiClient) {
          */
         async handleUpdateLoyaltyRule(req, res) {
             const user = req.session?.user || {};
-            if (user.role !== 'admin') {
+            if (!isAdminOrAbove(user.role)) {
                 return res.status(403).render('error', {
                     title: 'Admin Privileges Required',
                     message: 'Configuring loyalty rules is strictly restricted to station administrators.',
@@ -506,7 +507,7 @@ export function createSettingsController(apiClient = defaultApiClient) {
          */
         async handleRegisterStickerRange(req, res) {
             const user = req.session?.user || {};
-            if (user.role !== 'admin') {
+            if (!isAdminOrAbove(user.role)) {
                 return res.status(403).render('error', {
                     title: 'Admin Privileges Required',
                     message: 'Registering printed sticker number ranges is strictly restricted to station administrators.',

@@ -4,6 +4,7 @@ import { createPlatformAuthController } from '../controllers/platformAuth.contro
 import { createPlatformOpsController } from '../controllers/platformOps.controller.js';
 import { createPlatformUsersController } from '../controllers/platformUsers.controller.js';
 import { createPlatformHealthSecurityController } from '../controllers/platformHealthSecurity.controller.js';
+import { createAdminController } from '../controllers/admin.controller.js';
 import defaultApiClient from '../services/apiClient.js';
 
 export function createPlatformRouter(apiClient = defaultApiClient, controllers = {}) {
@@ -12,6 +13,7 @@ export function createPlatformRouter(apiClient = defaultApiClient, controllers =
     const opsController = controllers.ops || createPlatformOpsController(apiClient);
     const usersController = controllers.users || createPlatformUsersController(apiClient);
     const healthSecurityController = controllers.healthSecurity || createPlatformHealthSecurityController(apiClient);
+    const adminController = controllers.admin || createAdminController(apiClient);
 
     // PRD v1.6 PA1-AC4, PA2-AC3 & D34: Every /platform route requires authenticated `superadmin`,
     // and responses must never be cached by browsers/proxies (protects one-time passwords and sensitive ops data).
@@ -28,8 +30,12 @@ export function createPlatformRouter(apiClient = defaultApiClient, controllers =
     router.get('/reauth', (req, res) => authController.showReauth(req, res));
     router.post('/reauth', (req, res) => authController.handleReauth(req, res));
 
-    // Stations list, status & strictly read-only station view (PA3, PA4-AC2, D32)
+    // Stations list, create/edit (reusing adminController per Bug 2), status & read-only station view (PA3, PA4-AC2, D32)
     router.get('/stations', (req, res) => opsController.showStations(req, res));
+    router.get('/stations/new', (req, res) => adminController.showNewStation(req, res, { isPlatform: true }));
+    router.post('/stations', (req, res) => adminController.createStation(req, res, { isPlatform: true }));
+    router.get('/stations/:id/edit', (req, res) => adminController.showEditStation(req, res, { isPlatform: true }));
+    router.post('/stations/:id/edit', (req, res) => adminController.updateStation(req, res, { isPlatform: true }));
     router.post('/stations/:id/status', (req, res) => opsController.handleStationStatus(req, res));
     router.get('/stations/:id/view', (req, res) => opsController.showStationView(req, res));
     router.all('/stations/:id/view', (req, res) => opsController.rejectStationViewWrite(req, res));

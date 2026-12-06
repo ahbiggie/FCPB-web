@@ -127,13 +127,21 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
         },
 
         async showNewUser(req, res) {
+            const preselectedStationId = parsePositiveIntId(req.query?.stationId);
+            const initialForm = {
+                fullName: '',
+                phone: '',
+                role: preselectedStationId ? 'manager' : 'supervisor',
+                stationId: preselectedStationId ? String(preselectedStationId) : '',
+                reason: '',
+            };
             try {
                 const stationsRes = await apiClient.platform.listStations(req.accessToken, apiRequestOptions(req));
                 const stations = Array.isArray(stationsRes?.data?.stations) ? stationsRes.data.stations : [];
                 return res.render('platform/user-new', {
                     title: 'Add Staff User | Platform',
                     stations,
-                    form: { fullName: '', phone: '', role: 'supervisor', stationId: '', reason: '' },
+                    form: initialForm,
                     error: null,
                     helpers: platformViewHelpers,
                 });
@@ -144,7 +152,7 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
                 return res.status(handled.statusCode).render('platform/user-new', {
                     title: 'Add Staff User | Platform',
                     stations: [],
-                    form: { fullName: '', phone: '', role: 'supervisor', stationId: '', reason: '' },
+                    form: initialForm,
                     error: handled.message,
                     helpers: platformViewHelpers,
                 });

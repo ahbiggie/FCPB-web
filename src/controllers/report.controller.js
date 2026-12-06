@@ -2,6 +2,7 @@ import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { adminStationQuery, apiRequestOptions, formatStationsList } from '../utils/stationContext.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
+import { isAdminOrAbove } from '../utils/roles.js';
 
 function formatNumber(num, decimals = 2) {
     return Number(num || 0).toLocaleString(undefined, {
@@ -135,7 +136,7 @@ export function createReportController(apiClient = defaultApiClient) {
             const selectedGroupBy = validGroupBy.includes(String(groupBy).toLowerCase()) ? String(groupBy).toLowerCase() : 'fleet';
 
             const isCsv = String(format).toLowerCase() === 'csv';
-            const isAdmin = req.session?.user?.role === 'admin';
+            const isAdmin = isAdminOrAbove(req.session?.user?.role);
 
             try {
                 const apiRes = await apiClient.reports.getTopCustomers(

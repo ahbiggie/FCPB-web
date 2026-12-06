@@ -3,6 +3,7 @@ import { getSessionToken } from '../middleware/auth.js';
 import { calculatePoolLevel } from '../utils/loyalty.js';
 import { adminStationQuery, apiRequestOptions, isAdminInNetworkView } from '../utils/stationContext.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
+import { isManagerOrAbove } from '../utils/roles.js';
 import logger from '../utils/logger.js';
 
 const VALID_OWNER_TYPES = ['company', 'individual'];
@@ -627,7 +628,7 @@ export function createFleetController(apiClient = defaultApiClient) {
                 // PRD Section 7: GET /purchases requires Manager+ role. Only fetch recent fills for authorized roles.
                 let recentFills = [];
                 const userRole = req.session?.user?.role;
-                const canViewPurchases = ['manager', 'admin'].includes(userRole);
+                const canViewPurchases = isManagerOrAbove(userRole);
                 if (canViewPurchases) {
                     try {
                         const purchasesRes = await apiClient.purchases.listPurchases(

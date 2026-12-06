@@ -2,6 +2,7 @@ import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { adminStationQuery, apiRequestOptions, clearExpiredSession } from '../utils/stationContext.js';
 import logger from '../utils/logger.js';
+import { isManagerOrAbove } from '../utils/roles.js';
 
 export function createHomeController(apiClient = defaultApiClient) {
     return {
@@ -20,7 +21,7 @@ export function createHomeController(apiClient = defaultApiClient) {
             const offlineQueuedFills = 0; // Populated client-side from IndexedDB in offline.js (PRD F15)
 
             // Managers and Admins monitor Volume Watch and pending offline review queue (PRD Section 9, F14-AC5, F15-AC4)
-            if (user && (user.role === 'manager' || user.role === 'admin') && token) {
+            if (user && isManagerOrAbove(user.role) && token) {
                 const scopeQuery = adminStationQuery(req);
                 const reqOpts = apiRequestOptions(req);
                 try {

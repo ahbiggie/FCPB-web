@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import defaultApiClient from '../services/apiClient.js';
 import { getSessionToken } from '../middleware/auth.js';
 import { assertSessionFitsCookie } from '../utils/sessionBudget.js';
-import { getAdminStationId, adminStationQuery, apiRequestOptions } from '../utils/stationContext.js';
+import { adminStationQuery, apiRequestOptions, isAdminInNetworkView } from '../utils/stationContext.js';
 import { handleApiFailure } from '../utils/controllerHelpers.js';
 import logger from '../utils/logger.js';
 
@@ -180,8 +180,8 @@ export function createFillController(apiClient = defaultApiClient) {
                 });
             }
 
-            // Admin in Network view must choose a station before logging a forecourt fill
-            if (req.session?.user?.role === 'admin' && getAdminStationId(req) === null) {
+            // Admin/Super Admin in Network view must choose a station before logging a forecourt fill
+            if (isAdminInNetworkView(req)) {
                 return res.status(400).render('fill/lookup', {
                     title: 'Forecourt Sticker Lookup | Fuel Fleet Loyalty',
                     errorMessage: 'Select a specific station in the header switcher before logging a fill.',
