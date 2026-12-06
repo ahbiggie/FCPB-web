@@ -94,6 +94,24 @@ export function handlePlatformApiError(err, req, res, returnToFallback = '/platf
 }
 
 /**
+ * Strictly coerces only finite numbers or non-blank numeric strings (Rule 3 & Rule 4).
+ * Rejects booleans, whitespace-only strings, arrays, objects, NaN, and Infinity so
+ * malformed upstream payloads never masquerade as `0`.
+ */
+function toFiniteNumber(value) {
+    if (typeof value === 'number') {
+        return Number.isFinite(value) ? value : null;
+    }
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        if (!trimmed) return null;
+        const n = Number(trimmed);
+        return Number.isFinite(n) ? n : null;
+    }
+    return null;
+}
+
+/**
  * Formats a numeric value cleanly with 2 decimals and thousands separators.
  * Returns `fallback` (`'-'` by default) for null/undefined/blank/NaN so degraded/unmeasured
  * monitoring fields never masquerade as `0.00` (Rule 3).
@@ -103,10 +121,10 @@ export function handlePlatformApiError(err, req, res, returnToFallback = '/platf
  * @returns {string}
  */
 export function formatDecimal(value, fallback = '-') {
-    if (value === null || value === undefined || value === '') return fallback;
-    const n = Number(value);
-    if (!Number.isFinite(n)) return fallback;
-    return n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const n = toFiniteNumber(value);
+    if (n === null) return fallback;
+    const normalized = Object.is(n, -0) ? 0 : n;
+    return normalized.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /**
@@ -119,10 +137,139 @@ export function formatDecimal(value, fallback = '-') {
  * @returns {string}
  */
 export function formatInt(value, fallback = '-') {
-    if (value === null || value === undefined || value === '') return fallback;
-    const n = Number(value);
-    if (!Number.isFinite(n)) return fallback;
-    return Math.round(n).toLocaleString('en-NG');
+    const n = toFiniteNumber(value);
+    if (n === null) return fallback;
+    const rounded = Math.round(n);
+    return (Object.is(rounded, -0) ? 0 : rounded).toLocaleString('en-NG');
+}
+
+/**
+ * Single web currency formatter using the Naira symbol (`₦1,250.00`, `-₦1,250.00`).
+ * DEV-2 (`NGN`) applies to GSM-7 SMS only; web views always use `₦` (Fix v1.6.1 Bug 3).
+ * Returns `fallback` (`'-'`) for missing/invalid values (Rule 3).
+ *
+ * @param {number|string|null|undefined} value
+ * @param {string} [fallback='-']
+ * @returns {string}
+ */
+export function formatNaira(value, fallback = '-') {
+    const n = toFiniteNumber(value);
+    if (n === null) return fallback;
+    if (n < 0) return `-₦${formatDecimal(Math.abs(n))}`;
+    return `₦${formatDecimal(Object.is(n, -0) ? 0 : n)}`;
+}
+
+const DISCOUNT_TYPE_LABELS = Object.freeze({
+    voucher: 'Voucher',
+    naira_per_litre: 'Per-litre',
+    percent_off: 'Percent',
+    none: 'None',
+});
+
+export function formatDiscountType(type) {
+    if (typeof type !== 'string' || !type.trim()) return '-';
+    return DISCOUNT_TYPE_LABELS[type.trim().toLowerCase()] || type.trim();
+}
+
+const HOURS_PER_DAY = 24;
+const HOURS_PER_YEAR = 365 * HOURS_PER_DAY;
+
+function plural(count, singular, pluralForm) {
+    return `${count} ${count === 1 ? singular : pluralForm}`;
+}
+
+/**
+ * Formats an elapsed hour value into plain language (Fix v1.6.1 Bug 3):
+ * - `>= 8760` hrs -> `"over 1 year"`
+ * - `>= 24` hrs -> `"9 days 8 hrs"` (or `"3 days"` when remaining hours = 0; uses 24h day units per prompt)
+ * - `>= 1` hr -> `"1 hr 30 mins"` (or `"6 hrs"` when remaining mins = 0)
+ * - `< 1` hr -> `"30 mins"` / `"0 mins"`
+ * Returns `fallback` (`'-'`) for null/undefined/blank/NaN/negative values (Rule 3).
+ *
+ * @param {number|string|null|undefined} rawHours
+ * @param {string} [fallback='-']
+ * @returns {string}
+ */
+export function formatDurationHours(rawHours, fallback = '-') {
+    const hours = toFiniteNumber(rawHours);
+    if (hours === null || hours < 0) return fallback;
+    if (hours >= HOURS_PER_YEAR) return 'over 1 year';
+
+    if (hours >= HOURS_PER_DAY) {
+        const days = Math.floor(hours / HOURS_PER_DAY);
+        const remHours = Math.floor(hours % HOURS_PER_DAY);
+        return remHours > 0
+            ? `${plural(days, 'day', 'days')} ${plural(remHours, 'hr', 'hrs')}`
+            : plural(days, 'day', 'days');
+    }
+
+    const totalMinutes = Math.round(hours * 60);
+    if (totalMinutes < 60) {
+        return plural(totalMinutes, 'min', 'mins');
+    }
+    const wholeHours = Math.floor(totalMinutes / 60);
+    const remMins = totalMinutes % 60;
+    if (wholeHours >= HOURS_PER_DAY) {
+        return '1 day';
+    }
+    return remMins > 0
+        ? `${plural(wholeHours, 'hr', 'hrs')} ${plural(remMins, 'min', 'mins')}`
+        : plural(wholeHours, 'hr', 'hrs');
+}
+
+/**
+ * Formats a duration in seconds (e.g. API uptime) into plain language using `formatDurationHours`.
+ * Rounds sub-minute values before the `< 60` check so `59.6` renders as `"1 min"`, never `"60 secs"`.
+ *
+ * @param {number|string|null|undefined} rawSeconds
+ * @param {string} [fallback='-']
+ * @returns {string}
+ */
+export function formatDurationSeconds(rawSeconds, fallback = '-') {
+    const seconds = toFiniteNumber(rawSeconds);
+    if (seconds === null || seconds < 0) return fallback;
+    const roundedSecs = Math.round(seconds);
+    if (roundedSecs < 60) return plural(roundedSecs, 'sec', 'secs');
+    return formatDurationHours(roundedSecs / 3600, fallback);
+}
+
+/**
+ * Replaces raw hour numbers (e.g. `224.68h`, `8959.7h`, `24h`, `5.33 opening hours`) inside
+ * API health signal text with plain-language durations from `formatDurationHours`.
+ *
+ * @param {string} reason
+ * @returns {string}
+ */
+export function formatHealthReason(reason) {
+    if (typeof reason !== 'string' || !reason.trim()) return '';
+    return reason
+        .replace(/\b(\d+(?:\.\d+)?)\s+opening\s+hours\b/gi, (_match, numStr) => formatDurationHours(Number(numStr)))
+        .replace(/\b(\d+(?:\.\d+)?)h\b/g, (_match, numStr) => formatDurationHours(Number(numStr)));
+}
+
+/**
+ * Produces a concise plain-language caption to pair alongside every RED/AMBER/GREEN health badge
+ * so health status never relies on colour alone (Fix v1.6.1 Bug 3 Item 6).
+ *
+ * @param {object|null|undefined} health
+ * @returns {string}
+ */
+export function summarizeHealthReason(health) {
+    if (!health || typeof health !== 'object') return 'Status unavailable';
+    const status = String(health.status || '').toLowerCase();
+    const openingDuration = formatDurationHours(health.openingHoursSinceLastFill, null);
+    if (status === 'green') {
+        return openingDuration !== null
+            ? `Active (${openingDuration} since last fill)`
+            : 'Active and healthy';
+    }
+    if (health.reasons && Array.isArray(health.reasons) && health.reasons.length > 0) {
+        if (openingDuration !== null && /^No fill/i.test(health.reasons[0])) {
+            return `No fill for ${openingDuration}`;
+        }
+        return formatHealthReason(health.reasons[0]);
+    }
+    return status === 'amber' ? 'Needs attention' : 'Action required';
 }
 
 export const MIN_REASON_LENGTH = 10;
@@ -157,4 +304,10 @@ export const platformViewHelpers = Object.freeze({
     formatLagosDateTime,
     formatDecimal,
     formatInt,
+    formatNaira,
+    formatDiscountType,
+    formatDurationHours,
+    formatDurationSeconds,
+    formatHealthReason,
+    summarizeHealthReason,
 });

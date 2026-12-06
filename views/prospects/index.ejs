@@ -44,7 +44,7 @@
             <% }); %>
 
             <a href="/prospects?stage=<%= selectedStage %>&dueFollowUpsOnly=<%= dueFollowUpsOnly ? 'false' : 'true' %>&search=<%= encodeURIComponent(search) %>"
-               class="btn <%= dueFollowUpsOnly ? 'btn-danger' : 'btn-outline' %>"
+               class="btn <%= dueFollowUpsOnly ? 'btn-danger' : 'btn-secondary' %>"
                style="font-size: 0.8125rem; min-height: var(--touch-min); height: 48px; line-height: 46px; padding: 0 14px; margin-left: auto;">
                 <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#clock"></use></svg> Due / Overdue Follow-ups (<%= stageCounts.dueFollowUps || 0 %>)
             </a>
@@ -65,7 +65,7 @@
                     <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#search"></use></svg> Search
                 </button>
                 <% if (search) { %>
-                    <a href="/prospects?stage=<%= selectedStage %>&dueFollowUpsOnly=<%= dueFollowUpsOnly %>" class="btn btn-outline" style="height: 48px; line-height: 46px; text-decoration: none;">
+                    <a href="/prospects?stage=<%= selectedStage %>&dueFollowUpsOnly=<%= dueFollowUpsOnly %>" class="btn btn-secondary" style="height: 48px; line-height: 46px; text-decoration: none;">
                         Clear
                     </a>
                 <% } %>

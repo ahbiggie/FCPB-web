@@ -40,18 +40,24 @@ export function toLagosDateInputValue(val) {
 
 // Africa/Lagos (WAT) is permanently UTC+01:00 with no Daylight Saving Time (PRD Section 11).
 const LAGOS_OFFSET_MS = 60 * 60 * 1000;
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
- * Formats an ISO timestamp or Date in Africa/Lagos (WAT) as `YYYY-MM-DD HH:MM WAT`.
+ * Formats an ISO timestamp or Date in Africa/Lagos (WAT) as compact `22 Nov, 15:35`
+ * so table date cells never wrap across multiple lines (Fix v1.6.1 Bug 3).
  * Returns `'-'` when missing or invalid (Rule 3: never mask missing timestamps).
  *
  * @param {string|Date|null|undefined} value
  * @returns {string}
  */
 export function formatLagosDateTime(value) {
-    if (!value) return '-';
+    if (!value || (!(value instanceof Date) && typeof value !== 'string' && typeof value !== 'number')) return '-';
     const d = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(d.getTime())) return '-';
     const shifted = new Date(d.getTime() + LAGOS_OFFSET_MS);
-    return `${shifted.toISOString().slice(0, 16).replace('T', ' ')} WAT`;
+    const day = shifted.getUTCDate();
+    const month = SHORT_MONTHS[shifted.getUTCMonth()];
+    const hours = String(shifted.getUTCHours()).padStart(2, '0');
+    const minutes = String(shifted.getUTCMinutes()).padStart(2, '0');
+    return `${day} ${month}, ${hours}:${minutes}`;
 }

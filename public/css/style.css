@@ -314,11 +314,13 @@ body {
 }
 
 .btn-secondary {
-    background-color: #4b5563;
-    color: #ffffff;
+    background-color: #ffffff;
+    border: 1px solid var(--color-primary);
+    color: var(--color-primary);
 }
 .btn-secondary:hover, .btn-secondary:focus {
-    background-color: #374151;
+    background-color: var(--color-primary-light);
+    color: var(--color-primary-dark);
 }
 
 .btn-success {
@@ -344,15 +346,6 @@ body {
 }
 .btn-outline:hover, .btn-outline:focus {
     background-color: rgba(255, 255, 255, 0.15);
-}
-
-.btn-outline-primary {
-    background-color: transparent;
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-}
-.btn-outline-primary:hover, .btn-outline-primary:focus {
-    background-color: var(--color-primary-light);
 }
 
 .btn-sm {
@@ -1758,7 +1751,7 @@ body {
 }
 
 .platform-station-actions {
-    min-width: 170px;
+    width: 100%;
 }
 
 .form-grid-2 {
@@ -1782,6 +1775,93 @@ body {
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 16px;
+}
+
+.platform-body .btn-secondary {
+    border-color: #312e81;
+    color: #312e81;
+    background-color: #ffffff;
+}
+
+.platform-body .btn-secondary:hover,
+.platform-body .btn-secondary:focus {
+    background-color: #eef2ff;
+    color: #1e1b4b;
+}
+
+.platform-nowrap {
+    white-space: nowrap;
+}
+
+.platform-discount-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+}
+
+.health-badge-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.health-reason-caption {
+    font-size: 0.8125rem;
+    color: var(--color-text);
+    line-height: 1.35;
+}
+
+.platform-signals-cell {
+    line-height: 1.4;
+}
+
+.platform-table .platform-code-mono {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+@media (min-width: 768px) {
+    .platform-main,
+    .platform-header .header-container,
+    .platform-nav .nav-container {
+        max-width: 100%;
+    }
+
+    .platform-table-wrap {
+        overflow-x: visible;
+    }
+
+    .platform-table th,
+    .platform-table td {
+        padding: 8px;
+        white-space: normal;
+        overflow-wrap: break-word;
+    }
+
+    .platform-table td.platform-nowrap {
+        white-space: nowrap;
+    }
+}
+
+@media (min-width: 1024px) {
+    .platform-main,
+    .platform-header .header-container,
+    .platform-nav .nav-container {
+        max-width: 1200px;
+    }
+
+    .platform-signals-cell {
+        min-width: 190px;
+        max-width: 300px;
+    }
+
+    .platform-station-actions {
+        min-width: 170px;
+    }
 }
 
 .sr-only {

@@ -13,7 +13,7 @@
             </p>
         </div>
         <div>
-            <a href="/platform/health" class="btn btn-outline btn-sm">Refresh Now</a>
+            <a href="/platform/health" class="btn btn-secondary btn-sm">Refresh Now</a>
         </div>
     </div>
 
@@ -42,7 +42,7 @@
             </div>
             <div class="platform-kpi-card">
                 <div class="platform-kpi-label">API Uptime</div>
-                <div class="platform-kpi-value"><%= helpers.formatInt(health.system?.uptimeSeconds) %> s</div>
+                <div class="platform-kpi-value"><%= helpers.formatDurationSeconds(health.system?.uptimeSeconds) %></div>
             </div>
             <div class="platform-kpi-card">
                 <div class="platform-kpi-label">Migrations</div>
@@ -94,7 +94,7 @@
                                             <span class="health-pill health-amber"><%= job.lastRun?.status || 'Never Run' %></span>
                                         <% } %>
                                     </td>
-                                    <td><%= job.lastRun?.startedAt ? helpers.formatLagosDateTime(job.lastRun.startedAt) : 'Never' %></td>
+                                    <td class="platform-nowrap"><%= job.lastRun?.startedAt ? helpers.formatLagosDateTime(job.lastRun.startedAt) : 'Never' %></td>
                                     <td><%= helpers.formatInt(job.failuresLast7Days) %></td>
                                     <td><%= job.lastRun?.errorMessage || '-' %></td>
                                 </tr>
@@ -145,7 +145,7 @@
                         <% if (Array.isArray(sms.latestFailures) && sms.latestFailures.length > 0) { %>
                             <% sms.latestFailures.forEach((f) => { %>
                                 <tr>
-                                    <td><%= helpers.formatLagosDateTime(f.createdAt) %></td>
+                                    <td class="platform-nowrap"><%= helpers.formatLagosDateTime(f.createdAt) %></td>
                                     <td><%= f.stationName || 'Network' %></td>
                                     <td><span class="platform-code-mono"><%= f.recipient || '-' %></span></td>
                                     <td><%= f.template || '-' %></td>
@@ -190,7 +190,7 @@
                 </div>
                 <div class="platform-kpi-card">
                     <div class="platform-kpi-label">Oldest Pending Age</div>
-                    <div class="platform-kpi-value"><%= offline.totals?.oldestAgeHours !== null && offline.totals?.oldestAgeHours !== undefined ? (offline.totals.oldestAgeHours + ' h') : '-' %></div>
+                    <div class="platform-kpi-value"><%= helpers.formatDurationHours(offline.totals?.oldestAgeHours) %></div>
                 </div>
             </div>
 
@@ -202,7 +202,7 @@
                             <th>Status</th>
                             <th>Pending Review Count</th>
                             <th>Oldest Pending Time</th>
-                            <th>Oldest Age (Hours)</th>
+                            <th>Oldest Age</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -212,8 +212,8 @@
                                     <td><a href="/platform/stations/<%= st.stationId %>/view"><%= st.stationName %></a></td>
                                     <td><%= st.isActive ? 'Active' : 'Inactive' %></td>
                                     <td><%= helpers.formatInt(st.pendingReviewCount) %></td>
-                                    <td><%= st.oldestPendingAt ? helpers.formatLagosDateTime(st.oldestPendingAt) : '-' %></td>
-                                    <td><%= st.oldestAgeHours !== null && st.oldestAgeHours !== undefined ? (st.oldestAgeHours + 'h') : '-' %></td>
+                                    <td class="platform-nowrap"><%= st.oldestPendingAt ? helpers.formatLagosDateTime(st.oldestPendingAt) : '-' %></td>
+                                    <td><%= helpers.formatDurationHours(st.oldestAgeHours) %></td>
                                 </tr>
                             <% }) %>
                         <% } else { %>
@@ -267,7 +267,7 @@
                         <% if (Array.isArray(health.errors.latest) && health.errors.latest.length > 0) { %>
                             <% health.errors.latest.forEach((e) => { %>
                                 <tr>
-                                    <td><%= helpers.formatLagosDateTime(e.occurredAt) %></td>
+                                    <td class="platform-nowrap"><%= helpers.formatLagosDateTime(e.occurredAt) %></td>
                                     <td><span class="health-pill health-red"><%= e.status %></span></td>
                                     <td><span class="platform-code-mono"><%= e.method %> <%= e.route %></span></td>
                                     <td><%= e.errorName %></td>
@@ -323,8 +323,8 @@
                         </thead>
                         <tbody>
                             <tr><td>Opening Hours (Africa/Lagos)</td><td><%= helpers.formatInt(configData.platformSettings.openingHourStart) %>:00 - <%= helpers.formatInt(configData.platformSettings.openingHourEnd) %>:00 WAT</td></tr>
-                            <tr><td>Station Health Green / Amber Max</td><td><%= helpers.formatInt(configData.platformSettings.stationHealthGreenMaxHours) %>h / <%= helpers.formatInt(configData.platformSettings.stationHealthAmberMaxHours) %>h</td></tr>
-                            <tr><td>Review Queue Amber Age</td><td><%= helpers.formatInt(configData.platformSettings.reviewQueueAmberHours) %>h</td></tr>
+                            <tr><td>Station Health Green / Amber Max</td><td><%= helpers.formatDurationHours(configData.platformSettings.stationHealthGreenMaxHours) %> / <%= helpers.formatDurationHours(configData.platformSettings.stationHealthAmberMaxHours) %></td></tr>
+                            <tr><td>Review Queue Amber Age</td><td><%= helpers.formatDurationHours(configData.platformSettings.reviewQueueAmberHours) %></td></tr>
                             <tr><td>Risk Limits (Overrides / Plate Fails / Logins / Void %)</td><td><%= helpers.formatInt(configData.platformSettings.riskMaxOverridesPerDay) %> / <%= helpers.formatInt(configData.platformSettings.riskMaxPlateFailsPerDay) %> / <%= helpers.formatInt(configData.platformSettings.riskMaxFailedLoginsPerDay) %> / <%= helpers.formatDecimal(configData.platformSettings.riskMaxVoidRatePct) %>%</td></tr>
                             <tr><td>Monitoring Retention</td><td><%= helpers.formatInt(configData.platformSettings.monitoringRetentionDays) %> days</td></tr>
                         </tbody>
@@ -350,7 +350,7 @@
                                     <td><%= st.name %></td>
                                     <td><%= st.isActive ? 'Yes' : 'No' %></td>
                                     <td><%= st.readingsEnabled ? 'Yes' : 'No' %></td>
-                                    <td><%= helpers.formatDecimal(st.maxNairaPerLitre) %></td>
+                                    <td><%= helpers.formatNaira(st.maxNairaPerLitre) %></td>
                                     <td><%= helpers.formatDecimal(st.maxPercent) %></td>
                                 </tr>
                             <% }) %>

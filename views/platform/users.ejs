@@ -68,7 +68,7 @@
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary btn-sm">Filter</button>
-            <a href="/platform/users" class="btn btn-outline btn-sm">Reset</a>
+            <a href="/platform/users" class="btn btn-secondary btn-sm">Reset</a>
         </div>
     </form>
 
@@ -99,9 +99,9 @@
                                     <%= u.isActive ? 'Active' : 'Inactive' %>
                                 </span>
                             </td>
-                            <td><%= u.lastLoginAt ? helpers.formatLagosDateTime(u.lastLoginAt) : 'Never' %></td>
+                            <td class="platform-nowrap"><%= u.lastLoginAt ? helpers.formatLagosDateTime(u.lastLoginAt) : 'Never' %></td>
                             <td><%= helpers.formatInt(u.failedLoginCount) %></td>
-                            <td>
+                            <td class="platform-nowrap">
                                 <% if (u.isLocked && u.lockedUntil) { %>
                                     <span class="health-pill health-red"><%= helpers.formatLagosDateTime(u.lockedUntil) %></span>
                                 <% } else { %>
@@ -137,10 +137,10 @@
         <div class="platform-inline-mt">
             <span>Page <%= page %> of <%= totalPages %></span>
             <% if (page > 1) { %>
-                <a href="<%= buildPageUrl(prevPage) %>" class="btn btn-outline btn-sm">Previous</a>
+                <a href="<%= buildPageUrl(prevPage) %>" class="btn btn-secondary btn-sm">Previous</a>
             <% } %>
             <% if (page < totalPages) { %>
-                <a href="<%= buildPageUrl(page + 1) %>" class="btn btn-outline btn-sm">Next</a>
+                <a href="<%= buildPageUrl(page + 1) %>" class="btn btn-secondary btn-sm">Next</a>
             <% } %>
         </div>
     <% } %>

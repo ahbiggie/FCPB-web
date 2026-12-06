@@ -14,11 +14,13 @@
                 <p class="text-muted">
                     Status: <strong><%= view.station.isActive ? 'Active' : 'Deactivated' %></strong> &middot;
                     Readings: <strong><%= view.station.readingsEnabled ? 'Enabled' : 'Disabled' %></strong> &middot;
-                    Health: <span class="health-pill health-<%= view.station.health?.status || 'red' %>"><%= view.station.health?.status || 'red' %></span>
+                    Health:
+                    <span class="health-pill health-<%= view.station.health?.status || 'red' %>"><%= (view.station.health?.status || 'red').toUpperCase() %></span>
+                    <span>(<%= helpers.summarizeHealthReason(view.station.health) %>)</span>
                 </p>
             </div>
             <div>
-                <a href="/platform/stations" class="btn btn-outline btn-sm">Back to Stations</a>
+                <a href="/platform/stations" class="btn btn-secondary btn-sm">Back to Stations</a>
             </div>
         </div>
 
@@ -50,10 +52,10 @@
                     </div>
                     <div class="platform-kpi-card">
                         <div class="platform-kpi-label">Discounts Value</div>
-                        <div class="platform-kpi-value">NGN <%= helpers.formatDecimal(view.todaySummary.discountCard?.totalDiscountAmount) %></div>
+                        <div class="platform-kpi-value"><%= helpers.formatNaira(view.todaySummary.discountCard?.totalDiscountAmount) %></div>
                     </div>
                     <div class="platform-kpi-card">
-                        <div class="platform-kpi-label">Vouchers (Iss / Red)</div>
+                        <div class="platform-kpi-label">Vouchers (Issued / Redeemed)</div>
                         <div class="platform-kpi-value"><%= helpers.formatInt(view.todaySummary.vouchers?.issued?.count) %> / <%= helpers.formatInt(view.todaySummary.vouchers?.redeemed?.count) %></div>
                     </div>
                     <div class="platform-kpi-card">
@@ -138,7 +140,7 @@
                             <th>Fleet</th>
                             <th>Product</th>
                             <th>Litres</th>
-                            <th>Discount (NGN)</th>
+                            <th>Discount</th>
                             <th>Staff</th>
                             <th>Status</th>
                         </tr>
@@ -147,12 +149,12 @@
                         <% if (Array.isArray(view.recentFills) && view.recentFills.length > 0) { %>
                             <% view.recentFills.forEach((f) => { %>
                                 <tr>
-                                    <td><%= helpers.formatLagosDateTime(f.purchasedAt) %></td>
+                                    <td class="platform-nowrap"><%= helpers.formatLagosDateTime(f.purchasedAt) %></td>
                                     <td><span class="platform-code-mono"><%= f.stickerNumber || '-' %></span> / <%= f.plateNumber || '-' %></td>
                                     <td><%= f.fleetCompanyName || '-' %></td>
                                     <td><%= f.product %></td>
                                     <td><%= helpers.formatDecimal(f.litres) %></td>
-                                    <td><%= helpers.formatDecimal(f.discountAmount) %></td>
+                                    <td><%= helpers.formatNaira(f.discountAmount) %></td>
                                     <td><%= f.staffName || '-' %></td>
                                     <td><%= f.status %><%= f.reviewStatus && f.reviewStatus !== 'none' ? (' (' + f.reviewStatus + ')') : '' %></td>
                                 </tr>
@@ -183,7 +185,7 @@
                         <% if (Array.isArray(view.reviewQueue) && view.reviewQueue.length > 0) { %>
                             <% view.reviewQueue.forEach((q) => { %>
                                 <tr>
-                                    <td><%= helpers.formatLagosDateTime(q.purchasedAt) %></td>
+                                    <td class="platform-nowrap"><%= helpers.formatLagosDateTime(q.purchasedAt) %></td>
                                     <td><%= q.plateNumber || '-' %></td>
                                     <td><%= q.product %></td>
                                     <td><%= helpers.formatDecimal(q.litres) %></td>

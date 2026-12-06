@@ -359,7 +359,7 @@ describe('Phase S6 Batch W1: Super Admin OTP login, forced password change, D30 
         assert.equal(formatInt(''), '-');
         assert.equal(formatInt(0), '0');
         assert.equal(formatLagosDateTime(null), '-');
-        assert.equal(formatLagosDateTime('2026-12-04T13:00:00.000Z'), '2026-12-04 14:00 WAT');
+        assert.equal(formatLagosDateTime('2026-12-04T13:00:00.000Z'), '4 Dec, 14:00');
 
         assert.equal(safePlatformReturnTo('/platform/users?page=2'), '/platform/users?page=2');
         assert.equal(safePlatformReturnTo('/platform/reauth'), '/platform');

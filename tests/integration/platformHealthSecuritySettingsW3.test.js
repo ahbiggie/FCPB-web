@@ -399,7 +399,7 @@ describe('Phase S6 Batch W3: Platform Health, Security/Audit/CSV/Risk Signals, a
         assert.ok(page.text.includes('140 / 5 / 2'), 'Must display 7d sent / failed / queued (PA5-AC3)');
         assert.ok(page.text.includes('/platform/health/sms/41/retry'));
         assert.ok(page.text.includes('Not retryable'));
-        assert.ok(page.text.includes('26 h'));
+        assert.ok(page.text.includes('1 day 2 hrs'));
         assert.ok(page.text.includes('Transient deadlock'));
         assert.ok(page.text.includes('platform-bar-fill'));
         assert.ok(page.text.includes('120 req / min'), 'Must render integer apiRateLimit from live API contract');

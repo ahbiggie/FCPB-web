@@ -10,9 +10,9 @@
             <% } %>
         </div>
         <div class="platform-range-links" aria-label="Overview date range">
-            <a href="/platform?range=today" class="btn btn-sm <%= filters.range === 'today' ? 'btn-primary' : 'btn-outline' %>">Today</a>
-            <a href="/platform?range=7d" class="btn btn-sm <%= filters.range === '7d' ? 'btn-primary' : 'btn-outline' %>">7 Days</a>
-            <a href="/platform?range=30d" class="btn btn-sm <%= filters.range === '30d' ? 'btn-primary' : 'btn-outline' %>">30 Days</a>
+            <a href="/platform?range=today" class="btn btn-sm <%= filters.range === 'today' ? 'btn-primary' : 'btn-secondary' %>">Today</a>
+            <a href="/platform?range=7d" class="btn btn-sm <%= filters.range === '7d' ? 'btn-primary' : 'btn-secondary' %>">7 Days</a>
+            <a href="/platform?range=30d" class="btn btn-sm <%= filters.range === '30d' ? 'btn-primary' : 'btn-secondary' %>">30 Days</a>
         </div>
     </div>
 
@@ -33,15 +33,19 @@
             </div>
             <div class="platform-kpi-card">
                 <div class="platform-kpi-label">Discounts Given</div>
-                <div class="platform-kpi-value">NGN <%= helpers.formatDecimal(overview.totals.discountNairaByType?.total) %></div>
-                <div class="text-muted">V: <%= helpers.formatDecimal(overview.totals.discountNairaByType?.voucher) %> &middot; N/L: <%= helpers.formatDecimal(overview.totals.discountNairaByType?.naira_per_litre) %> &middot; %: <%= helpers.formatDecimal(overview.totals.discountNairaByType?.percent_off) %></div>
+                <div class="platform-kpi-value"><%= helpers.formatNaira(overview.totals.discountNairaByType?.total) %></div>
+                <div class="platform-discount-lines">
+                    <span>Vouchers <%= helpers.formatNaira(overview.totals.discountNairaByType?.voucher) %></span>
+                    <span>Per-litre <%= helpers.formatNaira(overview.totals.discountNairaByType?.naira_per_litre) %></span>
+                    <span>Percent <%= helpers.formatNaira(overview.totals.discountNairaByType?.percent_off) %></span>
+                </div>
             </div>
             <div class="platform-kpi-card">
                 <div class="platform-kpi-label">Active Fleets</div>
                 <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.activeFleetsCount) %></div>
             </div>
             <div class="platform-kpi-card">
-                <div class="platform-kpi-label">Vouchers (Iss / Red)</div>
+                <div class="platform-kpi-label">Vouchers (Issued / Redeemed)</div>
                 <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.vouchersIssuedCount) %> / <%= helpers.formatInt(overview.totals.vouchersRedeemedCount) %></div>
             </div>
             <div class="platform-kpi-card">
@@ -49,7 +53,7 @@
                 <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.offlinePendingReviewCount) %></div>
             </div>
             <div class="platform-kpi-card">
-                <div class="platform-kpi-label">Open Recon Flags</div>
+                <div class="platform-kpi-label">Open Reconciliation Flags</div>
                 <div class="platform-kpi-value"><%= helpers.formatInt(overview.totals.openReconciliationFlagsCount) %></div>
             </div>
             <div class="platform-kpi-card">
@@ -70,12 +74,12 @@
                             <th>AGO (L)</th>
                             <th>Total (L)</th>
                             <th>Fills</th>
-                            <th>Discounts (NGN)</th>
+                            <th>Discounts</th>
                             <th>Fleets</th>
-                            <th>Vouchers (I/R)</th>
+                            <th>Vouchers (Issued / Redeemed)</th>
                             <th>Pending Review</th>
                             <th>Open Flags</th>
-                            <th>VW &gt;48h</th>
+                            <th>Volume Watch &gt;48h</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -89,8 +93,12 @@
                                     <td><%= helpers.formatDecimal(st.litresByProduct?.total) %></td>
                                     <td><%= helpers.formatInt(st.fillsCount) %></td>
                                     <td>
-                                        <strong><%= helpers.formatDecimal(st.discountNairaByType?.total) %></strong>
-                                        <br><small class="text-muted">V: <%= helpers.formatDecimal(st.discountNairaByType?.voucher) %> &middot; N/L: <%= helpers.formatDecimal(st.discountNairaByType?.naira_per_litre) %> &middot; %: <%= helpers.formatDecimal(st.discountNairaByType?.percent_off) %></small>
+                                        <strong><%= helpers.formatNaira(st.discountNairaByType?.total) %></strong>
+                                        <div class="platform-discount-lines">
+                                            <span>Vouchers <%= helpers.formatNaira(st.discountNairaByType?.voucher) %></span>
+                                            <span>Per-litre <%= helpers.formatNaira(st.discountNairaByType?.naira_per_litre) %></span>
+                                            <span>Percent <%= helpers.formatNaira(st.discountNairaByType?.percent_off) %></span>
+                                        </div>
                                     </td>
                                     <td><%= helpers.formatInt(st.activeFleetsCount) %></td>
                                     <td><%= helpers.formatInt(st.vouchersIssuedCount) %> / <%= helpers.formatInt(st.vouchersRedeemedCount) %></td>
@@ -168,7 +176,7 @@
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary btn-sm">Apply</button>
-                <a href="/platform?range=<%= encodeURIComponent(filters.range) %>#live-fills" class="btn btn-outline btn-sm">Reset</a>
+                <a href="/platform?range=<%= encodeURIComponent(filters.range) %>#live-fills" class="btn btn-secondary btn-sm">Reset</a>
             </div>
         </form>
 
@@ -183,7 +191,7 @@
                         <th>Product</th>
                         <th>Litres</th>
                         <th>Discount</th>
-                        <th>Net (NGN)</th>
+                        <th>Net Amount</th>
                         <th>Staff</th>
                         <th>Status</th>
                     </tr>
@@ -192,7 +200,7 @@
                     <% if (Array.isArray(fills) && fills.length > 0) { %>
                         <% fills.forEach((f) => { %>
                             <tr>
-                                <td><%= helpers.formatLagosDateTime(f.purchasedAt) %></td>
+                                <td class="platform-nowrap"><%= helpers.formatLagosDateTime(f.purchasedAt) %></td>
                                 <td><a href="/platform/stations/<%= f.stationId %>/view"><%= f.stationName || ('Station #' + f.stationId) %></a></td>
                                 <td><span class="platform-code-mono"><%= f.stickerNumber || '-' %></span><br><small><%= f.plateNumber || '-' %></small></td>
                                 <td><%= f.fleetCompanyName || '-' %></td>
@@ -200,12 +208,12 @@
                                 <td><%= helpers.formatDecimal(f.litres) %></td>
                                 <td>
                                     <% if (f.discountAmount > 0) { %>
-                                        NGN <%= helpers.formatDecimal(f.discountAmount) %> (<%= f.discountType %>)
+                                        <%= helpers.formatNaira(f.discountAmount) %> (<%= helpers.formatDiscountType(f.discountType) %>)
                                     <% } else { %>
                                         -
                                     <% } %>
                                 </td>
-                                <td><%= helpers.formatDecimal(f.netAmount) %></td>
+                                <td><%= helpers.formatNaira(f.netAmount) %></td>
                                 <td><%= f.staffName || '-' %></td>
                                 <td>
                                     <%= f.status %>

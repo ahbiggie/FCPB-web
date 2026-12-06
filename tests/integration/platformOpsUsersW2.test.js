@@ -387,7 +387,7 @@ describe('Phase S6 Batch W2: Platform Overview, Stations & Health, Read-Only Sta
         assert.ok(res.headers['cache-control']?.includes('no-store'));
         assert.ok(res.text.includes('http-equiv="refresh" content="60"'));
         assert.ok(res.text.includes('Ikeja Main'));
-        assert.ok(res.text.includes('V: 5,000.00'));
+        assert.ok(res.text.includes('Vouchers ₦5,000.00'));
         assert.ok(res.text.includes('Alpha Logistics'));
         assert.ok(res.text.includes('KJA-123AA'));
         assertZeroClientJs(res.text, '/platform');
@@ -515,7 +515,7 @@ describe('Phase S6 Batch W2: Platform Overview, Stations & Health, Read-Only Sta
         const page = await agent.get('/platform/stations/1/view?date=2026-12-04');
         assert.equal(page.status, 200);
         assert.ok(page.text.includes('Read-Only Station View'));
-        assert.ok(page.text.includes('NGN 6,000.00'), 'Must render todaySummary.discountCard.totalDiscountAmount');
+        assert.ok(page.text.includes('₦6,000.00'), 'Must render todaySummary.discountCard.totalDiscountAmount');
         assert.ok(page.text.includes('2 / 1'), 'Must render vouchers.issued.count / vouchers.redeemed.count');
         assert.ok(page.text.includes('Overdue'), 'Must render readingsOverdue status');
         assert.ok(page.text.includes('80L variance pending meter audit'), 'Must render openReconciliationFlags');

@@ -11,7 +11,7 @@
                 <% } %>
                 <% if (thresholds) { %>
                     Opening hours <%= thresholds.openingHourStart %>:00-<%= thresholds.openingHourEnd %>:00 WAT &middot;
-                    Green &le; <%= thresholds.stationHealthGreenMaxHours %>h, Amber &le; <%= thresholds.stationHealthAmberMaxHours %>h, Review &gt; <%= thresholds.reviewQueueAmberHours %>h
+                    Green &le; <%= helpers.formatDurationHours(thresholds.stationHealthGreenMaxHours) %>, Amber &le; <%= helpers.formatDurationHours(thresholds.stationHealthAmberMaxHours) %>, Review &gt; <%= helpers.formatDurationHours(thresholds.reviewQueueAmberHours) %>
                 <% } %>
             </p>
         </div>
@@ -39,7 +39,7 @@
                     <th>Status</th>
                     <th>Readings</th>
                     <th>Last Fill</th>
-                    <th>Opening Hrs Elapsed</th>
+                    <th>Opening Time Since Last Fill</th>
                     <th>Pending Review</th>
                     <th>Health Signals</th>
                     <th>Actions</th>
@@ -57,18 +57,21 @@
                                 <% } %>
                             </td>
                             <td>
-                                <span class="health-pill health-<%= healthStatus %>"><%= healthStatus %></span>
+                                <div class="health-badge-group">
+                                    <span class="health-pill health-<%= healthStatus %>"><%= healthStatus.toUpperCase() %></span>
+                                    <span class="health-reason-caption"><%= helpers.summarizeHealthReason(st.health) %></span>
+                                </div>
                             </td>
                             <td><%= st.isActive ? 'Active' : 'Deactivated' %></td>
                             <td><%= st.readingsEnabled ? 'Enabled' : 'Disabled' %></td>
-                            <td><%= st.health && st.health.lastFillAt ? helpers.formatLagosDateTime(st.health.lastFillAt) : 'None' %></td>
-                            <td><%= st.health && st.health.openingHoursSinceLastFill !== null && st.health.openingHoursSinceLastFill !== undefined ? (st.health.openingHoursSinceLastFill + 'h') : '-' %></td>
+                            <td class="platform-nowrap"><%= st.health && st.health.lastFillAt ? helpers.formatLagosDateTime(st.health.lastFillAt) : 'None' %></td>
+                            <td><%= helpers.formatDurationHours(st.health ? st.health.openingHoursSinceLastFill : null) %></td>
                             <td><%= helpers.formatInt(st.health ? st.health.pendingReviewCount : null) %></td>
-                            <td>
+                            <td class="platform-signals-cell">
                                 <% if (st.health && Array.isArray(st.health.reasons) && st.health.reasons.length > 0) { %>
                                     <ul class="platform-reason-list">
                                         <% st.health.reasons.forEach((r) => { %>
-                                            <li><%= r %></li>
+                                            <li><%= helpers.formatHealthReason(r) %></li>
                                         <% }) %>
                                     </ul>
                                 <% } else { %>
