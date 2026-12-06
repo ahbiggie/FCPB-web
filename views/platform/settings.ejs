@@ -1,0 +1,101 @@
+<%- include('partials/head', { title: title }) %>
+<%- include('partials/header') %>
+
+<section class="platform-section platform-narrow">
+    <div class="card">
+        <div class="card-header">
+            <h1 class="page-title">Platform Settings</h1>
+            <p class="text-muted">
+                Changes apply immediately to Station Health indicators (PA3), Risk Signals (PA6), and monitoring retention (D35).
+                Updating settings requires recent password confirmation and a written reason (D31), with before/after values recorded in the audit log.
+            </p>
+            <% if (settings && settings.updatedAt) { %>
+                <p class="text-muted">Last updated: <%= helpers.formatLagosDateTime(settings.updatedAt) %></p>
+            <% } %>
+        </div>
+
+        <% if (form) { %>
+            <form action="/platform/settings" method="POST" class="auth-form" novalidate>
+                <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+
+                <h2 class="section-title">Opening Hours &amp; Station Health (PA3)</h2>
+
+                <div class="form-group">
+                    <label for="openingHourStart" class="form-label">Opening Hour Start (0-23, Africa/Lagos)</label>
+                    <input type="number" id="openingHourStart" name="openingHourStart" class="form-control" min="0" max="23" step="1" value="<%= form.openingHourStart %>" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="openingHourEnd" class="form-label">Opening Hour End (1-24, must be greater than Start)</label>
+                    <input type="number" id="openingHourEnd" name="openingHourEnd" class="form-control" min="1" max="24" step="1" value="<%= form.openingHourEnd %>" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="stationHealthGreenMaxHours" class="form-label">Station Health Green Max Hours (1-72)</label>
+                    <input type="number" id="stationHealthGreenMaxHours" name="stationHealthGreenMaxHours" class="form-control" min="1" max="72" step="1" value="<%= form.stationHealthGreenMaxHours %>" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="stationHealthAmberMaxHours" class="form-label">Station Health Amber Max Hours (2-168, must exceed Green)</label>
+                    <input type="number" id="stationHealthAmberMaxHours" name="stationHealthAmberMaxHours" class="form-control" min="2" max="168" step="1" value="<%= form.stationHealthAmberMaxHours %>" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="reviewQueueAmberHours" class="form-label">Offline Review Queue Amber Threshold (1-720 hours)</label>
+                    <input type="number" id="reviewQueueAmberHours" name="reviewQueueAmberHours" class="form-control" min="1" max="720" step="1" value="<%= form.reviewQueueAmberHours %>" required>
+                </div>
+
+                <h2 class="section-title platform-inline-mt">Risk Signal Thresholds (PA6)</h2>
+
+                <div class="form-group">
+                    <label for="riskMaxOverridesPerDay" class="form-label">Max Fill Overrides / Staff / Day (1-1000)</label>
+                    <input type="number" id="riskMaxOverridesPerDay" name="riskMaxOverridesPerDay" class="form-control" min="1" max="1000" step="1" value="<%= form.riskMaxOverridesPerDay %>" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="riskMaxPlateFailsPerDay" class="form-label">Max Plate-Confirm Failures / Staff / Day (1-1000)</label>
+                    <input type="number" id="riskMaxPlateFailsPerDay" name="riskMaxPlateFailsPerDay" class="form-control" min="1" max="1000" step="1" value="<%= form.riskMaxPlateFailsPerDay %>" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="riskMaxVoidRatePct" class="form-label">Max Weekly Void Rate per Station (%, 0.01-100)</label>
+                    <input type="number" id="riskMaxVoidRatePct" name="riskMaxVoidRatePct" class="form-control" min="0.01" max="100" step="0.01" value="<%= form.riskMaxVoidRatePct %>" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="riskMaxFailedLoginsPerDay" class="form-label">Max Failed Logins / User / Day (1-1000)</label>
+                    <input type="number" id="riskMaxFailedLoginsPerDay" name="riskMaxFailedLoginsPerDay" class="form-control" min="1" max="1000" step="1" value="<%= form.riskMaxFailedLoginsPerDay %>" required>
+                </div>
+
+                <h2 class="section-title platform-inline-mt">Monitoring Retention (D35)</h2>
+
+                <div class="form-group">
+                    <label for="monitoringRetentionDays" class="form-label">JobRun &amp; ErrorEvent Retention Days (7-3650)</label>
+                    <input type="number" id="monitoringRetentionDays" name="monitoringRetentionDays" class="form-control" min="7" max="3650" step="1" value="<%= form.monitoringRetentionDays %>" required>
+                </div>
+
+                <div class="form-group platform-inline-mt">
+                    <label for="reason" class="form-label">Written Reason for Change (D31, 10-500 characters)</label>
+                    <input
+                        type="text"
+                        id="reason"
+                        name="reason"
+                        class="form-control"
+                        value="<%= form.reason || '' %>"
+                        minlength="10"
+                        maxlength="500"
+                        placeholder="Explain why these platform thresholds are being changed"
+                        required
+                    >
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg">Save Platform Settings</button>
+                    <a href="/platform" class="btn btn-outline">Cancel</a>
+                </div>
+            </form>
+        <% } %>
+    </div>
+</section>
+
+<%- include('partials/footer') %>

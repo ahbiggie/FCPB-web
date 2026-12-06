@@ -1,0 +1,365 @@
+<%- include('partials/head', { title: title, autoRefreshSeconds: typeof locals.autoRefreshSeconds === 'number' ? locals.autoRefreshSeconds : 60 }) %>
+<%- include('partials/header') %>
+
+<section class="platform-section">
+    <div class="page-header-row">
+        <div>
+            <h1 class="page-title">System Health &amp; Monitoring</h1>
+            <p class="text-muted">
+                <% if (health && health.timestamp) { %>
+                    Checked: <%= helpers.formatLagosDateTime(health.timestamp) %> &middot;
+                <% } %>
+                Auto-refreshes every 60s when healthy
+            </p>
+        </div>
+        <div>
+            <a href="/platform/health" class="btn btn-outline btn-sm">Refresh Now</a>
+        </div>
+    </div>
+
+    <% if (sectionErrors && sectionErrors.health) { %>
+        <div class="alert alert-danger" role="alert">
+            <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg></span>
+            <span>Core system health unavailable: <%= sectionErrors.health %></span>
+        </div>
+    <% } %>
+
+    <% if (health) { %>
+        <div class="platform-kpi-grid">
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">API Database</div>
+                <div class="platform-kpi-value">
+                    <span class="health-pill <%= health.database?.connected ? 'health-green' : 'health-red' %>">
+                        <%= health.database?.connected ? 'Connected' : 'Disconnected' %>
+                    </span>
+                </div>
+                <div class="text-muted">Latency: <%= health.database?.latencyMs !== null && health.database?.latencyMs !== undefined ? (health.database.latencyMs + ' ms') : '-' %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">App Version / Commit</div>
+                <div class="platform-kpi-value"><span class="platform-code-mono"><%= health.system?.version || '-' %></span></div>
+                <div class="text-muted">Commit: <%= health.system?.gitCommit || '-' %> &middot; Node <%= health.system?.nodeVersion || '-' %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">API Uptime</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(health.system?.uptimeSeconds) %> s</div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">Migrations</div>
+                <div class="platform-kpi-value">
+                    <% if (!health.migrations?.readable) { %>
+                        <span class="health-pill health-red">Unreadable</span>
+                    <% } else if (Array.isArray(health.migrations.pendingMigrations) && health.migrations.pendingMigrations.length > 0) { %>
+                        <span class="health-pill health-amber"><%= health.migrations.pendingMigrations.length %> Pending</span>
+                    <% } else { %>
+                        <span class="health-pill health-green">Up to date (<%= helpers.formatInt(health.migrations.appliedCount) %>)</span>
+                    <% } %>
+                </div>
+                <div class="text-muted">Latest: <%= health.migrations?.latestMigration || '-' %></div>
+            </div>
+            <div class="platform-kpi-card">
+                <div class="platform-kpi-label">5xx Errors (24h)</div>
+                <div class="platform-kpi-value"><%= helpers.formatInt(health.errors?.totalLast24Hours) %></div>
+            </div>
+        </div>
+
+        <div class="platform-section" id="jobs-health">
+            <h2 class="section-title">Scheduled Jobs</h2>
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Job Name</th>
+                            <th>Cadence</th>
+                            <th>Status</th>
+                            <th>Last Run</th>
+                            <th>7d Failures</th>
+                            <th>Last Error</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(health.jobs) && health.jobs.length > 0) { %>
+                            <% health.jobs.forEach((job) => { %>
+                                <tr>
+                                    <td><span class="platform-code-mono"><%= job.jobName %></span></td>
+                                    <td><%= job.isDaily ? 'Daily' : 'Ad-hoc' %></td>
+                                    <td>
+                                        <% if (job.overdue) { %>
+                                            <span class="health-pill health-red">OVERDUE</span>
+                                        <% } else if (job.lastRun?.status === 'failed') { %>
+                                            <span class="health-pill health-red">Failed</span>
+                                        <% } else if (job.lastRun?.status === 'succeeded') { %>
+                                            <span class="health-pill health-green">Succeeded</span>
+                                        <% } else { %>
+                                            <span class="health-pill health-amber"><%= job.lastRun?.status || 'Never Run' %></span>
+                                        <% } %>
+                                    </td>
+                                    <td><%= job.lastRun?.startedAt ? helpers.formatLagosDateTime(job.lastRun.startedAt) : 'Never' %></td>
+                                    <td><%= helpers.formatInt(job.failuresLast7Days) %></td>
+                                    <td><%= job.lastRun?.errorMessage || '-' %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="6" class="text-muted">No scheduled job records available.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <% } %>
+
+    <div class="platform-section" id="sms-health">
+        <h2 class="section-title">SMS Delivery Health</h2>
+        <% if (sectionErrors && sectionErrors.sms) { %>
+            <div class="alert alert-danger" role="alert">
+                <span>SMS health unavailable: <%= sectionErrors.sms %></span>
+            </div>
+        <% } else if (sms) { %>
+            <div class="platform-kpi-grid">
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Today Sent / Failed / Queued</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(sms.today?.sent) %> / <%= helpers.formatInt(sms.today?.failed) %> / <%= helpers.formatInt(sms.today?.queued) %></div>
+                    <div class="text-muted">Failure rate: <%= sms.today?.failureRatePct !== null && sms.today?.failureRatePct !== undefined ? (helpers.formatDecimal(sms.today.failureRatePct) + '%') : '-' %> (Dry-run: <%= helpers.formatInt(sms.today?.dryRun) %>)</div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">7 Days Sent / Failed / Queued</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(sms.last7Days?.sent) %> / <%= helpers.formatInt(sms.last7Days?.failed) %> / <%= helpers.formatInt(sms.last7Days?.queued) %></div>
+                    <div class="text-muted">Failure rate: <%= sms.last7Days?.failureRatePct !== null && sms.last7Days?.failureRatePct !== undefined ? (helpers.formatDecimal(sms.last7Days.failureRatePct) + '%') : '-' %> (Total: <%= helpers.formatInt(sms.last7Days?.total) %>)</div>
+                </div>
+            </div>
+
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Station</th>
+                            <th>Recipient</th>
+                            <th>Template</th>
+                            <th>Attempts</th>
+                            <th>Error</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(sms.latestFailures) && sms.latestFailures.length > 0) { %>
+                            <% sms.latestFailures.forEach((f) => { %>
+                                <tr>
+                                    <td><%= helpers.formatLagosDateTime(f.createdAt) %></td>
+                                    <td><%= f.stationName || 'Network' %></td>
+                                    <td><span class="platform-code-mono"><%= f.recipient || '-' %></span></td>
+                                    <td><%= f.template || '-' %></td>
+                                    <td><%= helpers.formatInt(f.attempts) %></td>
+                                    <td><%= f.errorMessage || '-' %></td>
+                                    <td>
+                                        <% if (f.canRetry) { %>
+                                            <form action="/platform/health/sms/<%= f.id %>/retry" method="POST">
+                                                <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+                                                <button type="submit" class="btn btn-primary btn-sm">Retry</button>
+                                            </form>
+                                        <% } else { %>
+                                            <span class="text-muted">Not retryable</span>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="7" class="text-muted">No failed SMS messages recorded.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="platform-section" id="offline-health">
+        <h2 class="section-title">Offline Sync &amp; Review Queue Aging</h2>
+        <% if (sectionErrors && sectionErrors.offline) { %>
+            <div class="alert alert-danger" role="alert">
+                <span>Offline sync health unavailable: <%= sectionErrors.offline %></span>
+            </div>
+        <% } else if (offline) { %>
+            <div class="platform-kpi-grid">
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Total Pending Review</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(offline.totals?.totalPendingReviewCount) %></div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Stations with Pending</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(offline.totals?.stationsWithPendingCount) %></div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Oldest Pending Age</div>
+                    <div class="platform-kpi-value"><%= offline.totals?.oldestAgeHours !== null && offline.totals?.oldestAgeHours !== undefined ? (offline.totals.oldestAgeHours + ' h') : '-' %></div>
+                </div>
+            </div>
+
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Station</th>
+                            <th>Status</th>
+                            <th>Pending Review Count</th>
+                            <th>Oldest Pending Time</th>
+                            <th>Oldest Age (Hours)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(offline.byStation) && offline.byStation.length > 0) { %>
+                            <% offline.byStation.forEach((st) => { %>
+                                <tr>
+                                    <td><a href="/platform/stations/<%= st.stationId %>/view"><%= st.stationName %></a></td>
+                                    <td><%= st.isActive ? 'Active' : 'Inactive' %></td>
+                                    <td><%= helpers.formatInt(st.pendingReviewCount) %></td>
+                                    <td><%= st.oldestPendingAt ? helpers.formatLagosDateTime(st.oldestPendingAt) : '-' %></td>
+                                    <td><%= st.oldestAgeHours !== null && st.oldestAgeHours !== undefined ? (st.oldestAgeHours + 'h') : '-' %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="5" class="text-muted">No stations configured.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+    </div>
+
+    <% if (health && health.errors) { %>
+        <div class="platform-section" id="errors-24h">
+            <h2 class="section-title">5xx Errors (Last 24 Hours)</h2>
+            <%
+                const hourlyList = Array.isArray(health.errors.hourly) ? health.errors.hourly : [];
+                const maxHourly = hourlyList.reduce((acc, h) => Math.max(acc, Number(h.count) || 0), 0);
+            %>
+            <% if (hourlyList.length > 0) { %>
+                <div class="card platform-section">
+                    <h3 class="section-title">Hourly 5xx Distribution (UTC)</h3>
+                    <div class="platform-bar-list">
+                        <% hourlyList.forEach((bucket) => { %>
+                            <% const cnt = Number(bucket.count) || 0; %>
+                            <% const pct = maxHourly > 0 ? Math.round((cnt / maxHourly) * 100) : 0; %>
+                            <div class="platform-bar-row">
+                                <span><%= String(bucket.hourStart || '').slice(11, 16) %>Z</span>
+                                <div class="platform-bar-track" aria-hidden="true">
+                                    <div class="platform-bar-fill" style="width: <%= pct %>%"></div>
+                                </div>
+                                <span><%= helpers.formatInt(cnt) %></span>
+                            </div>
+                        <% }) %>
+                    </div>
+                </div>
+            <% } %>
+
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Method &amp; Route</th>
+                            <th>Error</th>
+                            <th>Message</th>
+                            <th>Request ID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(health.errors.latest) && health.errors.latest.length > 0) { %>
+                            <% health.errors.latest.forEach((e) => { %>
+                                <tr>
+                                    <td><%= helpers.formatLagosDateTime(e.occurredAt) %></td>
+                                    <td><span class="health-pill health-red"><%= e.status %></span></td>
+                                    <td><span class="platform-code-mono"><%= e.method %> <%= e.route %></span></td>
+                                    <td><%= e.errorName %></td>
+                                    <td><%= e.message %></td>
+                                    <td><span class="platform-code-mono"><%= e.requestId || '-' %></span></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="6" class="text-muted">No 5xx errors recorded in the last 24 hours.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <% } %>
+
+    <div class="platform-section" id="config-view">
+        <h2 class="section-title">Read-Only Runtime Configuration (Non-Secret)</h2>
+        <% if (sectionErrors && sectionErrors.config) { %>
+            <div class="alert alert-danger" role="alert">
+                <span>Configuration view unavailable: <%= sectionErrors.config %></span>
+            </div>
+        <% } else if (configData) { %>
+            <div class="platform-table-wrap platform-section">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Setting</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Environment</td><td><span class="platform-code-mono"><%= configData.runtime?.nodeEnv || '-' %></span></td></tr>
+                        <tr><td>Log Level</td><td><%= configData.runtime?.logLevel || '-' %></td></tr>
+                        <tr><td>HTTP Logging</td><td><%= typeof configData.runtime?.logHttp === 'boolean' ? (configData.runtime.logHttp ? 'Enabled' : 'Disabled') : '-' %></td></tr>
+                        <tr><td>SQL Logging</td><td><%= typeof configData.runtime?.dbLogSql === 'boolean' ? (configData.runtime.dbLogSql ? 'Enabled' : 'Disabled') : '-' %></td></tr>
+                        <tr><td>SMS Dry-Run Mode</td><td><%= typeof configData.runtime?.smsDryRun === 'boolean' ? (configData.runtime.smsDryRun ? 'Yes (Dry Run)' : 'No (Live)') : '-' %></td></tr>
+                        <tr><td>JWT Access Expiry</td><td><%= configData.runtime?.jwtAccessExpiry || '-' %></td></tr>
+                        <tr><td>JWT Refresh Expiry (Days)</td><td><%= helpers.formatInt(configData.runtime?.jwtRefreshExpiryDays) %></td></tr>
+                        <tr><td>API Rate Limit</td><td><%= typeof configData.runtime?.apiRateLimit === 'number' ? (helpers.formatInt(configData.runtime.apiRateLimit) + ' req / min') : '-' %></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <% if (configData.platformSettings) { %>
+                <div class="platform-table-wrap platform-section">
+                    <table class="platform-table">
+                        <thead>
+                            <tr>
+                                <th>Platform Threshold</th>
+                                <th>Current Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Opening Hours (Africa/Lagos)</td><td><%= helpers.formatInt(configData.platformSettings.openingHourStart) %>:00 - <%= helpers.formatInt(configData.platformSettings.openingHourEnd) %>:00 WAT</td></tr>
+                            <tr><td>Station Health Green / Amber Max</td><td><%= helpers.formatInt(configData.platformSettings.stationHealthGreenMaxHours) %>h / <%= helpers.formatInt(configData.platformSettings.stationHealthAmberMaxHours) %>h</td></tr>
+                            <tr><td>Review Queue Amber Age</td><td><%= helpers.formatInt(configData.platformSettings.reviewQueueAmberHours) %>h</td></tr>
+                            <tr><td>Risk Limits (Overrides / Plate Fails / Logins / Void %)</td><td><%= helpers.formatInt(configData.platformSettings.riskMaxOverridesPerDay) %> / <%= helpers.formatInt(configData.platformSettings.riskMaxPlateFailsPerDay) %> / <%= helpers.formatInt(configData.platformSettings.riskMaxFailedLoginsPerDay) %> / <%= helpers.formatDecimal(configData.platformSettings.riskMaxVoidRatePct) %>%</td></tr>
+                            <tr><td>Monitoring Retention</td><td><%= helpers.formatInt(configData.platformSettings.monitoringRetentionDays) %> days</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+
+            <% if (Array.isArray(configData.stations) && configData.stations.length > 0) { %>
+                <div class="platform-table-wrap">
+                    <table class="platform-table">
+                        <thead>
+                            <tr>
+                                <th>Station</th>
+                                <th>Active</th>
+                                <th>Readings Enabled</th>
+                                <th>Max Naira / Litre</th>
+                                <th>Max Percent (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% configData.stations.forEach((st) => { %>
+                                <tr>
+                                    <td><%= st.name %></td>
+                                    <td><%= st.isActive ? 'Yes' : 'No' %></td>
+                                    <td><%= st.readingsEnabled ? 'Yes' : 'No' %></td>
+                                    <td><%= helpers.formatDecimal(st.maxNairaPerLitre) %></td>
+                                    <td><%= helpers.formatDecimal(st.maxPercent) %></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        <% } %>
+    </div>
+</section>
+
+<%- include('partials/footer') %>

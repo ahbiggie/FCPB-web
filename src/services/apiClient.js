@@ -364,6 +364,8 @@ export class ApiClient {
             getLiveFills: (token, query = null, opts = {}) => this.get('/platform/fills/live', { ...opts, token, query }),
             searchAudit: (token, query = null, opts = {}) => this.get('/platform/security/audit', { ...opts, token, query }),
             exportAuditCsv: (token, query = null, opts = {}) => this.get('/platform/security/audit/export', {
+                // 30s timeout for up to 10,000 joined & sanitized audit rows (PA6-AC1).
+                timeout: 30000,
                 ...opts,
                 token,
                 query,

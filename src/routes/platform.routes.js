@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { createPlatformAuthController } from '../controllers/platformAuth.controller.js';
 import { createPlatformOpsController } from '../controllers/platformOps.controller.js';
 import { createPlatformUsersController } from '../controllers/platformUsers.controller.js';
+import { createPlatformHealthSecurityController } from '../controllers/platformHealthSecurity.controller.js';
 import defaultApiClient from '../services/apiClient.js';
 
 export function createPlatformRouter(apiClient = defaultApiClient, controllers = {}) {
@@ -10,6 +11,7 @@ export function createPlatformRouter(apiClient = defaultApiClient, controllers =
     const authController = controllers.auth || createPlatformAuthController(apiClient);
     const opsController = controllers.ops || createPlatformOpsController(apiClient);
     const usersController = controllers.users || createPlatformUsersController(apiClient);
+    const healthSecurityController = controllers.healthSecurity || createPlatformHealthSecurityController(apiClient);
 
     // PRD v1.6 PA1-AC4, PA2-AC3 & D34: Every /platform route requires authenticated `superadmin`,
     // and responses must never be cached by browsers/proxies (protects one-time passwords and sensitive ops data).
@@ -42,6 +44,18 @@ export function createPlatformRouter(apiClient = defaultApiClient, controllers =
     router.post('/users/:id/reset-password', (req, res) => usersController.handleResetPassword(req, res));
     router.post('/users/:id/force-logout', (req, res) => usersController.handleForceLogout(req, res));
     router.post('/users/:id/unlock', (req, res) => usersController.handleUnlockUser(req, res));
+
+    // System health, jobs, SMS delivery/retry, offline aging, 5xx errors & non-secret config (PA5)
+    router.get('/health', (req, res) => healthSecurityController.showHealth(req, res));
+    router.post('/health/sms/:id/retry', (req, res) => healthSecurityController.handleRetrySms(req, res));
+
+    // Security, audit search/CSV export, 30d login activity & risk signals (PA6)
+    router.get('/security', (req, res) => healthSecurityController.showSecurity(req, res));
+    router.get('/security/audit/export', (req, res) => healthSecurityController.handleExportAuditCsv(req, res));
+
+    // Platform settings (PA7, D31)
+    router.get('/settings', (req, res) => healthSecurityController.showSettings(req, res));
+    router.post('/settings', (req, res) => healthSecurityController.handleUpdateSettings(req, res));
 
     return router;
 }

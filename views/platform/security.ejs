@@ -1,0 +1,313 @@
+<%- include('partials/head', { title: title }) %>
+<%- include('partials/header') %>
+
+<section class="platform-section">
+    <div class="page-header-row">
+        <div>
+            <h1 class="page-title">Security, Audit &amp; Risk Signals</h1>
+            <p class="text-muted">Network-wide audit trail, login anomaly monitoring, and read-only risk signals (PA6).</p>
+        </div>
+    </div>
+
+    <div class="platform-section" id="risk-signals">
+        <h2 class="section-title">Risk Signals (Last 7 Days &mdash; Advisory Only)</h2>
+        <% if (sectionErrors && sectionErrors.signals) { %>
+            <div class="alert alert-danger" role="alert">
+                <span>Risk signals unavailable: <%= sectionErrors.signals %></span>
+            </div>
+        <% } else if (signalsData) { %>
+            <p class="text-muted">
+                Window: <%= signalsData.window?.startDate || '-' %> to <%= signalsData.window?.endDate || '-' %> &middot;
+                Total Signals: <strong><%= helpers.formatInt(signalsData.totalSignals) %></strong> &middot;
+                Signals surface anomalies for review and never block operational actions.
+            </p>
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Severity</th>
+                            <th>Rule</th>
+                            <th>Day</th>
+                            <th>Summary</th>
+                            <th>Observed / Threshold</th>
+                            <th>Investigate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(signalsData.signals) && signalsData.signals.length > 0) { %>
+                            <% signalsData.signals.forEach((sig) => { %>
+                                <tr>
+                                    <td>
+                                        <span class="health-pill <%= sig.severity === 'high' ? 'health-red' : 'health-amber' %>">
+                                            <%= sig.severity %>
+                                        </span>
+                                    </td>
+                                    <td><span class="platform-code-mono"><%= sig.rule %></span></td>
+                                    <td><%= sig.day || '-' %></td>
+                                    <td><%= sig.summary %></td>
+                                    <td><%= sig.observedValue %> / <%= sig.threshold %></td>
+                                    <td>
+                                        <% if (sig.auditQueryString) { %>
+                                            <a href="/platform/security?<%= sig.auditQueryString %>#audit-search" class="btn btn-outline btn-sm">Inspect Audit</a>
+                                        <% } else { %>
+                                            -
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="6" class="text-muted">No risk signals triggered in the last 7 days.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="platform-section" id="login-activity">
+        <div class="page-header-row">
+            <h2 class="section-title">Login Activity (Last <%= days %> Days)</h2>
+            <div class="platform-range-links" aria-label="Login activity lookback">
+                <a href="/platform/security?days=7#login-activity" class="btn btn-sm <%= days === 7 ? 'btn-primary' : 'btn-outline' %>">7 Days</a>
+                <a href="/platform/security?days=30#login-activity" class="btn btn-sm <%= days === 30 ? 'btn-primary' : 'btn-outline' %>">30 Days</a>
+                <a href="/platform/security?days=90#login-activity" class="btn btn-sm <%= days === 90 ? 'btn-primary' : 'btn-outline' %>">90 Days</a>
+            </div>
+        </div>
+
+        <% if (sectionErrors && sectionErrors.logins) { %>
+            <div class="alert alert-danger" role="alert">
+                <span>Login activity unavailable: <%= sectionErrors.logins %></span>
+            </div>
+        <% } else if (logins) { %>
+            <div class="platform-kpi-grid">
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Successful Logins</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(logins.totals?.successfulLogins) %></div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Failed Logins</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(logins.totals?.failedLogins) %></div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">Lockouts</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(logins.totals?.lockouts) %></div>
+                </div>
+                <div class="platform-kpi-card">
+                    <div class="platform-kpi-label">OTP Failures</div>
+                    <div class="platform-kpi-value"><%= helpers.formatInt(logins.totals?.otpFailures) %></div>
+                </div>
+            </div>
+
+            <div class="platform-table-wrap platform-section">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Station / Scope</th>
+                            <th>Logins</th>
+                            <th>Failed Logins</th>
+                            <th>Lockouts</th>
+                            <th>OTP Failures</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(logins.byStation) && logins.byStation.length > 0) { %>
+                            <% logins.byStation.forEach((st) => { %>
+                                <tr>
+                                    <td><%= st.stationName %></td>
+                                    <td><%= helpers.formatInt(st.successfulLogins) %></td>
+                                    <td><%= helpers.formatInt(st.failedLogins) %></td>
+                                    <td><%= helpers.formatInt(st.lockouts) %></td>
+                                    <td><%= helpers.formatInt(st.otpFailures) %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="5" class="text-muted">No login events in this window.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="platform-table-wrap">
+                <table class="platform-table">
+                    <thead>
+                        <tr>
+                            <th>Staff User</th>
+                            <th>Role</th>
+                            <th>Station</th>
+                            <th>Logins</th>
+                            <th>Failed</th>
+                            <th>Lockouts</th>
+                            <th>OTP Fails</th>
+                            <th>Last Event</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (Array.isArray(logins.byUser) && logins.byUser.length > 0) { %>
+                            <% logins.byUser.forEach((u) => { %>
+                                <tr>
+                                    <td>
+                                        <% if (u.staffUserId) { %>
+                                            <a href="/platform/users/<%= u.staffUserId %>"><%= u.fullName %></a>
+                                        <% } else { %>
+                                            <%= u.fullName %>
+                                        <% } %>
+                                    </td>
+                                    <td><%= u.role || '-' %></td>
+                                    <td><%= u.stationName %></td>
+                                    <td><%= helpers.formatInt(u.successfulLogins) %></td>
+                                    <td><%= helpers.formatInt(u.failedLogins) %></td>
+                                    <td><%= helpers.formatInt(u.lockouts) %></td>
+                                    <td><%= helpers.formatInt(u.otpFailures) %></td>
+                                    <td><%= helpers.formatLagosDateTime(u.lastEventAt) %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="8" class="text-muted">No per-user login records in this window.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+    </div>
+
+    <div class="platform-section" id="audit-search">
+        <div class="page-header-row">
+            <div>
+                <h2 class="section-title">Audit Log Search</h2>
+                <p class="text-muted">Total matching entries: <%= helpers.formatInt(audit.total) %></p>
+            </div>
+            <div>
+                <% if (exportUrl) { %>
+                    <a href="<%= exportUrl %>" class="btn btn-outline btn-sm">
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#download"></use></svg> Export CSV (Max 10,000)
+                    </a>
+                <% } else { %>
+                    <span class="text-muted">Fix filter errors to export CSV</span>
+                <% } %>
+            </div>
+        </div>
+
+        <% if (sectionErrors && sectionErrors.audit) { %>
+            <div class="alert alert-danger" role="alert">
+                <span><%= sectionErrors.audit %></span>
+            </div>
+        <% } %>
+
+        <% if (sectionErrors && sectionErrors.stations) { %>
+            <div class="alert alert-danger" role="alert">
+                <span>Station filter list unavailable: <%= sectionErrors.stations %></span>
+            </div>
+        <% } %>
+
+        <form action="/platform/security#audit-search" method="GET" class="platform-filter-bar">
+            <input type="hidden" name="days" value="<%= days %>">
+
+            <div class="platform-filter-field">
+                <label for="aud-actor" class="form-label">Actor ID</label>
+                <input type="text" id="aud-actor" name="actorId" value="<%= filters.actorId %>" placeholder="User ID" class="form-control">
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="aud-action" class="form-label">Action</label>
+                <input type="text" id="aud-action" name="action" value="<%= filters.action %>" placeholder="e.g. STAFF_LOGIN_FAILED" class="form-control">
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="aud-entity" class="form-label">Entity</label>
+                <input type="text" id="aud-entity" name="entity" value="<%= filters.entity %>" placeholder="e.g. StaffUser, Purchase" class="form-control">
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="aud-station" class="form-label">Actor Station</label>
+                <select id="aud-station" name="stationId" class="form-control">
+                    <option value="">All Stations</option>
+                    <% stations.forEach((st) => { %>
+                        <option value="<%= st.id %>" <%= String(filters.stationId) === String(st.id) ? 'selected' : '' %>><%= st.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="aud-from" class="form-label">From</label>
+                <input type="date" id="aud-from" name="from" value="<%= filters.from %>" class="form-control">
+            </div>
+
+            <div class="platform-filter-field">
+                <label for="aud-to" class="form-label">To</label>
+                <input type="date" id="aud-to" name="to" value="<%= filters.to %>" class="form-control">
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                <a href="/platform/security?days=<%= days %>#audit-search" class="btn btn-outline btn-sm">Reset</a>
+            </div>
+        </form>
+
+        <div class="platform-table-wrap">
+            <table class="platform-table">
+                <thead>
+                    <tr>
+                        <th>Time (Lagos)</th>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>Actor</th>
+                        <th>Reason</th>
+                        <th>IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (Array.isArray(audit.logs) && audit.logs.length > 0) { %>
+                        <% audit.logs.forEach((log) => { %>
+                            <tr>
+                                <td><%= helpers.formatLagosDateTime(log.createdAt) %></td>
+                                <td><span class="platform-code-mono"><%= log.action %></span></td>
+                                <td><%= log.entity %><%= log.entityId ? (' #' + log.entityId) : '' %></td>
+                                <td>
+                                    <% if (log.actor) { %>
+                                        <%= log.actor.fullName %> (<%= log.actor.role %>)<% if (log.actor.stationName) { %> &middot; <%= log.actor.stationName %><% } %>
+                                    <% } else { %>
+                                        System
+                                    <% } %>
+                                </td>
+                                <td><%= log.reason || '-' %></td>
+                                <td><span class="platform-code-mono"><%= log.ip || '-' %></span></td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr><td colspan="6" class="text-muted">No audit log entries match the current filters.</td></tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+
+        <%
+            const auditQs = new URLSearchParams();
+            auditQs.set('days', String(days));
+            if (filters.actorId) auditQs.set('actorId', filters.actorId);
+            if (filters.action) auditQs.set('action', filters.action);
+            if (filters.entity) auditQs.set('entity', filters.entity);
+            if (filters.stationId) auditQs.set('stationId', filters.stationId);
+            if (filters.from) auditQs.set('from', filters.from);
+            if (filters.to) auditQs.set('to', filters.to);
+            const buildAuditPageUrl = (p) => {
+                const copy = new URLSearchParams(auditQs.toString());
+                copy.set('page', String(p));
+                return `/platform/security?${copy.toString()}#audit-search`;
+            };
+            const prevAuditPage = Math.max(1, Math.min(audit.page - 1, audit.totalPages));
+        %>
+        <% if (audit.total !== null && (audit.totalPages > 1 || audit.page > 1)) { %>
+            <div class="platform-inline-mt">
+                <span>Page <%= audit.page %> of <%= audit.totalPages %></span>
+                <% if (audit.page > 1) { %>
+                    <a href="<%= buildAuditPageUrl(prevAuditPage) %>" class="btn btn-outline btn-sm">Previous</a>
+                <% } %>
+                <% if (audit.page < audit.totalPages) { %>
+                    <a href="<%= buildAuditPageUrl(audit.page + 1) %>" class="btn btn-outline btn-sm">Next</a>
+                <% } %>
+            </div>
+        <% } %>
+    </div>
+</section>
+
+<%- include('partials/footer') %>
