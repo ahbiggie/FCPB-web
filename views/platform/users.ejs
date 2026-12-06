@@ -14,6 +14,12 @@
         </div>
     </div>
 
+    <% if (locals.stationsError) { %>
+        <div class="alert alert-danger" role="alert">
+            <span>Station filter list unavailable: <%= stationsError %></span>
+        </div>
+    <% } %>
+
     <form action="/platform/users" method="GET" class="platform-filter-bar">
         <div class="platform-filter-field">
             <label for="u-q" class="form-label">Search (Name or Phone)</label>
@@ -127,7 +133,7 @@
         };
         const prevPage = Math.max(1, Math.min(page - 1, totalPages));
     %>
-    <% if (totalPages > 1 || page > 1) { %>
+    <% if (total !== null && (totalPages > 1 || page > 1)) { %>
         <div class="platform-inline-mt">
             <span>Page <%= page %> of <%= totalPages %></span>
             <% if (page > 1) { %>

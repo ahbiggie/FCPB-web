@@ -11,6 +11,12 @@
         </div>
     </div>
 
+    <% if (locals.stationsError) { %>
+        <div class="alert alert-danger" role="alert">
+            <span>Station list temporarily unavailable (<%= stationsError %>). Non-station actions remain usable.</span>
+        </div>
+    <% } %>
+
     <% if (tempPasswordInfo && tempPasswordInfo.temporaryPassword) { %>
         <div class="platform-secret-callout" role="alert">
             <strong>One-Time Temporary Password (Shown Once &mdash; Copy Now):</strong>

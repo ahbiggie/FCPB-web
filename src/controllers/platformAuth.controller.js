@@ -1,5 +1,5 @@
 import defaultApiClient from '../services/apiClient.js';
-import { apiRequestOptions } from '../utils/stationContext.js';
+import { apiRequestOptions, clearExpiredSession } from '../utils/stationContext.js';
 import {
     safePlatformReturnTo,
     handlePlatformApiError,
@@ -43,6 +43,12 @@ export function createPlatformAuthController(apiClient = defaultApiClient) {
                         error: err.message || 'Invalid password.',
                         helpers: platformViewHelpers,
                     });
+                }
+                // Any other 401 on /platform/reauth (including REAUTH_REQUIRED from a missing sid)
+                // must clear the broken session and return to /login instead of looping back to /platform/reauth.
+                if (err?.statusCode === 401) {
+                    clearExpiredSession(req.session);
+                    return res.redirect('/login');
                 }
                 const handled = handlePlatformApiError(err, req, res, returnTo);
                 if (handled.handled) return undefined;

@@ -122,9 +122,10 @@ describe('Phase S6 Batch W1: Super Admin OTP login, forced password change, D30 
         assert.equal(step1.status, 302);
         assert.equal(step1.headers.location, '/login/otp');
 
-        // Step 2: GET /login/otp renders masked phone and ZERO <script> tags
+        // Step 2: GET /login/otp renders masked phone, Cache-Control: no-store, and ZERO <script> tags
         const otpPage = await agent.get('/login/otp');
         assert.equal(otpPage.status, 200);
+        assert.ok(otpPage.headers['cache-control']?.includes('no-store'), '/login/otp must set Cache-Control: no-store');
         assert.ok(otpPage.text.includes('***0001'));
         assert.ok(!/<script\b/i.test(otpPage.text), 'OTP page must not contain any <script> tag');
         const csrf2 = extractCsrf(otpPage.text);
@@ -205,6 +206,7 @@ describe('Phase S6 Batch W1: Super Admin OTP login, forced password change, D30 
 
         const cpPage = await agent.get('/change-password');
         assert.equal(cpPage.status, 200);
+        assert.ok(cpPage.headers['cache-control']?.includes('no-store'), '/change-password must set Cache-Control: no-store');
         assert.ok(!/<script\b/i.test(cpPage.text), 'change-password page must not contain any <script> tag');
         const cpCsrf = extractCsrf(cpPage.text);
 
@@ -503,5 +505,80 @@ describe('Phase S6 Batch W1: Super Admin OTP login, forced password change, D30 
         nowMs += SUPERADMIN_IDLE_TIMEOUT_MS; // exact boundary >= 15m
         const jsonTimeout = await saAgent3.get('/platform/reauth').set('Accept', 'application/json');
         assert.equal(jsonTimeout.status, 401);
+    });
+
+    it('role-scopes post-login returnTo, clears stale otpChallenge on GET /login, and avoids 401 REAUTH_REQUIRED redirect loop on POST /platform/reauth', async () => {
+        const saUser = { id: 99, fullName: 'Owner', phone: '+2348099990001', role: 'superadmin', stationId: null };
+        const supUser = { id: 4, fullName: 'Sup', phone: '+2348033330001', role: 'supervisor', stationId: 1 };
+        const { app } = createTestHarness({
+            onRequest: ({ pathname, body }) => {
+                if (pathname.endsWith('/auth/login')) {
+                    if (body.phone === '08033330001') {
+                        return { status: 200, body: { success: true, data: { user: supUser, accessToken: 'sup-jwt' } } };
+                    }
+                    return { status: 200, body: { success: true, data: { status: 'otp_required', otpRequired: true, challengeToken: 'ch-rt', maskedPhone: '***0001' } } };
+                }
+                if (pathname.endsWith('/auth/superadmin/verify-otp')) {
+                    return { status: 200, body: { success: true, data: { user: saUser, accessToken: 'sa-jwt-rt' } } };
+                }
+                if (pathname.endsWith('/platform/reauth')) {
+                    return { status: 401, body: { success: false, code: 'REAUTH_REQUIRED', message: 'Missing sid' } };
+                }
+                return null;
+            },
+        });
+
+        // 1. Unauth visit to /platform/users sets returnTo=/platform/users; supervisor logging in must land on '/' (not /platform/users)
+        const supAgent = request.agent(app);
+        await supAgent.get('/platform/users').set('Accept', 'text/html');
+        const supLogin = await supAgent.get('/login');
+        const supPost = await supAgent.post('/login').type('form').send({
+            _csrf: extractCsrf(supLogin.text),
+            phone: '08033330001',
+            password: 'Password1!',
+        });
+        assert.equal(supPost.status, 302);
+        assert.equal(supPost.headers.location, '/');
+
+        // 2. Unauth visit to /today sets returnTo=/today; superadmin OTP login must land on '/platform' (not /today)
+        const saAgent = request.agent(app);
+        await saAgent.get('/today').set('Accept', 'text/html');
+        const saLogin = await saAgent.get('/login');
+        await saAgent.post('/login').type('form').send({
+            _csrf: extractCsrf(saLogin.text),
+            phone: '08099990001',
+            password: 'OwnerPassword123!',
+        });
+        // Visiting GET /login clears stale otpChallenge so /login/otp redirects back to /login
+        await saAgent.get('/login');
+        const clearedOtp = await saAgent.get('/login/otp');
+        assert.equal(clearedOtp.status, 302);
+        assert.equal(clearedOtp.headers.location, '/login');
+
+        // Fresh login after /today -> lands on /platform
+        await saAgent.get('/today').set('Accept', 'text/html');
+        const saLogin2 = await saAgent.get('/login');
+        await saAgent.post('/login').type('form').send({
+            _csrf: extractCsrf(saLogin2.text),
+            phone: '08099990001',
+            password: 'OwnerPassword123!',
+        });
+        const otpPage = await saAgent.get('/login/otp');
+        const otpOk = await saAgent.post('/login/otp').type('form').send({
+            _csrf: extractCsrf(otpPage.text),
+            otp: '123456',
+        });
+        assert.equal(otpOk.status, 302);
+        assert.equal(otpOk.headers.location, '/platform');
+
+        // 3. POST /platform/reauth receiving 401 REAUTH_REQUIRED (non-invalid-password) clears session and redirects to /login (not /platform/reauth)
+        const rPage = await saAgent.get('/platform/reauth');
+        const rPost = await saAgent.post('/platform/reauth').type('form').send({
+            _csrf: extractCsrf(rPage.text),
+            password: 'OwnerPassword123!',
+            returnTo: '/platform/users',
+        });
+        assert.equal(rPost.status, 302);
+        assert.equal(rPost.headers.location, '/login');
     });
 });

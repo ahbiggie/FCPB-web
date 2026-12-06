@@ -6,6 +6,7 @@ import {
     handlePlatformApiError,
     platformViewHelpers,
     validateD31Reason,
+    parseNonNegativeIntOrNull,
 } from '../utils/platformHelpers.js';
 
 const VALID_ROLES = new Set(['supervisor', 'manager', 'admin', 'superadmin']);
@@ -59,29 +60,14 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
             };
 
             const opts = apiRequestOptions(req);
-            try {
-                const [usersRes, stationsRes] = await Promise.all([
-                    apiClient.platform.listUsers(req.accessToken, query, opts),
-                    apiClient.platform.listStations(req.accessToken, opts),
-                ]);
+            // Isolate listStations failure so user management stays usable if station health degrades.
+            const [usersOut, stationsOut] = await Promise.allSettled([
+                apiClient.platform.listUsers(req.accessToken, query, opts),
+                apiClient.platform.listStations(req.accessToken, opts),
+            ]);
 
-                const usersData = usersRes?.data || { users: [], total: 0, page, limit };
-                const stations = Array.isArray(stationsRes?.data?.stations) ? stationsRes.data.stations : [];
-                const total = Number(usersData.total || 0);
-                const totalPages = Math.max(1, Math.ceil(total / limit));
-
-                return res.render('platform/users', {
-                    title: 'Users & Access | Platform',
-                    users: Array.isArray(usersData.users) ? usersData.users : [],
-                    stations,
-                    total,
-                    page,
-                    totalPages,
-                    filters: { role, stationId, status, locked, q },
-                    helpers: platformViewHelpers,
-                });
-            } catch (err) {
-                const handled = handlePlatformApiError(err, req, res, '/platform/users');
+            if (usersOut.status === 'rejected') {
+                const handled = handlePlatformApiError(usersOut.reason, req, res, '/platform/users');
                 if (handled.handled) return undefined;
 
                 return res.status(handled.statusCode).render('platform/users', {
@@ -92,10 +78,52 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
                     page: 1,
                     totalPages: 1,
                     filters: { role, stationId, status, locked, q },
+                    stationsError: null,
                     error: handled.message,
                     helpers: platformViewHelpers,
                 });
             }
+
+            let stations = [];
+            let stationsError = null;
+            if (stationsOut.status === 'rejected') {
+                const handled = handlePlatformApiError(stationsOut.reason, req, res, '/platform/users');
+                if (handled.handled) return undefined;
+                stationsError = handled.message;
+            } else if (Array.isArray(stationsOut.value?.data?.stations)) {
+                stations = stationsOut.value.data.stations;
+            }
+
+            const usersData = usersOut.value?.data;
+            if (!usersData || !Array.isArray(usersData.users)) {
+                return res.status(502).render('platform/users', {
+                    title: 'Users & Access | Platform',
+                    users: [],
+                    stations,
+                    total: null,
+                    page: 1,
+                    totalPages: 1,
+                    filters: { role, stationId, status, locked, q },
+                    stationsError,
+                    error: 'Staff user list could not be loaded from the API.',
+                    helpers: platformViewHelpers,
+                });
+            }
+
+            const total = parseNonNegativeIntOrNull(usersData.total);
+            const totalPages = total !== null ? Math.max(1, Math.ceil(total / limit)) : 1;
+
+            return res.render('platform/users', {
+                title: 'Users & Access | Platform',
+                users: usersData.users,
+                stations,
+                total,
+                page,
+                totalPages,
+                filters: { role, stationId, status, locked, q },
+                stationsError,
+                helpers: platformViewHelpers,
+            });
         },
 
         async showNewUser(req, res) {
@@ -204,26 +232,15 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
             }
 
             const opts = apiRequestOptions(req);
-            try {
-                const [userRes, stationsRes] = await Promise.all([
-                    apiClient.platform.getUser(req.accessToken, userId, opts),
-                    apiClient.platform.listStations(req.accessToken, opts),
-                ]);
+            // Isolate listStations failure so user profile, one-time temp password, and urgent
+            // force-logout/deactivate controls remain accessible even if station health degrades.
+            const [userOut, stationsOut] = await Promise.allSettled([
+                apiClient.platform.getUser(req.accessToken, userId, opts),
+                apiClient.platform.listStations(req.accessToken, opts),
+            ]);
 
-                const targetUser = userRes?.data?.user || null;
-                const stations = Array.isArray(stationsRes?.data?.stations) ? stationsRes.data.stations : [];
-                const tempPasswordInfo = consumeOneTimePassword(req.session, userId);
-
-                return res.render('platform/user-detail', {
-                    title: `${targetUser?.fullName || `User #${userId}`} | Platform`,
-                    targetUser,
-                    stations,
-                    isSelf: Number(req.session?.user?.id) === Number(userId),
-                    tempPasswordInfo,
-                    helpers: platformViewHelpers,
-                });
-            } catch (err) {
-                const handled = handlePlatformApiError(err, req, res, `/platform/users/${userId}`);
+            if (userOut.status === 'rejected') {
+                const handled = handlePlatformApiError(userOut.reason, req, res, `/platform/users/${userId}`);
                 if (handled.handled) return undefined;
 
                 return res.status(handled.statusCode).render('platform/user-detail', {
@@ -232,10 +249,47 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
                     stations: [],
                     isSelf: false,
                     tempPasswordInfo: null,
+                    stationsError: null,
                     error: handled.message,
                     helpers: platformViewHelpers,
                 });
             }
+
+            let stations = [];
+            let stationsError = null;
+            if (stationsOut.status === 'rejected') {
+                const handled = handlePlatformApiError(stationsOut.reason, req, res, `/platform/users/${userId}`);
+                if (handled.handled) return undefined;
+                stationsError = handled.message;
+            } else if (Array.isArray(stationsOut.value?.data?.stations)) {
+                stations = stationsOut.value.data.stations;
+            }
+
+            const targetUser = userOut.value?.data?.user || null;
+            const tempPasswordInfo = consumeOneTimePassword(req.session, userId);
+
+            if (!targetUser) {
+                return res.status(502).render('platform/user-detail', {
+                    title: 'User Detail | Platform',
+                    targetUser: null,
+                    stations,
+                    isSelf: false,
+                    tempPasswordInfo,
+                    stationsError,
+                    error: 'User profile could not be loaded from the API.',
+                    helpers: platformViewHelpers,
+                });
+            }
+
+            return res.render('platform/user-detail', {
+                title: `${targetUser.fullName || `User #${userId}`} | Platform`,
+                targetUser,
+                stations,
+                isSelf: Number(req.session?.user?.id) === Number(userId),
+                tempPasswordInfo,
+                stationsError,
+                helpers: platformViewHelpers,
+            });
         },
 
         async handleUpdateRoleStation(req, res) {

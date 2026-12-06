@@ -5,6 +5,7 @@ import {
     handlePlatformApiError,
     platformViewHelpers,
     validateD31Reason,
+    parseNonNegativeIntOrNull,
 } from '../utils/platformHelpers.js';
 import { isValidDateString } from '../utils/dates.js';
 import logger from '../utils/logger.js';
@@ -107,12 +108,6 @@ function sanitizeExportDisposition(rawHeader) {
         }
     }
     return 'attachment; filename="audit-logs.csv"';
-}
-
-function parseNonNegativeIntOrNull(raw) {
-    if (raw === null || raw === undefined || raw === '') return null;
-    const n = Number(raw);
-    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
 }
 
 function parseIntSetting(raw, { label, min, max }) {

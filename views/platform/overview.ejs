@@ -6,7 +6,7 @@
         <div>
             <h1 class="page-title">Network Overview</h1>
             <% if (overview && overview.window) { %>
-                <p class="text-muted">Window: <%= overview.window.startDate %> to <%= overview.window.endDate %> (Africa/Lagos) &middot; Auto-refreshes every 60s</p>
+                <p class="text-muted">Window: <%= overview.window.startDate %> to <%= overview.window.endDate %> (Africa/Lagos)<% if (typeof locals.autoRefreshSeconds === 'number' && locals.autoRefreshSeconds > 0) { %> &middot; Auto-refreshes every <%= locals.autoRefreshSeconds %>s<% } %></p>
             <% } %>
         </div>
         <div class="platform-range-links" aria-label="Overview date range">

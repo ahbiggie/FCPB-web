@@ -145,6 +145,12 @@ export function validateD31Reason(reason) {
     return null;
 }
 
+export function parseNonNegativeIntOrNull(raw) {
+    if (raw === null || raw === undefined || raw === '') return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
 export { formatLagosDateTime };
 
 export const platformViewHelpers = Object.freeze({

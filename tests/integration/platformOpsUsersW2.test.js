@@ -536,6 +536,7 @@ describe('Phase S6 Batch W2: Platform Overview, Stations & Health, Read-Only Sta
         assert.equal((await agent.get('/platform/stations/1/view?date=2026-02-30')).status, 400);
 
         // Attempting a POST directly against /platform/stations/1/view returns 403 for both JSON and HTML
+        // and HTML error renders Platform layout with ZERO <script> tags (D34)
         const csrf = extractCsrf(page.text);
         const writeJson = await agent
             .post('/platform/stations/1/view')
@@ -552,6 +553,15 @@ describe('Phase S6 Batch W2: Platform Overview, Stations & Health, Read-Only Sta
             .send({ _csrf: csrf, action: 'approve' });
         assert.equal(writeHtml.status, 403);
         assert.ok(writeHtml.text.includes('Read-Only View'));
+        assert.ok(writeHtml.text.includes('platform-header'), 'Platform errors must render Platform layout');
+        assert.ok(writeHtml.text.includes('Return to Platform'));
+        assertZeroClientJs(writeHtml.text, 'POST /platform/stations/1/view 403 HTML');
+
+        // Invalid stationId on Overview returns 400 inline fillsError (not silent coercion) and omits auto-refresh subtitle
+        const badStOverview = await agent.get('/platform?stationId=abc');
+        assert.equal(badStOverview.status, 400);
+        assert.ok(badStOverview.text.includes('Station filter must be a valid station ID'));
+        assert.ok(!badStOverview.text.includes('Auto-refreshes every'));
     });
 
     it('renders Users pagination + filter preservation, Add Staff User validation + REAUTH_REQUIRED, one-time temp password (no-store & encrypted cookie), and PA2-AC4 self-guard', async () => {
@@ -752,5 +762,44 @@ describe('Phase S6 Batch W2: Platform Overview, Stations & Health, Read-Only Sta
         assert.ok(!selfDetail.text.includes('/platform/users/99/reset-password'));
         assert.ok(!selfDetail.text.includes('/platform/users/99/force-logout'));
         assert.ok(!selfDetail.text.includes('/platform/users/99/unlock'));
+    });
+
+    it('isolates listStations failures on /platform/users and /platform/users/:id so temp password and controls remain accessible', async () => {
+        const { app } = createHarness((req) => {
+            const auth = baseAuthRouter(req);
+            if (auth) return auth;
+            if (req.pathname.endsWith('/platform/stations')) {
+                return { status: 503, body: { success: false, message: 'Stations service timeout' } };
+            }
+            if (req.pathname.endsWith('/platform/users') && req.method === 'GET') {
+                return { status: 200, body: { success: true, data: { users: SAMPLE_USERS, total: 2, page: 1, limit: 25 } } };
+            }
+            if (req.pathname.endsWith('/platform/users/10') && req.method === 'GET') {
+                return { status: 200, body: { success: true, data: { user: SAMPLE_USERS[0] } } };
+            }
+            if (req.pathname.endsWith('/platform/users/10/reset-password') && req.method === 'POST') {
+                return { status: 200, body: { success: true, data: { temporaryPassword: 'IsoTempPw88', smsDelivered: false } } };
+            }
+            return null;
+        });
+
+        const agent = await loginSuperAdmin(app);
+        const listRes = await agent.get('/platform/users');
+        assert.equal(listRes.status, 200);
+        assert.ok(listRes.text.includes('Amina Manager'));
+        assert.ok(listRes.text.includes('Station filter list unavailable'));
+
+        const detRes = await agent.get('/platform/users/10');
+        assert.equal(detRes.status, 200);
+        assert.ok(detRes.text.includes('Station list temporarily unavailable'));
+        const csrf = extractCsrf(detRes.text);
+
+        await agent.post('/platform/users/10/reset-password').type('form').send({
+            _csrf: csrf,
+            reason: 'Emergency reset while stations health is degraded',
+        });
+        const afterReset = await agent.get('/platform/users/10');
+        assert.equal(afterReset.status, 200);
+        assert.ok(afterReset.text.includes('IsoTempPw88'), 'One-time temp password must render even when listStations fails');
     });
 });

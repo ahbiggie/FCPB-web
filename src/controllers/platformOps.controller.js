@@ -29,14 +29,17 @@ export function createPlatformOpsController(apiClient = defaultApiClient) {
             const rawTo = cleanString(req.query?.to);
 
             let fillsError = null;
+            if (rawStationId && !parsedStationId) {
+                fillsError = 'Station filter must be a valid station ID.';
+            }
             const fromValid = !rawFrom || isValidDateString(rawFrom);
             const toValid = !rawTo || isValidDateString(rawTo);
             const from = fromValid ? rawFrom : '';
             const to = toValid ? rawTo : '';
 
-            if (!fromValid || !toValid) {
+            if (!fillsError && (!fromValid || !toValid)) {
                 fillsError = 'Invalid date in live fills filter. Please use a valid YYYY-MM-DD calendar date.';
-            } else if (from && to && from > to) {
+            } else if (!fillsError && from && to && from > to) {
                 fillsError = 'Live fills "From" date cannot be after "To" date.';
             }
 
@@ -84,6 +87,18 @@ export function createPlatformOpsController(apiClient = defaultApiClient) {
             }
 
             const overview = overviewOutcome.value?.data || null;
+            if (!overview) {
+                return res.status(502).render('platform/overview', {
+                    title: 'Network Overview | Platform',
+                    autoRefreshSeconds: 0,
+                    overview: null,
+                    fills: [],
+                    fillsError,
+                    filters,
+                    error: 'Network overview could not be loaded from the API.',
+                    helpers: platformViewHelpers,
+                });
+            }
             let fills = [];
             let statusCode = 200;
 
@@ -218,6 +233,15 @@ export function createPlatformOpsController(apiClient = defaultApiClient) {
                     apiRequestOptions(req),
                 );
                 const view = viewRes?.data || null;
+                if (!view || !view.station) {
+                    return res.status(502).render('platform/station-view', {
+                        title: 'Station View (Read-Only) | Platform',
+                        view: null,
+                        selectedDate,
+                        error: 'Station view data could not be loaded from the API.',
+                        helpers: platformViewHelpers,
+                    });
+                }
 
                 return res.render('platform/station-view', {
                     title: `${view?.station?.name || `Station #${stationId}`} (Read-Only) | Platform`,

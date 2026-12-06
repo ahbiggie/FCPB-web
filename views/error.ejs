@@ -1,5 +1,17 @@
-<%- include('partials/head', { title: typeof title !== 'undefined' ? title : 'Error' }) %>
-<%- include('partials/header') %>
+<%
+    const isPlatformContext = Boolean(
+        (locals.user && locals.user.role === 'superadmin')
+        || (typeof locals.currentPath === 'string' && (locals.currentPath === '/platform' || locals.currentPath.startsWith('/platform/')))
+    );
+    const errorTitle = typeof title !== 'undefined' ? title : 'Error';
+%>
+<% if (isPlatformContext) { %>
+    <%- include('platform/partials/head', { title: errorTitle, autoRefreshSeconds: 0 }) %>
+    <%- include('platform/partials/header') %>
+<% } else { %>
+    <%- include('partials/head', { title: errorTitle }) %>
+    <%- include('partials/header') %>
+<% } %>
 
 <div class="error-container">
     <div class="error-card">
@@ -7,9 +19,17 @@
         <h1 class="error-title"><%= typeof title !== 'undefined' ? title : 'Something went wrong' %></h1>
         <p class="error-message"><%= typeof message !== 'undefined' ? message : 'An unexpected error occurred while processing your request.' %></p>
         <div class="error-actions">
-            <a href="/" class="btn btn-primary">Return to Home</a>
+            <% if (isPlatformContext) { %>
+                <a href="/platform" class="btn btn-primary">Return to Platform</a>
+            <% } else { %>
+                <a href="/" class="btn btn-primary">Return to Home</a>
+            <% } %>
         </div>
     </div>
 </div>
 
-<%- include('partials/footer') %>
+<% if (isPlatformContext) { %>
+    <%- include('platform/partials/footer') %>
+<% } else { %>
+    <%- include('partials/footer') %>
+<% } %>

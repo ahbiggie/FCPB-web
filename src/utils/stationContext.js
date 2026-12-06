@@ -133,6 +133,7 @@ export function clearExpiredSession(session) {
     delete session.superadminLastActivityAt;
     delete session.otpChallenge;
     delete session.tempPasswordOnce;
+    delete session.returnTo;
     clearStationSessionState(session);
     session.loginError = 'Your session has expired. Please log in again.';
 }

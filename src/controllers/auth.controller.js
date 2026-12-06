@@ -3,6 +3,7 @@ import { encryptToken, decryptToken } from '../utils/crypto.js';
 import { generateCsrfToken } from '../middleware/csrf.js';
 import { getSessionToken, getWebAuthNowMs } from '../middleware/auth.js';
 import { safeLocalRedirect, apiRequestOptions, clearExpiredSession } from '../utils/stationContext.js';
+import { safePlatformReturnTo } from '../utils/platformHelpers.js';
 import logger from '../utils/logger.js';
 
 // Matches API `OTP_CHALLENGE_EXPIRY_SECONDS` (10 minutes) for Super Admin step-2 SMS OTP.
@@ -33,6 +34,9 @@ export function createAuthController(apiClient = defaultApiClient) {
             if (req.session?.loginSuccess) {
                 delete req.session.loginSuccess;
             }
+            if (req.session?.otpChallenge) {
+                delete req.session.otpChallenge;
+            }
 
             res.render('login', {
                 title: 'Staff Login | Fuel Fleet Loyalty',
@@ -60,7 +64,7 @@ export function createAuthController(apiClient = defaultApiClient) {
                 // PRD v1.6 D30 / PA1-AC3: Super Admin step-1 returns otp_required + challengeToken.
                 // Encrypt challengeToken at rest inside cookie-session (ADR-003).
                 if (result?.data && (result.data.otpRequired === true || result.data.status === 'otp_required') && result.data.challengeToken) {
-                    const returnTo = safeLocalRedirect(req.session?.returnTo, '/platform');
+                    const returnTo = safePlatformReturnTo(req.session?.returnTo, '/platform');
                     req.session = {
                         rememberedPhone: rawPhone,
                         csrfToken: generateCsrfToken(),
@@ -83,12 +87,19 @@ export function createAuthController(apiClient = defaultApiClient) {
                     mustChangePassword: Boolean(result.data.mustChangePassword ?? result.data.user.mustChangePassword),
                 };
 
-                // Validate return destination to prevent open redirect attacks (CWE-601)
+                // Validate return destination to prevent open redirects (CWE-601) and cross-role 403s
                 const rawDest = req.session?.returnTo;
-                const defaultDest = loggedInUser.role === 'superadmin' ? '/platform' : '/';
+                let safeDest;
+                if (loggedInUser.role === 'superadmin') {
+                    safeDest = safePlatformReturnTo(rawDest, '/platform');
+                } else {
+                    const candidate = safeLocalRedirect(rawDest, '/');
+                    const pathOnly = candidate.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+                    safeDest = (pathOnly === '/platform' || pathOnly.startsWith('/platform/')) ? '/' : candidate;
+                }
                 const destination = loggedInUser.mustChangePassword
                     ? '/change-password'
-                    : safeLocalRedirect(rawDest, defaultDest);
+                    : safeDest;
 
                 // Replace the entire session object on login so no prior staff member's
                 // onboarding PII, OTPs, receipts, or form drafts can survive on a shared phone
@@ -183,7 +194,7 @@ export function createAuthController(apiClient = defaultApiClient) {
                 const rememberedPhone = req.session?.rememberedPhone || '';
                 const destination = verifiedUser.mustChangePassword
                     ? '/change-password'
-                    : safeLocalRedirect(rawDest, '/platform');
+                    : safePlatformReturnTo(rawDest, '/platform');
 
                 const nowMs = getWebAuthNowMs();
                 req.session = {

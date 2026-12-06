@@ -183,3 +183,22 @@ These are recorded in ADR-006, ADR-007 and ADR-008. Each needs the owner to conf
   - Dynamic `voucherIssued.litresOff` on fill receipt banners, Africa/Lagos default dates on Prospects and Volume vs Baseline, and 2-decimal precision on milestone campaign labels.
 - **Final Verification (`FCPB-web`):** `npm run lint` (`no-console` ESLint) 0 errors; `npm test` **219/219 pass (0 fail, 36 suites)** — up from 169 baseline (+50 tests); `public/offline.js` < 15,000 bytes; `noEmoji.test.js` green.
 
+---
+
+## v1.6 Platform Super Admin Panel (`build/platform-admin`, Phases S6–S8)
+
+- **Docs Addendum (`9b7198a`, review `V16-DOCS-01.md` — Merge in 1 round):** Added `docs/PRD-addendum-v1.6.md` covering D28–D35 and PA1–PA7.
+- **Batch W1 (`8b20487`, review `V16-S6-W1-01.md` — Merge in 2 rounds):** Added all 26 `ApiClient.platform.*` methods (incl. `X-Platform-View: readonly` on `getStationView` and `Accept: text/csv` on `exportAuditCsv`) plus `verifySuperAdminOtp`/`changePassword`; 2-step SMS OTP login (`/login/otp`) and forced temporary-password change (`/change-password`); D30 15m idle / 8h absolute timeouts; D31 `/platform/reauth`; distinct deep-indigo (`#1e1b4b`) zero-JS Platform layout with `"Platform"` badge.
+- **Batch W2 (`35aec6e`, review `V16-S6-W2-01.md` — Merge in 2 rounds):** Built Network Overview & Live Fills Feed (`/platform`), Stations & Health (`/platform/stations`), strictly Read-Only Station View (`/platform/stations/:id/view`, zero operational POST forms, 403 `READ_ONLY_VIEW`), and Users & Access (`/platform/users`, `/new`, `/:id` with encrypted single-render temporary password + 2m TTL, PA2-AC4 self-guard, and `Cache-Control: no-store` on all `/platform/*` routes).
+- **Batch W3 (`a0c8fcf`, review `V16-S6-W3-01.md` — Merge in 2 rounds):** Built System Health & Monitoring (`/platform/health`, SMS delivery & retry, offline sync aging, 24h CSS-only 5xx bar chart & list, read-only non-secret config), Security (`/platform/security`, risk signals with audit drill-down links, 30d login activity, audit search & hardened CSV export proxy with 30s timeout), and Platform Settings (`/platform/settings`, PA7 + D31 re-auth & reason).
+- **Phase S8 Full Phase Review & Hardening (review `V16-PHASE.md` — Merge in 2 rounds):**
+  - Verified 28/28 cross-repo API contract parity against `fuel-customer-insight-api` live routes/services/OpenAPI.
+  - Branched `views/error.ejs` for `superadmin` / `/platform*` errors to render the zero-JS Platform layout (never loading `/offline.js` or green forecourt nav); gated `views/partials/header.ejs` nav with `user.role !== 'superadmin'`.
+  - Role-scoped post-login `returnTo` (`safePlatformReturnTo` for `superadmin`; blocked `/platform*` for non-superadmin) and cleared `session.returnTo` in `clearExpiredSession`.
+  - Isolated `listStations` failures on `/platform/users` and `/platform/users/:id` via `Promise.allSettled` so user profile & one-time temporary passwords always remain usable; added `Cache-Control: no-store` on `/login/otp` and `/change-password`; prevented 401 `REAUTH_REQUIRED` redirect loops on `POST /platform/reauth`.
+- **v1.6 `OPEN-Q` Defaults (Web):**
+  - D30 idle timeout vs D34 60s `<meta http-equiv="refresh">`: Overview and Health read-only dashboards refresh every 60s; the 15-minute API JWT expiry and 8-hour absolute session ceiling remain strict upper bounds.
+  - No refresh-cookie proxy in `FCPB-web`: active Super Admin sessions re-authenticate when the 15m API JWT expires (configurable via API `JWT_ACCESS_EXPIRY`).
+- **Final Verification (`FCPB-web` v1.6):** `npm run lint` (`no-console` ESLint) **0 errors**; `node --test --test-concurrency=4 "tests/**/*.test.js"` **235/235 pass (0 fail, 39 suites)** — up from 219 v1.5 baseline (+16 new integration test suites/cases covering PA1–PA7); `noEmoji.test.js` green; zero `<script>` or inline JS handlers on `/platform/*`.
+
+

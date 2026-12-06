@@ -40,7 +40,7 @@
         </div>
     <% } %>
 
-    <% if (locals.user) { %>
+    <% if (locals.user && user.role !== 'superadmin') { %>
         <nav class="site-nav" aria-label="Forecourt Navigation">
             <div class="nav-container">
                 <a href="/" class="nav-link <%= locals.currentPath === '/' ? 'active' : '' %>" aria-current="<%= locals.currentPath === '/' ? 'page' : 'false' %>">
