@@ -16,7 +16,7 @@
 
             <% if (onboarding.devOtpCode) { %>
                 <div class="dev-otp-callout" role="note">
-                    <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#tool"></use></svg></span>
+                    <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#tool"></use></svg></span>
                     <span><strong>Pilot Development Mode:</strong> Verification code is <code><%= onboarding.devOtpCode %></code></span>
                 </div>
             <% } %>

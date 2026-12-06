@@ -16,7 +16,7 @@
                 </div>
                 <div>
                     <a href="/today?date=<%= date %>" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg> Today Summary
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#chart-bar"></use></svg> Today Summary
                     </a>
                 </div>
             </div>
@@ -69,7 +69,7 @@
             <!-- Pump Meter Readings Section (PRD F13-AC1, D15) -->
             <div class="card" style="margin-bottom: 20px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Pump Closing Meters (PRD F13-AC1)
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#gas-station"></use></svg> Pump Closing Meters (PRD F13-AC1)
                 </h2>
 
                 <% if (pumps && pumps.length > 0) { %>
@@ -163,7 +163,7 @@
             <!-- Optional Tank Dips & Receipts (PRD F13-AC2, D15) -->
             <div class="card" style="margin-bottom: 20px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#droplet"></use></svg> Optional Tank Dips & Deliveries (PRD D15)
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#droplet"></use></svg> Optional Tank Dips & Deliveries (PRD D15)
                 </h2>
                 <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 12px;">
                     Tank dips are informational for physical stock variance checks and are not required to complete daily meter close.
@@ -224,7 +224,7 @@
             <!-- Daily Market Event Notes (PRD F13-AC6) -->
             <div class="card" style="margin-bottom: 24px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#notes"></use></svg> Daily Station & Market Event Notes (PRD F13-AC6)
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#notes"></use></svg> Daily Station & Market Event Notes (PRD F13-AC6)
                 </h2>
                 <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 12px;">
                     Record external forecourt events affecting throughput: fuel scarcity, power outages, generator downtime, competitor pump pricing changes.

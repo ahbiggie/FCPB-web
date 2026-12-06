@@ -6,7 +6,7 @@
         <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
             <div>
                 <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text);">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#users"></use></svg> Staff Accounts
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#users"></use></svg> Staff Accounts
                 </h1>
                 <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 2px;">
                     <% if (locals.activeStation) { %>
@@ -18,7 +18,7 @@
             </div>
             <div>
                 <a href="/staff/new" class="btn btn-primary">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Add Staff
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#plus"></use></svg> Add Staff
                 </a>
             </div>
         </header>
@@ -51,7 +51,7 @@
                                     </td>
                                     <td style="text-align: right;">
                                         <a href="/staff/<%= u.id %>/edit" class="btn btn-secondary btn-sm">
-                                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Edit
+                                            <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#settings"></use></svg> Edit
                                         </a>
                                     </td>
                                 </tr>
@@ -68,7 +68,7 @@
 
         <div style="margin-top: 20px; text-align: center;">
             <a href="/" class="btn btn-secondary">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#home"></use></svg> Back to Dashboard
             </a>
         </div>
     </div>

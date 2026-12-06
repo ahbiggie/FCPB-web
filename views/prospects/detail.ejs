@@ -52,7 +52,7 @@
                 <div>
                     <span style="color: var(--color-text-muted); display: block; font-size: 0.8125rem;">Mobile Phone:</span>
                     <a href="tel:<%= prospect.phone %>" style="color: var(--color-primary); font-weight: 700; text-decoration: none;">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#phone"></use></svg> <%= prospect.phone %>
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#phone"></use></svg> <%= prospect.phone %>
                     </a>
                 </div>
                 <div>
@@ -105,7 +105,7 @@
                     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
                         <button type="submit" class="btn btn-primary" style="font-weight: 700; min-height: var(--touch-min); height: 48px; line-height: 46px;">
-                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#rocket"></use></svg> Convert to Active Fleet Account
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#rocket"></use></svg> Convert to Active Fleet Account
                         </button>
                         <a href="/fleets/new?prospectId=<%= prospect.id %>" class="btn btn-secondary" style="font-size: 0.875rem; min-height: var(--touch-min); height: 48px; line-height: 46px;">
                             Launch Guided Onboarding Wizard
@@ -219,7 +219,7 @@
 
                 <div>
                     <button type="submit" class="btn btn-primary" style="font-weight: 700; min-height: var(--touch-min); height: 48px; line-height: 46px;">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg> Log Activity Touchpoint
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#pin"></use></svg> Log Activity Touchpoint
                     </button>
                 </div>
             </form>
@@ -240,7 +240,7 @@
                         <div style="border-left: 3px solid var(--color-primary); padding-left: 14px; position: relative;">
                             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                                 <div style="font-weight: 700; font-size: 0.9375rem;">
-                                    <span style="margin-right: 4px;"><% if (actTypeLower === 'call') { %><svg class="icon" aria-hidden="true"><use href="/icons.svg#phone"></use></svg><% } else if (actTypeLower === 'visit') { %><svg class="icon" aria-hidden="true"><use href="/icons.svg#car"></use></svg><% } else if (actTypeLower === 'meeting') { %><svg class="icon" aria-hidden="true"><use href="/icons.svg#users"></use></svg><% } else if (actTypeLower === 'sms') { %><svg class="icon" aria-hidden="true"><use href="/icons.svg#message"></use></svg><% } else { %><svg class="icon" aria-hidden="true"><use href="/icons.svg#notes"></use></svg><% } %></span>
+                                    <span style="margin-right: 4px;"><% if (actTypeLower === 'call') { %><svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#phone"></use></svg><% } else if (actTypeLower === 'visit') { %><svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#car"></use></svg><% } else if (actTypeLower === 'meeting') { %><svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#users"></use></svg><% } else if (actTypeLower === 'sms') { %><svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#message"></use></svg><% } else { %><svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#notes"></use></svg><% } %></span>
                                     <span style="text-transform: uppercase;"><%= act.type %></span>
                                     <span class="badge badge-secondary" style="font-size: 0.6875rem; text-transform: capitalize; margin-left: 6px;">
                                         <%= String(act.outcome || '').replace('_', ' ') %>
@@ -255,7 +255,7 @@
                             </div>
                             <% if (act.nextFollowUpAt) { %>
                                 <div style="font-size: 0.75rem; color: var(--color-primary); font-weight: 600; margin-top: 4px;">
-                                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#clock"></use></svg> Next Follow-up: <%= act.nextFollowUpAt.split('T')[0] %>
+                                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#clock"></use></svg> Next Follow-up: <%= act.nextFollowUpAt.split('T')[0] %>
                                 </div>
                             <% } %>
                         </div>
@@ -273,10 +273,10 @@
 
         <div style="margin-top: 24px; text-align: center; display: flex; gap: 12px; justify-content: center;">
             <a href="/prospects" class="btn btn-secondary">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#target"></use></svg> Prospects Board
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#target"></use></svg> Prospects Board
             </a>
             <a href="/" class="btn btn-secondary">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#home"></use></svg> Back to Dashboard
             </a>
         </div>
     </div>

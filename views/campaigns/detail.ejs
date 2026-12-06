@@ -22,7 +22,7 @@
                 <% if (canMutate && campaign.status !== 'ended') { %>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <a href="/campaigns/<%= campaign.id %>/edit" class="btn btn-secondary btn-sm">
-                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Edit
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#settings"></use></svg> Edit
                         </a>
                         <% if (campaign.status === 'draft' || campaign.status === 'paused') { %>
                             <form action="/campaigns/<%= campaign.id %>/status" method="POST">
@@ -72,7 +72,7 @@
         <!-- Performance Summary (PRD F18-AC6) -->
         <div class="card" style="margin-bottom: 20px;">
             <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 14px;">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg> Campaign Performance Summary
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#chart-bar"></use></svg> Campaign Performance Summary
             </h2>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px;">
@@ -126,7 +126,7 @@
 
         <div style="text-align: center;">
             <a href="/campaigns" class="btn btn-secondary">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#tag"></use></svg> Back to Campaigns
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#tag"></use></svg> Back to Campaigns
             </a>
         </div>
     </div>

@@ -6,7 +6,7 @@
         <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
             <div>
                 <h1 style="font-size: 1.5rem; font-weight: 800; color: var(--color-text);">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#tag"></use></svg> Loyalty Campaigns
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#tag"></use></svg> Loyalty Campaigns
                 </h1>
                 <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 2px;">
                     Per-station and network campaigns. On each fill, the server automatically applies the single highest-value discount (PRD F18, ADR-006).
@@ -14,7 +14,7 @@
             </div>
             <div>
                 <a href="/campaigns/new" class="btn btn-primary">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> New Campaign
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#plus"></use></svg> New Campaign
                 </a>
             </div>
         </header>
@@ -82,7 +82,7 @@
                     <p>No campaigns found for this filter.</p>
                     <div style="margin-top: 12px;">
                         <a href="/campaigns/new" class="btn btn-primary">
-                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Create Campaign
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#plus"></use></svg> Create Campaign
                         </a>
                     </div>
                 </div>
@@ -91,7 +91,7 @@
 
         <div style="margin-top: 20px; text-align: center;">
             <a href="/" class="btn btn-secondary">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#home"></use></svg> Back to Dashboard
             </a>
         </div>
     </div>

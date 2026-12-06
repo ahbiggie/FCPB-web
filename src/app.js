@@ -12,6 +12,8 @@ import securityHeaders from './middleware/securityHeaders.js';
 import { wantsHtml } from './utils/requestType.js';
 import logger from './utils/logger.js';
 import { requestId, createHttpLogger } from './middleware/requestContext.js';
+import { renderServiceWorker } from './utils/serviceWorker.js';
+import { validateAssetVersion } from './utils/assetVersion.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,6 +44,19 @@ export function createApp(options = {}) {
     // Body parsing middleware (enforcing PRD Section 10 line 550 limit: 100kb)
     app.use(express.urlencoded({ extended: true, limit: '100kb' }));
     app.use(express.json({ limit: '100kb' }));
+
+    // Immutable release asset version for static URLs (?v=...) and SW cache naming (Fix v1.6.1)
+    const assetVersion = validateAssetVersion(options.assetVersion ?? config.assetVersion, 'service worker assetVersion');
+    const renderedSwScript = renderServiceWorker(assetVersion);
+    app.locals.assetVersion = assetVersion;
+
+    // Serve versioned service worker before express.static with no-cache so browsers
+    // always detect new releases and evict stale caches on activate.
+    app.get('/sw.js', (req, res) => {
+        res.set('Content-Type', 'application/javascript; charset=utf-8');
+        res.set('Cache-Control', 'no-cache');
+        res.send(renderedSwScript);
+    });
 
     // Static assets
     app.use(express.static(path.join(rootDir, 'public')));

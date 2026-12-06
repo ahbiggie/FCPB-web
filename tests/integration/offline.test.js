@@ -507,12 +507,14 @@ describe('Forecourt Offline Cache, Queue & Sync Tests (Layer W4 - PRD F15, D13, 
     });
 
     describe('Offline Static Assets and Layout Integration', () => {
-        it('serves service worker /sw.js with correct MIME type and v3 cache name including /icons.svg', async () => {
+        it('serves service worker /sw.js with correct MIME type, versioned cache name, no-cache header, and /icons.svg', async () => {
             const app = setupMockApp();
             const res = await request(app).get('/sw.js');
             assert.equal(res.status, 200);
             assert.match(res.headers['content-type'], /javascript/);
-            assert.match(res.text, /fcpb-forecourt-v3/);
+            assert.match(res.headers['cache-control'] || '', /no-cache/i);
+            assert.match(res.text, /const CACHE_NAME = 'fcpb-[A-Za-z0-9._-]+';/);
+            assert.doesNotMatch(res.text, /__ASSET_VERSION__/);
             assert.match(res.text, /\/icons\.svg/);
         });
 
@@ -533,10 +535,10 @@ describe('Forecourt Offline Cache, Queue & Sync Tests (Layer W4 - PRD F15, D13, 
             assert.match(res.text, /FuelFleetOfflineDB/);
         });
 
-        it('verifies footer renders offline.js script tag', async () => {
+        it('verifies footer renders versioned offline.js script tag', async () => {
             const footerPath = path.resolve(process.cwd(), 'views/partials/footer.ejs');
             const content = fs.readFileSync(footerPath, 'utf8');
-            assert.match(content, /<script src="\/offline\.js" defer><\/script>/);
+            assert.match(content, /<script src="\/offline\.js\?v=<%= assetVersion %>" defer><\/script>/);
         });
 
         it('verifies header renders forecourt offline status banner', async () => {

@@ -7,7 +7,7 @@
         <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
             <div>
                 <h1 style="font-size: 1.625rem; font-weight: 800; color: var(--color-text);">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg> Top Customers Report
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#trophy"></use></svg> Top Customers Report
                 </h1>
                 <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 4px;">
                     Ranked by fuel volume over 7, 30, or 90 days with period-over-period trend tracking.
@@ -17,7 +17,7 @@
                 <a href="/reports/top-customers?period=<%= period %>&product=<%= product %>&groupBy=<%= groupBy %>&format=csv"
                    class="btn btn-secondary"
                    style="font-weight: 700; min-height: var(--touch-min); height: 48px; line-height: 46px; display: inline-flex; align-items: center; gap: 6px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#download"></use></svg> Export CSV
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#download"></use></svg> Export CSV
                 </a>
             </div>
         </header>
@@ -224,7 +224,7 @@
                 </div>
             <% } else { %>
                 <div style="text-align: center; padding: 40px 16px; color: var(--color-text-muted);">
-                    <div style="margin-bottom: 8px;"><svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg></div>
+                    <div style="margin-bottom: 8px;"><svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#chart-bar"></use></svg></div>
                     <div style="font-weight: 700; font-size: 1.125rem; color: var(--color-text);">No Customer Activity Found</div>
                     <p style="margin-top: 4px; font-size: 0.875rem;">
                         No fuel purchases recorded for the selected <%= period %>-day period and product filter.
@@ -240,7 +240,7 @@
 
         <div style="margin-top: 24px; text-align: center;">
             <a href="/" class="btn btn-secondary">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#home"></use></svg> Back to Dashboard
             </a>
         </div>
     </div>

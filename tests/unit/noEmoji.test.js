@@ -96,11 +96,12 @@ describe('ADR-008 / D26: Zero emoji and vendored MIT Tabler SVG sprite', () => {
             const rel = path.relative(ROOT, file);
             const content = fs.readFileSync(file, 'utf8');
 
-            const totalRefCount = (content.match(/\/icons\.svg#/g) || []).length;
+            const totalRefCount = (content.match(/\/icons\.svg(?:\?[^"'#]*)?#/g) || []).length;
             let matchedRefCount = 0;
 
-            // Every sprite reference must use canonical <svg ... aria-hidden="true"><use href="/icons.svg#<id>">
-            const svgUseRe = /<svg\b([^>]*)>\s*<use\s+href="\/icons\.svg#([a-z0-9-]+)"/g;
+            // Every sprite reference must use canonical versioned
+            // <svg ... aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#<id>">
+            const svgUseRe = /<svg\b([^>]*)>\s*<use\s+href="\/icons\.svg\?v=<%= assetVersion %>#([a-z0-9-]+)"/g;
             let m;
             while ((m = svgUseRe.exec(content)) !== null) {
                 matchedRefCount += 1;

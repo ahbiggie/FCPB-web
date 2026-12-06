@@ -144,6 +144,13 @@ npm start
 ```
 The application will be accessible at `http://localhost:4000`.
 
+### Release Step (Automatic Cache & Service Worker Versioning)
+No manual browser or service-worker cache clearing is needed after a release:
+- At startup, `src/config/env.js` derives an immutable `assetVersion` from `ASSET_VERSION` (or `BUILD_VERSION`), falling back to `<package.json version>-<short git hash>` (or `<package.json version>` in deployments without `.git`).
+- Every layout and view appends `?v=<assetVersion>` to static asset URLs (`/css/style.css`, `/offline.js`, `/icons.svg`).
+- `GET /sw.js` is served dynamically with `Cache-Control: no-cache` and a versioned cache name (`fcpb-<assetVersion>`). On activation, the new service worker deletes all older caches (including legacy `fcpb-forecourt-v3`) and serves CSS, JS, and `/icons.svg` using stale-while-revalidate while keeping HTML navigations network-first.
+- For container or tarball deployments built without `.git`, set `ASSET_VERSION` (e.g. the release tag or CI commit SHA) in the environment so every release gets a fresh cache version.
+
 ---
 
 ## 7. Verification & Automated Testing

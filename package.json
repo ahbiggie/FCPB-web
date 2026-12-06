@@ -1,6 +1,6 @@
 {
   "name": "fcpb-web",
-  "version": "1.0.0",
+  "version": "1.6.1",
   "description": "Server-rendered frontend for commercial fleet loyalty and numbered sticker system at Nigerian fuel retail stations.",
   "main": "server.js",
   "type": "module",

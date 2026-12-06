@@ -1,7 +1,7 @@
 <header class="site-header">
     <div class="header-container">
         <a href="/" class="brand-link" aria-label="Fuel Station Forecourt Loyalty Home">
-            <span class="brand-logo" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg></span>
+            <span class="brand-logo" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#gas-station"></use></svg></span>
             <span class="brand-title">Fleet Loyalty</span>
         </a>
 
@@ -25,7 +25,7 @@
                 <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
                 <input type="hidden" name="returnTo" value="<%= locals.currentUrl || locals.currentPath || '/' %>">
                 <label for="header-station-select" class="station-switcher-label">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg> Station:
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#building"></use></svg> Station:
                 </label>
                 <select id="header-station-select" name="stationId" class="station-switcher-select">
                     <option value="network" <%= !locals.activeStationId ? 'selected' : '' %>>All Stations (Network)</option>
@@ -44,48 +44,48 @@
         <nav class="site-nav" aria-label="Forecourt Navigation">
             <div class="nav-container">
                 <a href="/" class="nav-link <%= locals.currentPath === '/' ? 'active' : '' %>" aria-current="<%= locals.currentPath === '/' ? 'page' : 'false' %>">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Home
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#home"></use></svg> Home
                 </a>
                 <a href="/lookup" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/lookup') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/lookup') ? 'page' : 'false' %>">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg> Log Fill
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#search"></use></svg> Log Fill
                 </a>
                 <a href="/fleets/new" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/fleets') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/fleets') ? 'page' : 'false' %>">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> New Fleet
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#plus"></use></svg> New Fleet
                 </a>
 
                 <% if (user.role === 'manager' || user.role === 'admin') { %>
                     <a href="/today" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/today') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#chart-bar"></use></svg> Today
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#chart-bar"></use></svg> Today
                     </a>
                     <a href="/campaigns" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/campaigns') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/campaigns') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#tag"></use></svg> Campaigns
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#tag"></use></svg> Campaigns
                     </a>
                     <a href="/volume-watch" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/volume-watch') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/volume-watch') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#trending-down"></use></svg> Volume Watch
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#trending-down"></use></svg> Volume Watch
                     </a>
                     <a href="/review-queue" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/review-queue') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/review-queue') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#clipboard-list"></use></svg> Review Queue
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#clipboard-list"></use></svg> Review Queue
                     </a>
                     <a href="/reports/top-customers" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/reports') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/reports') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#trophy"></use></svg> Top Customers
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#trophy"></use></svg> Top Customers
                     </a>
                     <a href="/settings" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/settings') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/settings') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#settings"></use></svg> Settings
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#settings"></use></svg> Settings
                     </a>
                 <% } %>
 
                 <% if (user.role === 'admin') { %>
                     <a href="/stations" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/stations') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/stations') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg> Stations
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#building"></use></svg> Stations
                     </a>
                     <a href="/staff" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/staff') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/staff') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#users"></use></svg> Staff
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#users"></use></svg> Staff
                     </a>
                 <% } %>
 
                 <% if (user.role === 'supervisor' || user.role === 'manager' || user.role === 'admin') { %>
                     <a href="/prospects" class="nav-link <%= locals.currentPath && locals.currentPath.startsWith('/prospects') ? 'active' : '' %>" aria-current="<%= locals.currentPath && locals.currentPath.startsWith('/prospects') ? 'page' : 'false' %>">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#target"></use></svg> Prospects
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#target"></use></svg> Prospects
                     </a>
                 <% } %>
             </div>
@@ -103,14 +103,14 @@
 <main class="main-container" id="main-content">
     <% if (locals.successMessage) { %>
         <div class="alert alert-success" role="alert">
-            <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#circle-check"></use></svg></span>
+            <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#circle-check"></use></svg></span>
             <span><%= successMessage %></span>
         </div>
     <% } %>
 
     <% if (locals.errorMessage || locals.error) { %>
         <div class="alert alert-danger" role="alert">
-            <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg></span>
+            <span class="alert-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#alert-triangle"></use></svg></span>
             <span><%= locals.errorMessage || locals.error %></span>
         </div>
     <% } %>

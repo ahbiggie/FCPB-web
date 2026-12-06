@@ -5,7 +5,7 @@
     <div class="wizard-container" style="text-align: center;">
         <div class="wizard-card" style="padding-top: 36px; padding-bottom: 36px;">
             <div style="width: 72px; height: 72px; border-radius: 50%; background-color: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
-                <svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg#circle-check"></use></svg>
+                <svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#circle-check"></use></svg>
             </div>
 
             <h1 class="wizard-card-title" style="font-size: 1.75rem; margin-bottom: 8px;">Fleet Onboarded Successfully!</h1>
@@ -54,10 +54,10 @@
 
             <div style="display: flex; flex-direction: column; gap: 12px; max-width: 380px; margin: 0 auto;">
                 <a href="/lookup?sticker=<%= encodeURIComponent(summary.stickerNumber) %>" class="btn btn-primary btn-block btn-lg" style="height: 52px; font-weight: 700;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> LOG FIRST FILL FOR THIS VEHICLE
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#gas-station"></use></svg> LOG FIRST FILL FOR THIS VEHICLE
                 </a>
                 <a href="/fleets/new" class="btn btn-secondary btn-block">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> Onboard Another Fleet
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#plus"></use></svg> Onboard Another Fleet
                 </a>
                 <a href="/" class="btn btn-outline btn-block" style="border: none; color: var(--color-text-muted);">
                     Back to Forecourt Dashboard

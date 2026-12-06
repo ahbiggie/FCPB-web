@@ -22,12 +22,12 @@
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <% if (!readingsOff && !isNetworkView) { %>
                         <a href="/readings/daily?date=<%= date %>" class="btn btn-primary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px;">
-                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Enter Meter Readings
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#gas-station"></use></svg> Enter Meter Readings
                         </a>
                     <% } %>
                     <% if (summary.offlinePendingReviewCount > 0) { %>
                         <a href="/review-queue" class="btn btn-secondary" style="font-size: 0.875rem; min-height: 48px; line-height: 46px; padding: 0 16px; border-color: var(--color-warning);">
-                            <svg class="icon" aria-hidden="true"><use href="/icons.svg#clipboard-list"></use></svg> Review Queue (<%= summary.offlinePendingReviewCount %>)
+                            <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#clipboard-list"></use></svg> Review Queue (<%= summary.offlinePendingReviewCount %>)
                         </a>
                     <% } %>
                 </div>
@@ -56,7 +56,7 @@
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                 <div>
                     <h2 style="font-size: 1.125rem; font-weight: 800; color: var(--color-text); display: flex; align-items: center; gap: 8px; margin: 0;">
-                        <svg class="icon" aria-hidden="true"><use href="/icons.svg#gift"></use></svg>
+                        <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#gift"></use></svg>
                         <span>Total Discount Value Given</span>
                     </h2>
                     <div style="font-size: 0.8125rem; color: var(--color-text-muted); margin-top: 2px;">
@@ -118,7 +118,7 @@
         <% if (isNetworkView && Array.isArray(summary.byStation) && summary.byStation.length > 0) { %>
             <div class="card" style="margin-bottom: 20px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#building"></use></svg>
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#building"></use></svg>
                     <span>Stations Side-by-Side (Network Breakdown)</span>
                 </h2>
                 <div class="table-responsive">
@@ -152,7 +152,7 @@
         <% if (!readingsOff && summary.reconciliationFlags && summary.reconciliationFlags.length > 0) { %>
             <div class="alert alert-error" style="margin-bottom: 20px; background: #fff5f5; border-left: 4px solid var(--color-danger); padding: 16px;">
                 <h2 style="font-size: 1rem; font-weight: 700; color: var(--color-danger); margin-bottom: 8px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#alert-triangle"></use></svg> Attention: <%= summary.reconciliationFlags.length %> Reconciliation Flag(s) Raised
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#alert-triangle"></use></svg> Attention: <%= summary.reconciliationFlags.length %> Reconciliation Flag(s) Raised
                 </h2>
                 <div style="display: flex; flex-direction: column; gap: 8px;">
                     <% summary.reconciliationFlags.forEach(function(f) { %>
@@ -224,7 +224,7 @@
         <!-- Loyalty Share % Section (PRD F10-AC2, F13) -->
         <div class="card" style="margin-bottom: 20px;">
             <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#trending-up"></use></svg> Loyalty Share % of Forecourt Throughput (PRD F10-AC2)
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#trending-up"></use></svg> Loyalty Share % of Forecourt Throughput (PRD F10-AC2)
             </h2>
             <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 16px;">
                 Calculated as <strong>Fleet Litres ÷ Pump Throughput</strong>. If daily meter close has not yet been recorded for today, status shows "Not available" (not an error).
@@ -280,7 +280,7 @@
         <!-- Voucher Lifecycle Summary (PRD F10-AC1) -->
         <div class="card" style="margin-bottom: 20px;">
             <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#ticket"></use></svg> Reward Voucher Lifecycle (PRD F10-AC1)
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#ticket"></use></svg> Reward Voucher Lifecycle (PRD F10-AC1)
             </h2>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
@@ -371,11 +371,11 @@
         <div style="margin-top: 24px; text-align: center; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
             <% if (!readingsOff && !isNetworkView) { %>
                 <a href="/readings/daily?date=<%= date %>" class="btn btn-primary" style="min-height: 48px; line-height: 46px; padding: 0 16px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg#gas-station"></use></svg> Enter Closing Meter Readings
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#gas-station"></use></svg> Enter Closing Meter Readings
                 </a>
             <% } %>
             <a href="/" class="btn btn-secondary" style="min-height: 48px; line-height: 46px; padding: 0 16px;">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg#home"></use></svg> Back to Dashboard
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#home"></use></svg> Back to Dashboard
             </a>
         </div>
     </div>
