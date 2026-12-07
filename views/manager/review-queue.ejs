@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 960px;">
-        <!-- Header Card -->
+        <%# Header Card %>
         <div class="card" style="margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px;">
                 <div>
@@ -22,11 +22,11 @@
             </div>
 
             <p style="font-size: 0.875rem; color: var(--color-text-muted);">
-                Purchases recorded during network downtime (offline queue) or flagged by forecourt duplicate / capacity guards require manager review (PRD F15-AC4). Approving validates the fill and evaluates loyalty milestones; rejecting leaves a permanent audit trail.
+                Fills recorded while offline, or flagged as a possible duplicate or over tank capacity, need your review. Approving counts the fill toward loyalty rewards. Rejecting keeps a record in the audit log.
             </p>
         </div>
 
-        <!-- Review Queue List -->
+        <%# Review Queue List %>
         <% if (purchases && purchases.length > 0) { %>
             <div style="display: flex; flex-direction: column; gap: 16px;">
                 <% purchases.forEach(function(p) { %>
@@ -50,7 +50,7 @@
                             </div>
                         </div>
 
-                        <!-- Purchase Details Grid -->
+                        <%# Purchase Details Grid %>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); font-size: 0.8125rem; margin-bottom: 12px;">
                             <div>
                                 <span style="color: var(--color-text-muted);">Vehicle / Plate:</span>
@@ -70,7 +70,7 @@
                             </div>
                         </div>
 
-                        <!-- Flag / Offline Reason -->
+                        <%# Flag / Offline Reason %>
                         <div style="font-size: 0.8125rem; background: #fffdf5; border: 1px solid #fae8a4; padding: 10px; border-radius: var(--border-radius); margin-bottom: 14px;">
                             <strong style="color: #92400e;">Review Flag:</strong>
                             <span style="color: #78350f;">
@@ -83,7 +83,7 @@
                             <% } %>
                         </div>
 
-                        <!-- Review Action Form (PRD F15-AC4) -->
+                        <%# Review Action Form %>
                         <form action="/review-queue/<%= p.id %>" method="POST" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;">
                             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 

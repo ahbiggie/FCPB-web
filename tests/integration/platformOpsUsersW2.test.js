@@ -682,9 +682,24 @@ describe('Phase S6 Batch W2: Platform Overview, Stations & Health, Read-Only Sta
             password: 'StrongPassword9!',
             role: 'manager',
             stationId: '1',
+            mustChangePassword: '1',
         });
         assert.equal(okCreate.status, 302);
         assert.equal(okCreate.headers.location, '/platform/users/10');
+        const createCalls = recorded.filter((r) => r.method === 'POST' && r.body?.fullName === 'Amina Manager');
+        assert.equal(createCalls.at(-1).body.mustChangePassword, true, 'Ticked box forces a password change at first sign-in');
+
+        // Unticked box sends mustChangePassword: false
+        await agent.post('/platform/users/new').type('form').send({
+            _csrf: newCsrf,
+            fullName: 'Kemi Supervisor',
+            phone: '08022220011',
+            password: 'StrongPassword9!',
+            role: 'supervisor',
+            stationId: '1',
+        });
+        const untickedCall = recorded.filter((r) => r.method === 'POST' && r.body?.fullName === 'Kemi Supervisor').at(-1);
+        assert.equal(untickedCall.body.mustChangePassword, false);
 
         // 3. User Detail & Reset Password one-time display (no-store + encrypted cookie)
         const detail1 = await agent.get('/platform/users/10');
@@ -756,7 +771,7 @@ describe('Phase S6 Batch W2: Platform Overview, Stations & Health, Read-Only Sta
         // 5. Self-view hides ALL mutating forms (role-station, status, reset-password, force-logout, unlock) per PA2-AC4
         const selfDetail = await agent.get('/platform/users/99');
         assert.equal(selfDetail.status, 200);
-        assert.ok(selfDetail.text.includes('PA2-AC4'));
+        assert.ok(selfDetail.text.includes("You can't change your own role"));
         assert.ok(!selfDetail.text.includes('/platform/users/99/role-station'));
         assert.ok(!selfDetail.text.includes('/platform/users/99/status'));
         assert.ok(!selfDetail.text.includes('/platform/users/99/reset-password'));
@@ -791,7 +806,7 @@ describe('Phase S6 Batch W2: Platform Overview, Stations & Health, Read-Only Sta
 
         const detRes = await agent.get('/platform/users/10');
         assert.equal(detRes.status, 200);
-        assert.ok(detRes.text.includes('Station list temporarily unavailable'));
+        assert.ok(detRes.text.includes("Couldn't load the station list"));
         const csrf = extractCsrf(detRes.text);
 
         await agent.post('/platform/users/10/reset-password').type('form').send({

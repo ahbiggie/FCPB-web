@@ -266,7 +266,7 @@ describe('Fix v1.6.1 Bug 2: Super Admin role inheritance & platform station crea
         // /stations/1/edit for Super Admin shows header station switcher & hides isActive checkbox
         const saEditView = await superAgent.get('/stations/1/edit');
         assert.match(saEditView.text, /id="header-station-select"/);
-        assert.doesNotMatch(saEditView.text, /name="isActive"/);
+        assert.doesNotMatch(saEditView.text, /type="checkbox" name="isActive"/);
 
         // /staff/2/edit redirects Super Admin cleanly to /platform/users/2 (D31 re-auth + reason), while refusing Manager & Supervisor
         const saStaffEditGet = await superAgent.get('/staff/2/edit');
@@ -402,7 +402,8 @@ describe('Fix v1.6.1 Bug 2: Super Admin role inheritance & platform station crea
         assert.match(editFormRes.text, /class="platform-body"/);
         assert.match(editFormRes.text, /value="955\.50"/);
         assert.match(editFormRes.text, /value="1175\.00"/);
-        assert.doesNotMatch(editFormRes.text, /name="isActive"/);
+        assert.doesNotMatch(editFormRes.text, /type="checkbox" name="isActive"/);
+        assert.match(editFormRes.text, /action="\/platform\/stations\/\d+\/status"/, 'Deactivate control lives on the station edit page');
 
         const putCountBefore = recorded.filter((r) => r.method === 'PUT' && r.pathname.endsWith('/station/prices')).length;
         const editPostRes = await superAgent.post('/platform/stations/2/edit').type('form').send({

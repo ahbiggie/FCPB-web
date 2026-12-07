@@ -50,7 +50,7 @@
             </div>
         </form>
 
-        <!-- Recent Lookups List (PRD Section 9 forecourt convenience) -->
+        <%# Recent Lookups List %>
         <% if (locals.recentLookups && recentLookups.length > 0) { %>
             <div style="margin-top: 24px; text-align: left; border-top: 1px solid var(--color-border); padding-top: 16px;">
                 <div style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px;">
@@ -73,7 +73,7 @@
         </div>
     </div>
 
-    <!-- Offline Fill Section (PRD F15, D13, D17) -->
+    <%# Offline Fill Section %>
     <div id="offline-fill-section" class="wizard-container hidden" style="max-width: 560px;" role="region" aria-label="Offline Fill Form">
         <div class="card" style="margin-bottom: 20px; border-left: 6px solid var(--color-primary);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
@@ -100,7 +100,7 @@
                         Confirm Plate (Last 3 Characters) <span class="text-danger">*</span>
                     </label>
                     <input type="text" id="offPlateConfirm" name="plateConfirm" class="form-control" maxlength="4" autocapitalize="characters" placeholder="e.g. 2XA" required style="font-family: var(--font-mono); font-size: 1.25rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; text-align: center; max-width: 200px;">
-                    <span class="form-hint">Type the last 3 characters visible on the vehicle plate to confirm identity (D22).</span>
+                    <span class="form-hint">Type the last 3 characters visible on the vehicle plate to confirm identity.</span>
                 </div>
 
                 <div class="form-group">
@@ -146,12 +146,12 @@
         </div>
     </div>
 
-    <!-- Offline Receipt Section (PRD Section 8.1, F15) -->
+    <%# Offline Receipt Section %>
     <div id="offline-receipt-section" class="wizard-container hidden" style="max-width: 560px;" role="status" aria-live="polite">
         <div class="card" style="text-align: center; border: 2px solid var(--color-primary); padding: 24px;">
             <span aria-hidden="true"><svg class="icon icon-xl" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#bolt"></use></svg></span>
             <h1 class="wizard-card-title" style="color: var(--color-primary); margin: 8px 0;">Offline Fill Queued!</h1>
-            <p class="wizard-card-desc">Saved locally. Will sync automatically when online (PRD F15).</p>
+            <p class="wizard-card-desc">Saved locally. Will sync automatically when online.</p>
             <div class="summary-details-card" style="text-align: left; margin: 16px 0;">
                 <div class="summary-row">
                     <span class="summary-label">Plate:</span>

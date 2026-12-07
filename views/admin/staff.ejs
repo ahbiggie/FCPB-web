@@ -12,7 +12,7 @@
                     <% if (locals.activeStation) { %>
                         Showing staff assigned to <strong><%= activeStation.name %></strong>. Switch to All Stations in the header for network staff.
                     <% } else { %>
-                        Showing all staff accounts across the network (PRD F19-AC2).
+                        Showing all staff accounts across the network.
                     <% } %>
                 </p>
             </div>
@@ -42,7 +42,7 @@
                                 <tr>
                                     <td><strong><%= u.fullName %></strong></td>
                                     <td><%= u.phone %></td>
-                                    <td><span class="badge badge-<%= u.role %>"><%= String(u.role || '').toUpperCase() %></span></td>
+                                    <td><span class="badge badge-<%= u.role %>"><%= u.role === 'superadmin' ? 'SUPER ADMIN' : String(u.role || '').toUpperCase() %></span></td>
                                     <td><%= u.stationName %></td>
                                     <td>
                                         <span class="badge <%= u.isActive !== false ? 'badge-success' : 'badge-danger' %>">

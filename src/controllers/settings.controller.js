@@ -541,7 +541,7 @@ export function createSettingsController(apiClient = defaultApiClient) {
             const cleanLabel = String(batchLabel || '').trim();
             if (!cleanLabel) {
                 req.session.formSettings = { type: 'sticker_range', ...req.body };
-                req.session.flashError = 'Batch label is required (PRD F3-AC1).';
+                req.session.flashError = 'Batch label is required.';
                 return res.redirect('/settings?tab=stickers');
             }
 
@@ -588,7 +588,7 @@ export function createSettingsController(apiClient = defaultApiClient) {
 
             const normStatus = String(status || '').toLowerCase().trim();
             if (!['void', 'lost'].includes(normStatus)) {
-                req.session.flashError = 'Invalid sticker status. Must be void or lost (PRD F3-AC4).';
+                req.session.flashError = 'Invalid sticker status. Must be void or lost.';
                 return res.redirect('/settings?tab=stickers');
             }
 

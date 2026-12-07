@@ -134,6 +134,7 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
                 role: preselectedStationId ? 'manager' : 'supervisor',
                 stationId: preselectedStationId ? String(preselectedStationId) : '',
                 reason: '',
+                mustChangePassword: true,
             };
             try {
                 const stationsRes = await apiClient.platform.listStations(req.accessToken, apiRequestOptions(req));
@@ -166,7 +167,8 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
             const role = cleanString(req.body?.role).toLowerCase();
             const rawStationId = cleanString(req.body?.stationId);
             const reason = cleanString(req.body?.reason);
-            const form = { fullName, phone, role, stationId: rawStationId, reason };
+            const mustChangePassword = Boolean(req.body?.mustChangePassword);
+            const form = { fullName, phone, role, stationId: rawStationId, reason, mustChangePassword };
 
             const renderFormError = async (statusCode, errorMessage) => {
                 let stations = [];
@@ -205,10 +207,10 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
             if (role === 'supervisor' || role === 'manager') {
                 stationId = parsePositiveIntId(rawStationId);
                 if (!stationId) {
-                    return renderFormError(400, `A ${role} must be assigned to an active station.`);
+                    return renderFormError(400, `Choose a station for this ${role}.`);
                 }
             } else if (rawStationId) {
-                return renderFormError(400, `${role === 'superadmin' ? 'Super Admin' : 'Admin'} belongs to no station; leave Station set to None.`);
+                return renderFormError(400, `${role === 'superadmin' ? 'Super Admins' : 'Admins'} cover every station. Set Station to "No station".`);
             }
 
             const payload = {
@@ -217,13 +219,14 @@ export function createPlatformUsersController(apiClient = defaultApiClient) {
                 password,
                 role,
                 stationId,
+                mustChangePassword,
                 ...(role === 'superadmin' ? { reason } : {}),
             };
 
             try {
                 const created = await apiClient.platform.createUser(req.accessToken, payload, apiRequestOptions(req));
                 const newUserId = created?.data?.user?.id;
-                req.session.flashSuccess = `Created ${role} account for ${fullName}.`;
+                req.session.flashSuccess = `Created ${platformViewHelpers.roleLabel(role)} account for ${fullName}.`;
                 return res.redirect(newUserId ? `/platform/users/${newUserId}` : '/platform/users');
             } catch (err) {
                 const handled = handlePlatformApiError(err, req, res, '/platform/users/new');

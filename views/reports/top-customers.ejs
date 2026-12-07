@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 960px;">
-        <!-- Header -->
+        <%# Header %>
         <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
             <div>
                 <h1 style="font-size: 1.625rem; font-weight: 800; color: var(--color-text);">
@@ -22,10 +22,10 @@
             </div>
         </header>
 
-        <!-- Filter Controls Toolbar (PRD F8-AC1) -->
+        <%# Filter Controls Toolbar %>
         <div class="card" style="margin-bottom: 20px; padding: 16px;">
             <form action="/reports/top-customers" method="GET" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end;">
-                <!-- Period -->
+                <%# Period %>
                 <div style="flex: 1; min-width: 140px;">
                     <label for="periodSelect" class="form-label" style="font-size: 0.8125rem; font-weight: 700;">
                         Time Period
@@ -37,7 +37,7 @@
                     </select>
                 </div>
 
-                <!-- Product -->
+                <%# Product %>
                 <div style="flex: 1; min-width: 140px;">
                     <label for="productSelect" class="form-label" style="font-size: 0.8125rem; font-weight: 700;">
                         Fuel Product
@@ -49,7 +49,7 @@
                     </select>
                 </div>
 
-                <!-- Group By -->
+                <%# Group By %>
                 <div style="flex: 1; min-width: 140px;">
                     <label for="groupBySelect" class="form-label" style="font-size: 0.8125rem; font-weight: 700;">
                         Rank Entity
@@ -68,7 +68,7 @@
             </form>
         </div>
 
-        <!-- Summary Stat Cards -->
+        <%# Summary Stat Cards %>
         <div class="stat-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px;">
             <div class="card" style="padding: 16px;">
                 <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">
@@ -121,7 +121,7 @@
             <% } %>
         </div>
 
-        <!-- Ranking Table (PRD F8-AC2) -->
+        <%# Ranking Table %>
         <div class="card">
             <% if (customers && customers.length > 0) { %>
                 <div class="table-responsive">

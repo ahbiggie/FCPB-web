@@ -13,18 +13,18 @@
 
     <% if (locals.stationsError) { %>
         <div class="alert alert-danger" role="alert">
-            <span>Station list temporarily unavailable (<%= stationsError %>). Non-station actions remain usable.</span>
+            <span>Couldn't load the station list (<%= stationsError %>). Other actions still work.</span>
         </div>
     <% } %>
 
     <% if (tempPasswordInfo && tempPasswordInfo.temporaryPassword) { %>
         <div class="platform-secret-callout" role="alert">
-            <strong>One-Time Temporary Password (Shown Once &mdash; Copy Now):</strong>
+            <strong>Temporary password &mdash; copy it now, it is shown only once:</strong>
             <div class="platform-inline-mt">
                 <code class="platform-code-mono"><%= tempPasswordInfo.temporaryPassword %></code>
             </div>
             <p class="text-muted platform-inline-mt">
-                SMS delivery: <strong><%= tempPasswordInfo.smsDelivered ? 'Sent' : 'Not delivered (share manually via secure channel)' %></strong>.
+                SMS delivery: <strong><%= tempPasswordInfo.smsDelivered ? 'Sent' : 'Not sent. Share it with the user privately.' %></strong>.
                 This password will not be displayed again after you leave or refresh this page.
             </p>
         </div>
@@ -38,11 +38,11 @@
             </div>
             <div class="platform-kpi-card">
                 <div class="platform-kpi-label">Role</div>
-                <div class="platform-kpi-value"><%= targetUser.role %></div>
+                <div class="platform-kpi-value"><%= helpers.roleLabel(targetUser.role) %></div>
             </div>
             <div class="platform-kpi-card">
                 <div class="platform-kpi-label">Station</div>
-                <div class="platform-kpi-value"><%= targetUser.stationName || 'Network' %></div>
+                <div class="platform-kpi-value"><%= targetUser.stationName || 'All stations' %></div>
             </div>
             <div class="platform-kpi-card">
                 <div class="platform-kpi-label">Status</div>
@@ -65,19 +65,27 @@
                 <div class="platform-kpi-value"><%= helpers.formatInt(targetUser.failedLoginCount) %> / <%= helpers.formatInt(targetUser.otpFailedCount) %></div>
             </div>
             <div class="platform-kpi-card">
-                <div class="platform-kpi-label">Locked Until</div>
-                <div class="platform-kpi-value"><%= targetUser.isLocked && targetUser.lockedUntil ? helpers.formatLagosDateTime(targetUser.lockedUntil) : 'Unlocked' %></div>
+                <div class="platform-kpi-label">Sign-in Lock</div>
+                <div class="platform-kpi-value"><%= targetUser.isLocked && targetUser.lockedUntil ? 'Locked until ' + helpers.formatLagosDateTime(targetUser.lockedUntil) : 'Not locked' %></div>
             </div>
         </div>
 
+        <% if (targetUser.mustChangePassword) { %>
+            <div class="alert alert-info" role="status">
+                <span>This user will be asked to choose a new password the next time they sign in.</span>
+            </div>
+        <% } %>
+
         <% if (isSelf) { %>
             <div class="readonly-banner" role="status">
-                Your own Super Admin role, status, password, and sessions cannot be modified from this page (PRD v1.6 PA2-AC4). Another active Super Admin must perform changes on your account.
+                You can't change your own role, status, password or sessions here. Ask another Super Admin to make changes to your account.
             </div>
         <% } else { %>
+            <p class="text-muted">Each change below needs a reason, and you may be asked to confirm your password first. The reason is saved in the audit log.</p>
+
             <div class="platform-section card">
-                <h2 class="section-title">Change Role / Station (D31)</h2>
-                <p class="text-muted">Requires recent password confirmation and a written reason. Revokes all active sessions for this user.</p>
+                <h2 class="section-title">Change Role or Station</h2>
+                <p class="text-muted">The user is signed out of all devices after the change.</p>
                 <form action="/platform/users/<%= targetUser.id %>/role-station" method="POST">
                     <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
                     <div class="platform-filter-bar">
@@ -93,51 +101,32 @@
                         <div class="platform-filter-field">
                             <label for="rs-station" class="form-label">Station</label>
                             <select id="rs-station" name="stationId" class="form-control">
-                                <option value="">None (Network Role)</option>
+                                <option value="">No station (Admin or Super Admin)</option>
                                 <% stations.forEach((st) => { %>
                                     <option value="<%= st.id %>" <%= String(targetUser.stationId || '') === String(st.id) ? 'selected' : '' %>><%= st.name %><%= st.isActive ? '' : ' (Inactive)' %></option>
                                 <% }) %>
                             </select>
                         </div>
                         <div class="platform-filter-field">
-                            <label for="rs-reason" class="form-label">Reason (min 10 chars)</label>
-                            <input type="text" id="rs-reason" name="reason" class="form-control" minlength="10" maxlength="500" required>
+                            <label for="rs-reason" class="form-label">Reason</label>
+                            <input type="text" id="rs-reason" name="reason" class="form-control" minlength="10" maxlength="500" placeholder="At least 10 characters" required>
                         </div>
                         <div class="form-actions">
-                            <button type="submit" class="btn btn-primary btn-sm">Update Role / Station</button>
+                            <button type="submit" class="btn btn-primary btn-sm">Save Role and Station</button>
                         </div>
                     </div>
                 </form>
             </div>
 
             <div class="platform-section card">
-                <h2 class="section-title"><%= targetUser.isActive ? 'Deactivate Account (D31)' : 'Reactivate Account (D31)' %></h2>
-                <form action="/platform/users/<%= targetUser.id %>/status" method="POST">
-                    <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
-                    <input type="hidden" name="isActive" value="<%= targetUser.isActive ? 'false' : 'true' %>">
-                    <div class="platform-filter-bar">
-                        <div class="platform-filter-field">
-                            <label for="st-reason" class="form-label">Reason (min 10 chars)</label>
-                            <input type="text" id="st-reason" name="reason" class="form-control" minlength="10" maxlength="500" required>
-                        </div>
-                        <div class="form-actions">
-                            <button type="submit" class="btn btn-sm <%= targetUser.isActive ? 'btn-danger' : 'btn-primary' %>">
-                                <%= targetUser.isActive ? 'Deactivate User' : 'Reactivate User' %>
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-
-            <div class="platform-section card">
-                <h2 class="section-title">Reset Password (D31)</h2>
-                <p class="text-muted">Generates a one-time temporary password (shown once), sets <code>mustChangePassword = true</code>, and revokes all active sessions.</p>
+                <h2 class="section-title">Reset Password</h2>
+                <p class="text-muted">Creates a temporary password that is shown once. The user is signed out and must choose a new password at their next sign-in.</p>
                 <form action="/platform/users/<%= targetUser.id %>/reset-password" method="POST">
                     <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
                     <div class="platform-filter-bar">
                         <div class="platform-filter-field">
-                            <label for="rp-reason" class="form-label">Reason (min 10 chars)</label>
-                            <input type="text" id="rp-reason" name="reason" class="form-control" minlength="10" maxlength="500" required>
+                            <label for="rp-reason" class="form-label">Reason</label>
+                            <input type="text" id="rp-reason" name="reason" class="form-control" minlength="10" maxlength="500" placeholder="At least 10 characters" required>
                         </div>
                         <div class="form-actions">
                             <button type="submit" class="btn btn-danger btn-sm">Reset Password</button>
@@ -147,34 +136,56 @@
             </div>
 
             <div class="platform-section card">
-                <h2 class="section-title">Force Logout (D31)</h2>
-                <p class="text-muted">Revokes every active session for this user immediately.</p>
+                <h2 class="section-title">Sign Out Everywhere</h2>
+                <p class="text-muted">Ends every active session for this user straight away.</p>
                 <form action="/platform/users/<%= targetUser.id %>/force-logout" method="POST">
                     <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
                     <div class="platform-filter-bar">
                         <div class="platform-filter-field">
-                            <label for="fl-reason" class="form-label">Reason (min 10 chars)</label>
-                            <input type="text" id="fl-reason" name="reason" class="form-control" minlength="10" maxlength="500" required>
+                            <label for="fl-reason" class="form-label">Reason</label>
+                            <input type="text" id="fl-reason" name="reason" class="form-control" minlength="10" maxlength="500" placeholder="At least 10 characters" required>
                         </div>
                         <div class="form-actions">
-                            <button type="submit" class="btn btn-danger btn-sm">Force Logout All Sessions</button>
+                            <button type="submit" class="btn btn-danger btn-sm">Sign Out All Sessions</button>
                         </div>
                     </div>
                 </form>
             </div>
 
+            <% if (targetUser.isLocked || Number(targetUser.failedLoginCount) > 0 || Number(targetUser.otpFailedCount) > 0) { %>
             <div class="platform-section card">
-                <h2 class="section-title">Unlock Account (D31)</h2>
-                <p class="text-muted">Clears login/OTP lockout counters immediately.</p>
+                <h2 class="section-title">Unlock Account</h2>
+                <p class="text-muted">Clears failed sign-in attempts so the user can try again now.</p>
                 <form action="/platform/users/<%= targetUser.id %>/unlock" method="POST">
                     <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
                     <div class="platform-filter-bar">
                         <div class="platform-filter-field">
-                            <label for="ul-reason" class="form-label">Reason (min 10 chars)</label>
-                            <input type="text" id="ul-reason" name="reason" class="form-control" minlength="10" maxlength="500" required>
+                            <label for="ul-reason" class="form-label">Reason</label>
+                            <input type="text" id="ul-reason" name="reason" class="form-control" minlength="10" maxlength="500" placeholder="At least 10 characters" required>
                         </div>
                         <div class="form-actions">
                             <button type="submit" class="btn btn-primary btn-sm">Unlock Account</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <% } %>
+
+            <div class="platform-section card">
+                <h2 class="section-title"><%= targetUser.isActive ? 'Deactivate Account' : 'Reactivate Account' %></h2>
+                <p class="text-muted"><%= targetUser.isActive ? 'The user is signed out and can no longer sign in. You can reactivate the account later.' : 'Lets the user sign in again.' %></p>
+                <form action="/platform/users/<%= targetUser.id %>/status" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+                    <input type="hidden" name="isActive" value="<%= targetUser.isActive ? 'false' : 'true' %>">
+                    <div class="platform-filter-bar">
+                        <div class="platform-filter-field">
+                            <label for="st-reason" class="form-label">Reason</label>
+                            <input type="text" id="st-reason" name="reason" class="form-control" minlength="10" maxlength="500" placeholder="At least 10 characters" required>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-sm <%= targetUser.isActive ? 'btn-danger' : 'btn-primary' %>">
+                                <%= targetUser.isActive ? 'Deactivate User' : 'Reactivate User' %>
+                            </button>
                         </div>
                     </div>
                 </form>

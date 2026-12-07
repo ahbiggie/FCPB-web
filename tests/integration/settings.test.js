@@ -615,7 +615,7 @@ describe('Station Settings & Admin Tests (Layer W3 Batch 7)', () => {
 
         const page = await adminAgent.get('/settings?tab=loyalty');
         assert.equal(page.status, 200);
-        assert.match(page.text, /Loyalty Reward Rule Engine/);
+        assert.match(page.text, /Loyalty Reward Rules/);
         assert.match(page.text, /100 L/);
         assert.match(page.text, /5 L free fuel/);
 
@@ -725,7 +725,7 @@ describe('Station Settings & Admin Tests (Layer W3 Batch 7)', () => {
         const res = await adminAgent.get('/settings?tab=audit&entity=StationPrice&action=set_price');
         assert.equal(res.status, 200);
 
-        assert.match(res.text, /Station Immutable Audit Log/);
+        assert.match(res.text, /Station Audit Log/);
         assert.match(res.text, /set_price/);
         assert.match(res.text, /StationPrice/);
         assert.match(res.text, /Ibrahim Admin/);

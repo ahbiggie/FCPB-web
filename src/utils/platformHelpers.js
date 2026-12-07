@@ -300,6 +300,19 @@ export function parseNonNegativeIntOrNull(raw) {
 
 export { formatLagosDateTime };
 
+const ROLE_LABELS = Object.freeze({
+    supervisor: 'Supervisor',
+    manager: 'Manager',
+    admin: 'Admin',
+    superadmin: 'Super Admin',
+});
+
+/** Human-readable role name for display ("superadmin" -> "Super Admin"). */
+export function roleLabel(role) {
+    const key = String(role || '').toLowerCase();
+    return ROLE_LABELS[key] || (key ? key.charAt(0).toUpperCase() + key.slice(1) : '-');
+}
+
 export const platformViewHelpers = Object.freeze({
     formatLagosDateTime,
     formatDecimal,
@@ -310,4 +323,5 @@ export const platformViewHelpers = Object.freeze({
     formatDurationSeconds,
     formatHealthReason,
     summarizeHealthReason,
+    roleLabel,
 });

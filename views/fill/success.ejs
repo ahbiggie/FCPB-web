@@ -83,7 +83,7 @@
                 <% } %>
             </div>
 
-            <!-- Loyalty Progress Bar (PRD Section 8.1 Schema Support) -->
+            <%# Loyalty Progress Bar %>
             <% if (receipt.progress) { %>
                 <%
                     const prodProgress = (receipt.progress && (receipt.progress[receipt.product] || receipt.progress)) || {};
@@ -116,7 +116,7 @@
                 </div>
             <% } %>
 
-            <!-- Milestone Voucher Issued Banner -->
+            <%# Milestone Voucher Issued Banner %>
             <% if (receipt.voucherIssued) { %>
                 <div class="alert alert-warning" role="alert" style="max-width: 520px; margin: 0 auto 24px; text-align: left; background-color: #fef3c7; border: 1px solid #f59e0b; color: #92400e;">
                     <span class="alert-icon" aria-hidden="true"><svg class="icon icon-lg" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#award"></use></svg></span>

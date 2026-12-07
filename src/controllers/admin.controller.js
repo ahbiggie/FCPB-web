@@ -634,7 +634,7 @@ export function createAdminController(apiClient = defaultApiClient) {
             }
             // D31: Super Admin staff edits require step-up re-auth + written reason on /platform/users/:id.
             if (req.session?.user?.role === 'superadmin') {
-                req.session.flashError = 'Manage staff changes from the Platform Users page (requires D31 re-auth and a written reason).';
+                req.session.flashError = 'Staff changes are made on the Platform Users page.';
                 return res.redirect(`/platform/users/${staffId}`);
             }
             const token = getSessionToken(req);

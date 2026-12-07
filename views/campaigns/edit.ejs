@@ -12,7 +12,7 @@
                     <% if (isDraft) { %>
                         Draft campaign: all terms can still be adjusted before activation.
                     <% } else { %>
-                        Active/paused campaign (PRD F18-AC5): reward value, product, and start date are locked to preserve auditability. You can edit the name, end date, or status.
+                        This campaign has started, so its reward, product and start date can't change. You can still edit the name, end date or status.
                     <% } %>
                 </p>
             </header>
@@ -80,7 +80,7 @@
                     <% } %>
                 <% } else { %>
                     <div class="card" style="background: var(--color-surface-muted); margin-bottom: 16px; padding: 12px;">
-                        <div style="font-size: 0.8125rem; color: var(--color-text-muted);">Locked Terms (PRD F18-AC5)</div>
+                        <div style="font-size: 0.8125rem; color: var(--color-text-muted);">Locked Terms</div>
                         <div><strong><%= formatRewardLabel(campaign) %></strong> · Product: <strong><%= campaign.product %></strong> · Started: <strong><%= toDateInputValue(campaign.startAt) %></strong></div>
                     </div>
                 <% } %>

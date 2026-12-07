@@ -10,7 +10,7 @@
                     <%= mode === 'edit' ? 'Edit Staff Account' : 'Add Staff Account' %>
                 </h1>
                 <p class="wizard-card-desc">
-                    Managers and Supervisors belong to one active station; Admins have network-wide access (PRD F19-AC2).
+                    Managers and Supervisors belong to one active station; Admins have network-wide access.
                 </p>
             </header>
 
@@ -31,8 +31,8 @@
                         <span class="form-hint">Phone number is the login identifier and cannot be changed after creation.</span>
                     <% } else { %>
                         <input type="tel" id="phone" name="phone" class="form-control" required
-                               placeholder="e.g. +2348011223344" value="<%= staffMember.phone || '' %>">
-                        <span class="form-hint">Nigerian phone number (E.164 or local 080... format).</span>
+                               placeholder="e.g. 08012345678" value="<%= staffMember.phone || '' %>">
+                        <span class="form-hint">Local (080...) or international (+234...) format.</span>
                     <% } %>
                 </div>
 

@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 960px;">
-        <!-- Header -->
+        <%# Header %>
         <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
             <div>
                 <h1 style="font-size: 1.625rem; font-weight: 800; color: var(--color-text);">
@@ -29,7 +29,7 @@
                 <a href="/today" class="btn btn-secondary">Back to Today Summary</a>
             </div>
         <% } else { %>
-        <!-- Stage Filter Navigation Tabs (PRD F9-AC4) -->
+        <%# Stage Filter Navigation Tabs %>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
             <% const stages = ['all', 'New', 'Contacted', 'Interested', 'Onboarded', 'Lost']; %>
             <% stages.forEach(function(s) { %>
@@ -50,7 +50,7 @@
             </a>
         </div>
 
-        <!-- Search Bar -->
+        <%# Search Bar %>
         <div class="card" style="margin-bottom: 20px; padding: 14px;">
             <form action="/prospects" method="GET" style="display: flex; gap: 10px; align-items: center;">
                 <input type="hidden" name="stage" value="<%= selectedStage %>">
@@ -72,7 +72,7 @@
             </form>
         </div>
 
-        <!-- Prospects Table -->
+        <%# Prospects Table %>
         <div class="card">
             <% if (prospects && prospects.length > 0) { %>
                 <div class="table-responsive">

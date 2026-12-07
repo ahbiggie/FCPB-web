@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 860px;">
-        <!-- Fleet Account Header Card -->
+        <%# Fleet Account Header Card %>
         <div class="card" style="margin-bottom: 24px;">
             <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--color-border); padding-bottom: 16px;">
                 <div>
@@ -63,7 +63,7 @@
             </div>
         </div>
 
-        <!-- Quick Stats Grid -->
+        <%# Quick Stats Grid %>
         <div class="stat-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px;">
             <div class="card" style="padding: 16px; text-align: center;">
                 <div style="font-size: 0.75rem; color: var(--color-text-muted); text-transform: uppercase; font-weight: 700;">Vehicles</div>
@@ -100,13 +100,13 @@
             </div>
         </div>
 
-        <!-- 1. Registered Vehicles Section (PRD D2, D23) -->
+        <%# 1. Registered Vehicles Section %>
         <div class="card" style="margin-bottom: 24px;">
             <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700;">
                     Registered Vehicles (<%= fleet.vehicles ? fleet.vehicles.length : 0 %>)
                 </h2>
-                <span class="form-hint" style="margin: 0;">Verified Fleet Assets (PRD D2)</span>
+                <span class="form-hint" style="margin: 0;">Verified Fleet Assets</span>
             </header>
 
             <% if (fleet.vehicles && fleet.vehicles.length > 0) { %>
@@ -176,7 +176,7 @@
             <% } %>
         </div>
 
-        <!-- 2. Registered Drivers Section -->
+        <%# 2. Registered Drivers Section %>
         <div class="card" style="margin-bottom: 24px;">
             <header style="margin-bottom: 16px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700;">
@@ -218,7 +218,7 @@
             <% } %>
         </div>
 
-        <!-- 3. Recent Fuel Dispensation Fills -->
+        <%# 3. Recent Fuel Dispensation Fills %>
         <div class="card" style="margin-bottom: 24px;">
             <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700;">Recent Fuel Dispensation Fills</h2>
@@ -287,7 +287,7 @@
             <% } %>
         </div>
 
-        <!-- Navigation Actions -->
+        <%# Navigation Actions %>
         <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 24px;">
             <a href="/reports/top-customers" class="btn btn-secondary">
                 <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#trophy"></use></svg> Top Customers Ranking

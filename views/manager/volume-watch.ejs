@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 960px;">
-        <!-- Header Card -->
+        <%# Header Card %>
         <div class="card" style="margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                 <div>
@@ -22,10 +22,10 @@
             </div>
 
             <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
-                Identifies pooling fleets with volume drop ≥ 30% or fill gap &gt; 2× expected median (PRD F14, D16). Replaces weekly owner SMS with proactive manager telephone and forecourt outreach.
+                Fleets whose fuel volume has dropped by 30% or more, or that have gone more than twice their usual time without filling. Call or visit them to win them back.
             </p>
 
-            <!-- Filter Tabs -->
+            <%# Filter Tabs %>
             <div class="tabs" style="margin-bottom: 0;">
                 <a href="/volume-watch?filter=uncontacted" class="tab-item <%= currentFilter === 'uncontacted' ? 'active' : '' %>" style="min-height: 48px; line-height: 46px;">
                     <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#alert-triangle"></use></svg> Needs Outreach (<%= uncontacted48hCount %>)
@@ -36,7 +36,7 @@
             </div>
         </div>
 
-        <!-- Volume Watch List -->
+        <%# Volume Watch List %>
         <% if (rows && rows.length > 0) { %>
             <div style="display: flex; flex-direction: column; gap: 16px;">
                 <% rows.forEach(function(r) { %>
@@ -86,7 +86,7 @@
                             </div>
                         </div>
 
-                        <!-- Metrics Comparison -->
+                        <%# Metrics Comparison %>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); font-size: 0.8125rem; margin-bottom: 12px;">
                             <div>
                                 <span style="color: var(--color-text-muted);">Last 14-day Litres:</span>
@@ -110,7 +110,7 @@
                             </div>
                         </div>
 
-                        <!-- Last Contact Info -->
+                        <%# Last Contact Info %>
                         <% if (r.lastContact) { %>
                             <div style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 12px; padding: 6px 10px; background: #fdfdfd; border-radius: var(--border-radius); border: 1px dashed var(--color-border);">
                                 <strong>Latest Touchpoint (<%= r.lastContact.type.toUpperCase() %>):</strong>
@@ -122,7 +122,7 @@
                             </div>
                         <% } %>
 
-                        <!-- Proactive Contact Logging Form (PRD F14-AC4) -->
+                        <%# Proactive Contact Logging Form %>
                         <details style="border-top: 1px solid var(--color-border); padding-top: 10px;">
                             <summary style="font-size: 0.875rem; font-weight: 700; color: var(--color-primary); cursor: pointer; min-height: 48px; line-height: 48px;">
                                 <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#phone"></use></svg> Log Proactive Fleet Contact

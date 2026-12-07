@@ -5,7 +5,7 @@
     <div class="card">
         <div class="card-header">
             <h1 class="page-title">Add Staff User</h1>
-            <p class="text-muted">Create a staff account for any station or role. Supervisors and Managers must be assigned to an active station; Admin and Super Admin belong to no station.</p>
+            <p class="text-muted" style="margin-bottom: 20px;">Supervisors and Managers work at one station. Admins and Super Admins cover the whole network.</p>
         </div>
 
         <form action="/platform/users/new" method="POST" class="auth-form" novalidate>
@@ -38,7 +38,7 @@
             </div>
 
             <div class="form-group">
-                <label for="password" class="form-label">Initial Password (min 8 characters)</label>
+                <label for="password" class="form-label">Temporary Password</label>
                 <input
                     type="password"
                     id="password"
@@ -46,8 +46,14 @@
                     class="form-control"
                     minlength="8"
                     autocomplete="new-password"
+                    aria-describedby="passwordHint"
                     required
                 >
+                <span id="passwordHint" class="form-hint">At least 8 characters. Share it with the user privately.</span>
+                <label class="checkbox-card" style="margin-top: 10px;">
+                    <input type="checkbox" name="mustChangePassword" value="1" <%= form.mustChangePassword === false ? '' : 'checked' %>>
+                    <span class="checkbox-label">Ask the user to choose a new password when they first sign in</span>
+                </label>
             </div>
 
             <div class="form-group">
@@ -55,25 +61,26 @@
                 <select id="role" name="role" class="form-control" required>
                     <option value="supervisor" <%= form.role === 'supervisor' ? 'selected' : '' %>>Supervisor</option>
                     <option value="manager" <%= form.role === 'manager' ? 'selected' : '' %>>Manager</option>
-                    <option value="admin" <%= form.role === 'admin' ? 'selected' : '' %>>Admin (Network)</option>
-                    <option value="superadmin" <%= form.role === 'superadmin' ? 'selected' : '' %>>Super Admin (Requires D31 re-auth &amp; reason)</option>
+                    <option value="admin" <%= form.role === 'admin' ? 'selected' : '' %>>Admin (all stations)</option>
+                    <option value="superadmin" <%= form.role === 'superadmin' ? 'selected' : '' %>>Super Admin</option>
                 </select>
             </div>
 
             <div class="form-group">
-                <label for="stationId" class="form-label">Station (Required for Supervisor/Manager; leave blank for Admin/Super Admin)</label>
-                <select id="stationId" name="stationId" class="form-control">
-                    <option value="">None (Network Role)</option>
+                <label for="stationId" class="form-label">Station</label>
+                <select id="stationId" name="stationId" class="form-control" aria-describedby="stationHint">
+                    <option value="">No station (Admin or Super Admin)</option>
                     <% stations.forEach((st) => { %>
                         <option value="<%= st.id %>" <%= String(form.stationId) === String(st.id) ? 'selected' : '' %>>
                             <%= st.name %><%= st.isActive ? '' : ' (Inactive)' %>
                         </option>
                     <% }) %>
                 </select>
+                <span id="stationHint" class="form-hint">Required for Supervisors and Managers.</span>
             </div>
 
             <div class="form-group">
-                <label for="reason" class="form-label">Written Reason (Required for Super Admin, min 10 characters)</label>
+                <label for="reason" class="form-label">Reason <span class="text-muted">(Super Admin only)</span></label>
                 <input
                     type="text"
                     id="reason"
@@ -81,8 +88,10 @@
                     class="form-control"
                     value="<%= form.reason %>"
                     maxlength="500"
-                    placeholder="Required when creating a Super Admin account"
+                    placeholder="Why does this person need Super Admin access?"
+                    aria-describedby="reasonHint"
                 >
+                <span id="reasonHint" class="form-hint">At least 10 characters. Recorded in the audit log.</span>
             </div>
 
             <div class="form-actions">
