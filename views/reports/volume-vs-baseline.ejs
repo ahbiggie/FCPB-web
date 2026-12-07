@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 960px;">
-        <!-- Header Card -->
+        <%# Header Card %>
         <div class="card" style="margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px;">
                 <div>
@@ -22,10 +22,10 @@
             </div>
 
             <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
-                Compares weekly pilot forecourt throughput against pre-pilot 8-week baseline averages (PRD F13-AC7). Annotated with market events (fuel scarcity, grid failure, competitor pricing) to contextualize throughput shifts.
+                Compares weekly pilot forecourt throughput against pre-pilot 8-week baseline averages. Annotated with market events (fuel scarcity, grid failure, competitor pricing) to contextualize throughput shifts.
             </p>
 
-            <!-- Date Range Filter Form -->
+            <%# Date Range Filter Form %>
             <form method="GET" action="/reports/volume-vs-baseline" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <label for="from" style="font-size: 0.8125rem; font-weight: 700;">From:</label>
@@ -49,7 +49,7 @@
                 </p>
             </div>
         <% } else { %>
-        <!-- Baseline Summary Cards -->
+        <%# Baseline Summary Cards %>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
             <div class="card" style="padding: 16px;">
                 <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
@@ -76,7 +76,7 @@
             </div>
         </div>
 
-        <!-- Weekly Performance Table -->
+        <%# Weekly Performance Table %>
         <div class="card" style="margin-bottom: 24px;">
             <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px;">
                 Weekly Pilot Throughput vs Baseline
@@ -168,13 +168,13 @@
         </div>
         <% } %>
 
-        <!-- Admin-Only Net Margin Analysis (PRD F13-AC7, F5-AC2) -->
+        <%# Admin-Only Net Margin Analysis %>
         <% if (isAdmin && report.netLoyaltyMargin !== undefined) { %>
             <div class="card" style="margin-bottom: 24px; border: 2px solid var(--color-primary); background: #fdfdfd;">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                     <span class="badge badge-primary" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
                     <h2 style="font-size: 1.125rem; font-weight: 800; margin: 0;">
-                        Net Loyalty Margin Analysis (PRD F13-AC7)
+                        Net Loyalty Margin Analysis
                     </h2>
                 </div>
                 <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-primary); margin-top: 4px;">

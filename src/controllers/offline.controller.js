@@ -71,7 +71,7 @@ export function createOfflineController(apiClient = defaultApiClient) {
             if (items.length > 50) {
                 return res.status(400).json({
                     success: false,
-                    error: 'Batch size exceeds maximum limit of 50 offline items (PRD F15).',
+                    error: 'Batch size exceeds maximum limit of 50 offline items.',
                 });
             }
 

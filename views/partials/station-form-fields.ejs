@@ -4,7 +4,7 @@
         <%= mode === 'edit' ? 'Edit Station' : 'Add Station' %>
     </h1>
     <p class="wizard-card-desc">
-        Stations are never deleted so historical fills and reports remain intact (PRD F19-AC5).
+        Stations are never deleted so historical fills and reports remain intact.
     </p>
 </header>
 
@@ -46,14 +46,14 @@
             <label for="maxNairaPerLitre" class="form-label">Manager Limit: Max ₦/Litre</label>
             <input type="number" id="maxNairaPerLitre" name="maxNairaPerLitre" class="form-control"
                    step="0.01" min="0" max="100000" value="<%= station.maxNairaPerLitre ?? '20.00' %>">
-            <span class="form-hint">Default ₦20.00/L (PRD D25). Set 0 to disable Manager ₦/L campaigns.</span>
+            <span class="form-hint">Default ₦20.00/L. Set 0 to disable Manager ₦/L campaigns.</span>
         </div>
 
         <div class="form-group">
             <label for="maxPercent" class="form-label">Manager Limit: Max % Off</label>
             <input type="number" id="maxPercent" name="maxPercent" class="form-control"
                    step="0.01" min="0" max="20" value="<%= station.maxPercent ?? '2.00' %>">
-            <span class="form-hint">Default 2.00% (hard cap 20.00%, PRD F18-AC2).</span>
+            <span class="form-hint">Default 2.00%. Maximum 20.00%.</span>
         </div>
     </div>
 
@@ -61,8 +61,8 @@
         <label class="checkbox-card">
             <input type="checkbox" name="readingsEnabled" value="true" <%= Boolean(station.readingsEnabled) ? 'checked' : '' %>>
             <span class="checkbox-label">
-                <strong>Enable Daily Meter Readings &amp; Reconciliation (PRD F13-AC0)</strong><br>
-                <small>Off by default (PRD D15). Enable only for stations tracking daily pump closes and tank dips.</small>
+                <strong>Enable Daily Meter Readings &amp; Reconciliation</strong><br>
+                <small>Off by default. Enable only for stations tracking daily pump closes and tank dips.</small>
             </span>
         </label>
     </div>

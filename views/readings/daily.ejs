@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 900px;">
-        <!-- Header Card -->
+        <%# Header Card %>
         <div class="card" style="margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                 <div>
@@ -22,11 +22,11 @@
             </div>
 
             <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
-                Record closing pump meter readings at end of shift (PRD F13, D15). Opening meters are pre-filled automatically from previous close. Tank dips and delivered litres are optional.
+                Record closing pump meter readings at end of shift. Opening meters are pre-filled automatically from previous close. Tank dips and delivered litres are optional.
             </p>
 
             <% if (!locals.readingsDisabled && !locals.networkSelectStationRequired) { %>
-                <!-- Date Selector Form -->
+                <%# Date Selector Form %>
                 <form method="GET" action="/readings/daily" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
                     <label for="readingDate" style="font-size: 0.875rem; font-weight: 700; min-width: 90px;">
                         Sheet Date:
@@ -66,10 +66,10 @@
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="date" value="<%= date %>">
 
-            <!-- Pump Meter Readings Section (PRD F13-AC1, D15) -->
+            <%# Pump Meter Readings Section %>
             <div class="card" style="margin-bottom: 20px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#gas-station"></use></svg> Pump Closing Meters (PRD F13-AC1)
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#gas-station"></use></svg> Pump Closing Meters
                 </h2>
 
                 <% if (pumps && pumps.length > 0) { %>
@@ -134,7 +134,7 @@
                                     </div>
                                 </div>
 
-                                <!-- Meter Reset Option (PRD F13-AC4) -->
+                                <%# Meter Reset Option %>
                                 <div style="margin-top: 10px; padding-top: 8px; font-size: 0.8125rem;">
                                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: var(--touch-min);">
                                         <input type="checkbox"
@@ -160,10 +160,10 @@
                 <% } %>
             </div>
 
-            <!-- Optional Tank Dips & Receipts (PRD F13-AC2, D15) -->
+            <%# Optional Tank Dips & Receipts %>
             <div class="card" style="margin-bottom: 20px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#droplet"></use></svg> Optional Tank Dips & Deliveries (PRD D15)
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#droplet"></use></svg> Optional Tank Dips & Deliveries
                 </h2>
                 <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 12px;">
                     Tank dips are informational for physical stock variance checks and are not required to complete daily meter close.
@@ -221,16 +221,16 @@
                 <% } %>
             </div>
 
-            <!-- Daily Market Event Notes (PRD F13-AC6) -->
+            <%# Daily Market Event Notes %>
             <div class="card" style="margin-bottom: 24px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#notes"></use></svg> Daily Station & Market Event Notes (PRD F13-AC6)
+                    <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#notes"></use></svg> Daily Station & Market Event Notes
                 </h2>
                 <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 12px;">
                     Record external forecourt events affecting throughput: fuel scarcity, power outages, generator downtime, competitor pump pricing changes.
                 </p>
 
-                <!-- Existing recorded notes if present (Minor 12) -->
+                <%# Existing recorded notes if present (Minor 12) %>
                 <% if (notes && notes.length > 0) { %>
                     <div style="background: var(--color-background); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 12px; margin-bottom: 14px;">
                         <div style="font-size: 0.75rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 6px;">
@@ -275,7 +275,7 @@
                 </div>
             </div>
 
-            <!-- Submit Button (≥ 48px touch target) -->
+            <%# Submit Button (≥ 48px touch target) %>
             <div style="margin-bottom: 30px;">
                 <button type="submit" class="btn btn-primary btn-block" style="min-height: 52px; font-size: 1rem; font-weight: 700;">
                     Save Forecourt Meter Close & Reconcile ✓

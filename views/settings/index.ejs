@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 960px;">
-        <!-- Header -->
+        <%# Header %>
         <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
             <div>
                 <span style="font-size: 0.8125rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
@@ -20,7 +20,7 @@
             </div>
         </header>
 
-        <!-- Tab Navigation (PRD Section 9) -->
+        <%# Tab Navigation %>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; border-bottom: 2px solid var(--color-border); padding-bottom: 12px;">
             <a href="/settings?tab=prices"
                class="btn <%= tab === 'prices' ? 'btn-primary' : 'btn-secondary' %>"
@@ -64,20 +64,20 @@
                 </div>
             </div>
         <% } else { %>
-        <!-- ============================================================== -->
-        <!-- TAB 1: PRICES & COSTS (PRD F5-AC1, F5-AC2)                      -->
-        <!-- ============================================================== -->
+        <%# ============================================================== %>
+        <%# TAB 1: PRICES & COSTS                      %>
+        <%# ============================================================== %>
         <% if (tab === 'prices') { %>
             <div class="card" style="margin-bottom: 24px;">
                 <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
                     Current Active Fuel Prices
                 </h2>
                 <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
-                    Retail prices apply to forecourt customer billing. Dealer cost prices are strictly confidential to Station Administrators (PRD F5-AC2).
+                    Retail prices apply to forecourt customer billing. Dealer cost prices are strictly confidential to Station Administrators.
                 </p>
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px;">
-                    <!-- PMS Card -->
+                    <%# PMS Card %>
                     <div class="card" style="background: var(--color-background); border: 2px solid var(--color-border); padding: 16px;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <span class="badge badge-primary" style="font-size: 0.8125rem;">PMS (Petrol)</span>
@@ -109,7 +109,7 @@
                         <% } %>
                     </div>
 
-                    <!-- AGO Card -->
+                    <%# AGO Card %>
                     <div class="card" style="background: var(--color-background); border: 2px solid var(--color-border); padding: 16px;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <span class="badge badge-secondary" style="font-size: 0.8125rem;">AGO (Diesel)</span>
@@ -142,10 +142,10 @@
                     </div>
                 </div>
 
-                <!-- Update Retail Price Form (Manager+) -->
+                <%# Update Retail Price Form (Manager+) %>
                 <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--color-border);">
                     <h3 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px;">
-                        Update Retail Price per Litre (PRD F5-AC1)
+                        Update Retail Price per Litre
                     </h3>
                     <form method="POST" action="/settings/prices" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: flex-end;">
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -172,13 +172,13 @@
                     </form>
                 </div>
 
-                <!-- Update Dealer Cost Form (Admin Only - PRD F5-AC2) -->
+                <%# Update Dealer Cost Form (Admin Only - PRD F5-AC2) %>
                 <% if (isAdmin) { %>
                     <div style="margin-top: 24px; padding: 18px; border: 2px solid #b91c1c; border-radius: var(--border-radius); background: #fef2f2;">
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                             <span class="badge badge-danger" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
                             <h3 style="font-size: 1.125rem; font-weight: 800; color: #991b1b; margin: 0;">
-                                Update Dealer Cost per Litre (PRD F5-AC2)
+                                Update Dealer Cost per Litre
                             </h3>
                         </div>
                         <p style="font-size: 0.8125rem; color: #7f1d1d; margin-bottom: 14px;">
@@ -212,11 +212,11 @@
             </div>
         <% } %>
 
-        <!-- ============================================================== -->
-        <!-- TAB 2: FORECOURT ASSETS (PUMPS, TANKS, ATTENDANTS)             -->
-        <!-- ============================================================== -->
+        <%# ============================================================== %>
+        <%# TAB 2: FORECOURT ASSETS (PUMPS, TANKS, ATTENDANTS)             %>
+        <%# ============================================================== %>
         <% if (tab === 'forecourt') { %>
-            <!-- 1. Pumps -->
+            <%# 1. Pumps %>
             <div class="card" style="margin-bottom: 24px;">
                 <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
                     Forecourt Dispensing Pumps
@@ -278,7 +278,7 @@
                 </form>
             </div>
 
-            <!-- 2. Underground Tanks -->
+            <%# 2. Underground Tanks %>
             <div class="card" style="margin-bottom: 24px;">
                 <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
                     Underground Storage Tanks
@@ -335,7 +335,7 @@
                 </form>
             </div>
 
-            <!-- 3. Forecourt Attendants -->
+            <%# 3. Forecourt Attendants %>
             <div class="card" style="margin-bottom: 24px;">
                 <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
                     Forecourt Pump Attendants
@@ -384,23 +384,23 @@
             </div>
         <% } %>
 
-        <!-- ============================================================== -->
-        <!-- TAB 3: STICKER BATCHES & MANAGEMENT (PRD F3)                   -->
-        <!-- ============================================================== -->
+        <%# ============================================================== %>
+        <%# TAB 3: STICKER BATCHES & MANAGEMENT                   %>
+        <%# ============================================================== %>
         <% if (tab === 'stickers') { %>
             <div class="card" style="margin-bottom: 24px;">
                 <h2 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 12px;">
-                    Numbered Sticker Inventory (PRD F3)
+                    Numbered Sticker Inventory
                 </h2>
                 <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
-                    Track numbered physical fuel stickers. Numbered stickers bind to fleet vehicles during onboarding (PRD F3-AC3). Void or lost stickers cannot be used for fills (PRD F3-AC4).
+                    Track numbered physical fuel stickers. Numbered stickers bind to fleet vehicles during onboarding. Void or lost stickers cannot be used for fills.
                 </p>
 
                 <% if (isAdmin) { %>
-                    <!-- Register Printed Range Form (Admin Only) -->
+                    <%# Register Printed Range Form (Admin Only) %>
                     <div style="background: var(--color-background); border: 1px solid var(--color-border); padding: 16px; border-radius: var(--border-radius); margin-bottom: 24px;">
                         <h3 style="font-size: 1.0625rem; font-weight: 700; margin-bottom: 8px;">
-                            Register Printed Sticker Range (PRD F3-AC1)
+                            Register Printed Sticker Range
                         </h3>
                         <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 14px;">
                             Registers sequential printed sticker batches into the active station inventory.
@@ -422,7 +422,7 @@
                             <div style="display: flex; align-items: center; gap: 8px; min-height: 48px;">
                                 <label style="font-size: 0.875rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0;">
                                     <input type="checkbox" id="generateTokens" name="generateTokens" value="true" checked style="width: 20px; height: 20px;">
-                                    QR Ready (PRD F3-AC5)
+                                    QR Ready
                                 </label>
                             </div>
                             <div>
@@ -434,7 +434,7 @@
                     </div>
                 <% } %>
 
-                <!-- Sticker List -->
+                <%# Sticker List %>
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
                     <h3 style="font-size: 1.0625rem; font-weight: 700; margin: 0;">
                         Inventory List (<%= stickers.length %> displayed)
@@ -515,22 +515,22 @@
             </div>
         <% } %>
 
-        <!-- ============================================================== -->
-        <!-- TAB 4: LOYALTY RULES CONFIGURATION (PRD F6-AC1) - ADMIN ONLY   -->
-        <!-- ============================================================== -->
+        <%# ============================================================== %>
+        <%# TAB 4: LOYALTY RULES CONFIGURATION - ADMIN ONLY   %>
+        <%# ============================================================== %>
         <% if (tab === 'loyalty' && isAdmin) { %>
             <div class="card" style="margin-bottom: 24px;">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                     <span class="badge badge-primary" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
                     <h2 style="font-size: 1.25rem; font-weight: 800; margin: 0;">
-                        Loyalty Reward Rule Engine (PRD F6-AC1)
+                        Loyalty Reward Rules
                     </h2>
                 </div>
                 <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">
-                    Configures accumulated volume thresholds and fuel voucher rewards per product. Vouchers expire after 30 days by default (PRD D14).
+                    Configures accumulated volume thresholds and fuel voucher rewards per product. Vouchers expire after 30 days by default.
                 </p>
 
-                <!-- Current Rules Table -->
+                <%# Current Rules Table %>
                 <% if (rules && rules.length > 0) { %>
                     <div class="table-responsive" style="margin-bottom: 20px;">
                         <table class="data-table">
@@ -562,7 +562,7 @@
                     <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px;">No loyalty rules configured.</p>
                 <% } %>
 
-                <!-- Update Loyalty Rule Form -->
+                <%# Update Loyalty Rule Form %>
                 <div style="padding-top: 18px; border-top: 1px solid var(--color-border);">
                     <h3 style="font-size: 1.0625rem; font-weight: 700; margin-bottom: 12px;">
                         Configure Loyalty Rule for Product
@@ -598,9 +598,9 @@
             </div>
         <% } %>
 
-        <!-- ============================================================== -->
-        <!-- TAB 5: AUDIT LOG TRAIL (PRD F12) - ADMIN ONLY                  -->
-        <!-- ============================================================== -->
+        <%# ============================================================== %>
+        <%# TAB 5: AUDIT LOG TRAIL - ADMIN ONLY                  %>
+        <%# ============================================================== %>
         <% if (tab === 'audit' && isAdmin) { %>
             <div class="card" style="margin-bottom: 24px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
@@ -608,7 +608,7 @@
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <span class="badge badge-primary" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
                             <h2 style="font-size: 1.25rem; font-weight: 800; margin: 0;">
-                                Station Immutable Audit Log (PRD F12)
+                                Station Audit Log
                             </h2>
                         </div>
                         <p style="font-size: 0.875rem; color: var(--color-text-muted); margin-top: 4px;">
@@ -622,7 +622,7 @@
                     </div>
                 </div>
 
-                <!-- Filter Bar -->
+                <%# Filter Bar %>
                 <form method="GET" action="/settings" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border); margin-bottom: 20px;">
                     <input type="hidden" name="tab" value="audit">
                     <div style="flex: 1; min-width: 140px;">
@@ -647,7 +647,7 @@
                     <% } %>
                 </form>
 
-                <!-- Audit Log Entries -->
+                <%# Audit Log Entries %>
                 <% if (auditLogs && auditLogs.length > 0) { %>
                     <div class="table-responsive">
                         <table class="data-table">

@@ -92,7 +92,7 @@
                         <tr>
                             <td><a href="/platform/users/<%= u.id %>"><strong><%= u.fullName %></strong></a></td>
                             <td><span class="platform-code-mono"><%= u.phone %></span></td>
-                            <td><%= u.role %></td>
+                            <td><%= helpers.roleLabel(u.role) %></td>
                             <td><%= u.stationName || 'Network' %></td>
                             <td>
                                 <span class="health-pill <%= u.isActive ? 'health-green' : 'health-red' %>">

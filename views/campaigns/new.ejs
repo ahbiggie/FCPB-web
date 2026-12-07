@@ -12,7 +12,7 @@
                     <% if (!isAdmin && locals.activeStation) { %>
                         Station Manager limits for <strong><%= activeStation.name %></strong>:
                         up to <strong>₦<%= Number(activeStation.maxNairaPerLitre ?? 20).toFixed(2) %>/L</strong> or
-                        <strong><%= Number(activeStation.maxPercent ?? 2).toFixed(2) %>%</strong> off (PRD D25).
+                        <strong><%= Number(activeStation.maxPercent ?? 2).toFixed(2) %>%</strong> off.
                     <% } else if (isAdmin) { %>
                         Create a network-wide campaign or a campaign for the station currently selected in the header switcher.
                     <% } else { %>

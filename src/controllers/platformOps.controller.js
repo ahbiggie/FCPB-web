@@ -270,7 +270,7 @@ export function createPlatformOpsController(apiClient = defaultApiClient) {
         },
 
         rejectStationViewWrite(req, res) {
-            const message = 'Write operations are not permitted from the read-only station view (PRD v1.6 D32).';
+            const message = 'Write operations are not permitted from the read-only station view.';
             if (wantsHtml(req)) {
                 return res.status(403).render('error', {
                     title: 'Read-Only View',

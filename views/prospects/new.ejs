@@ -6,13 +6,13 @@
         <div class="wizard-card">
             <header class="wizard-card-header">
                 <h1 class="wizard-card-title">Register Target Prospect</h1>
-                <p class="wizard-card-desc">Add a commercial fleet target to the station acquisition pipeline (PRD F9).</p>
+                <p class="wizard-card-desc">Add a commercial fleet target to the station acquisition pipeline.</p>
             </header>
 
             <form action="/prospects/new" method="POST" id="prospectForm" novalidate>
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
-                <!-- 1. Company Information -->
+                <%# 1. Company Information %>
                 <div class="form-group">
                     <label for="companyName" class="form-label">
                         Company / Fleet Name <span class="text-danger">*</span>
@@ -27,7 +27,7 @@
                            autofocus>
                 </div>
 
-                <!-- 2. Contact Person & Phone -->
+                <%# 2. Contact Person & Phone %>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
                     <div class="form-group">
                         <label for="contactName" class="form-label">
@@ -57,7 +57,7 @@
                     </div>
                 </div>
 
-                <!-- 3. Fleet Size & Est Volume -->
+                <%# 3. Fleet Size & Est Volume %>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
                     <div class="form-group">
                         <label for="fleetSize" class="form-label">
@@ -86,7 +86,7 @@
                     </div>
                 </div>
 
-                <!-- 4. Industry Segment & Route Corridor -->
+                <%# 4. Industry Segment & Route Corridor %>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
                     <div class="form-group">
                         <label for="industrySegment" class="form-label">Industry Segment</label>
@@ -122,7 +122,7 @@
                     </div>
                 </div>
 
-                <!-- 5. Fuel Products Used -->
+                <%# 5. Fuel Products Used %>
                 <div class="form-group">
                     <label class="form-label">Primary Fuel Products Required</label>
                     <div style="display: flex; gap: 16px; margin-top: 6px;">
@@ -147,7 +147,7 @@
                     </div>
                 </div>
 
-                <!-- 6. Next Follow-Up Date -->
+                <%# 6. Next Follow-Up Date %>
                 <div class="form-group">
                     <label for="nextFollowUpAt" class="form-label">Initial Follow-Up Date</label>
                     <input type="date"

@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container" style="max-width: 860px;">
-        <!-- Header Card -->
+        <%# Header Card %>
         <div class="card" style="margin-bottom: 24px;">
             <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--color-border); padding-bottom: 16px;">
                 <div>
@@ -69,12 +69,12 @@
             </div>
         </div>
 
-        <!-- Conversion to Active Fleet Section (PRD F9-AC5) -->
+        <%# Conversion to Active Fleet Section %>
         <div class="card" style="margin-bottom: 24px; border: 2px solid var(--color-primary-light); background-color: #f8fafc;">
             <header style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                 <div>
                     <h2 style="font-size: 1.125rem; font-weight: 700; color: var(--color-primary-dark);">
-                        Fleet Account Onboarding (F9-AC5)
+                        Fleet Account Onboarding
                     </h2>
                     <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-top: 2px;">
                         Convert this acquisition prospect into an active fleet loyalty account.
@@ -115,11 +115,11 @@
             <% } %>
         </div>
 
-        <!-- Stage Update Form (PRD F9-AC2) -->
+        <%# Stage Update Form %>
         <% if (!isConvertedOrOnboarded) { %>
             <div class="card" style="margin-bottom: 24px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px;">
-                    Update Pipeline Stage (PRD F9-AC2)
+                    Update Pipeline Stage
                 </h2>
 
                 <form action="/prospects/<%= prospect.id %>/stage" method="POST">
@@ -158,13 +158,13 @@
             </div>
         <% } %>
 
-        <!-- Log Activity Form (PRD F9-AC3) -->
+        <%# Log Activity Form %>
         <div class="card" style="margin-bottom: 24px;">
             <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">
                 Log Outreach Activity Touchpoint
             </h2>
             <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 16px;">
-                Record phone calls, visits, and meetings. Every touchpoint is append-only (PRD F9-AC3).
+                Record phone calls, visits, and meetings. Every touchpoint is append-only.
             </p>
 
             <form action="/prospects/<%= prospect.id %>/activities" method="POST" id="activityForm">
@@ -225,7 +225,7 @@
             </form>
         </div>
 
-        <!-- Activity Timeline Section (PRD F9-AC3) -->
+        <%# Activity Timeline Section %>
         <div class="card">
             <header style="margin-bottom: 16px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700;">

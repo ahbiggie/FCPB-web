@@ -181,11 +181,11 @@ export function createCampaignsController(apiClient = defaultApiClient) {
                 errors.push('Scope must be station or network.');
             }
             if (isMilestone && scope !== 'network') {
-                errors.push('Milestone free-litres campaigns must have network scope (PRD D3, F18-AC1).');
+                errors.push('Milestone free-litres campaigns must have network scope.');
             }
             if (isMilestone) {
                 if (!MILESTONE_PRODUCTS.has(product)) {
-                    errors.push('Milestone campaigns must target a single product: PMS or AGO (PRD D6).');
+                    errors.push('Milestone campaigns must target a single product: PMS or AGO.');
                 }
             } else if (!VALID_PRODUCTS.has(product)) {
                 errors.push('Select PMS, AGO, or both.');
@@ -193,13 +193,13 @@ export function createCampaignsController(apiClient = defaultApiClient) {
             if (!value || !POSITIVE_DEC2_RE.test(value) || Number(value) <= 0) {
                 errors.push('Discount value must be a positive number (up to 2 decimal places).');
             } else if (rewardType === 'percent_off' && Number(value) > 20) {
-                errors.push('Percentage discount cannot exceed 20.00% (PRD F18-AC2).');
+                errors.push('Percentage discount cannot exceed 20.00%.');
             }
             if (!isValidDateString(startAt)) {
                 errors.push('Start date is required (YYYY-MM-DD).');
             }
             if (!isMilestone && !endAt) {
-                errors.push('End date is required for ₦/L and percentage campaigns (PRD F18-AC1).');
+                errors.push('End date is required for ₦/L and percentage campaigns.');
             }
             if (endAt && !isValidDateString(endAt)) {
                 errors.push('End date must be a valid date (YYYY-MM-DD).');
@@ -400,7 +400,7 @@ export function createCampaignsController(apiClient = defaultApiClient) {
             const errors = [];
             if (!name || name.length > 120) errors.push('Campaign name is required (1 to 120 characters).');
             if (!isMilestone && !endAt) {
-                errors.push('End date is required for ₦/L and percentage campaigns (PRD F18-AC1).');
+                errors.push('End date is required for ₦/L and percentage campaigns.');
             }
             if (endAt && !isValidDateString(endAt)) {
                 errors.push('End date must be a valid date (YYYY-MM-DD).');
@@ -427,7 +427,7 @@ export function createCampaignsController(apiClient = defaultApiClient) {
                     if (!POSITIVE_DEC2_RE.test(value) || Number(value) <= 0) {
                         errors.push('Discount value must be a positive number (up to 2 decimal places).');
                     } else if (existing.rewardType === 'percent_off' && Number(value) > 20) {
-                        errors.push('Percentage discount cannot exceed 20.00% (PRD F18-AC2).');
+                        errors.push('Percentage discount cannot exceed 20.00%.');
                     } else {
                         payload.value = value;
                     }

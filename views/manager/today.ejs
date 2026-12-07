@@ -8,7 +8,7 @@
 %>
 <div class="page-content">
     <div class="wizard-container" style="max-width: 900px;">
-        <!-- Header Card -->
+        <%# Header Card %>
         <div class="card" style="margin-bottom: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                 <div>
@@ -33,7 +33,7 @@
                 </div>
             </div>
 
-            <!-- Date Selector Form -->
+            <%# Date Selector Form %>
             <form method="GET" action="/today" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--color-background); padding: 12px; border-radius: var(--border-radius); border: 1px solid var(--color-border);">
                 <label for="summaryDate" style="font-size: 0.875rem; font-weight: 700; min-width: 90px;">
                     Date:
@@ -51,7 +51,7 @@
             </form>
         </div>
 
-        <!-- Discount Value Card FIRST (PRD v1.5 F10-AC1b) -->
+        <%# Discount Value Card FIRST %>
         <section class="card" id="discount-value-card" aria-label="Discount Value Given" style="margin-bottom: 20px; border-left: 5px solid var(--color-accent);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
                 <div>
@@ -114,7 +114,7 @@
             <% } %>
         </section>
 
-        <%# Admin Network View: Stations Side-by-Side (PRD F17-AC1) %>
+        <%# Admin Network View: Stations Side-by-Side %>
         <% if (isNetworkView && Array.isArray(summary.byStation) && summary.byStation.length > 0) { %>
             <div class="card" style="margin-bottom: 20px;">
                 <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
@@ -148,7 +148,7 @@
             </div>
         <% } %>
 
-        <!-- Reconciliation Flags Alert (PRD F10-AC4; hidden when readings disabled per F13-AC0) -->
+        <%# Reconciliation Flags Alert %>
         <% if (!readingsOff && summary.reconciliationFlags && summary.reconciliationFlags.length > 0) { %>
             <div class="alert alert-error" style="margin-bottom: 20px; background: #fff5f5; border-left: 4px solid var(--color-danger); padding: 16px;">
                 <h2 style="font-size: 1rem; font-weight: 700; color: var(--color-danger); margin-bottom: 8px;">
@@ -170,7 +170,7 @@
             </div>
         <% } %>
 
-        <!-- Core Operational Metrics Grid -->
+        <%# Core Operational Metrics Grid %>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
             <div class="card" style="text-align: center; padding: 18px 12px;">
                 <div style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 700; text-transform: uppercase;">
@@ -221,17 +221,17 @@
             </div>
         </div>
 
-        <!-- Loyalty Share % Section (PRD F10-AC2, F13) -->
+        <%# Loyalty Share % Section %>
         <div class="card" style="margin-bottom: 20px;">
             <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#trending-up"></use></svg> Loyalty Share % of Forecourt Throughput (PRD F10-AC2)
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#trending-up"></use></svg> Loyalty Share % of Forecourt Throughput
             </h2>
             <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 16px;">
                 Calculated as <strong>Fleet Litres ÷ Pump Throughput</strong>. If daily meter close has not yet been recorded for today, status shows "Not available" (not an error).
             </p>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
-                <!-- PMS Loyalty Share -->
+                <%# PMS Loyalty Share %>
                 <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 16px; background: var(--color-surface);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <strong>PMS (Petrol)</strong>
@@ -253,7 +253,7 @@
                     </div>
                 </div>
 
-                <!-- AGO Loyalty Share -->
+                <%# AGO Loyalty Share %>
                 <div style="border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 16px; background: var(--color-surface);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                         <strong>AGO (Diesel)</strong>
@@ -277,10 +277,10 @@
             </div>
         </div>
 
-        <!-- Voucher Lifecycle Summary (PRD F10-AC1) -->
+        <%# Voucher Lifecycle Summary %>
         <div class="card" style="margin-bottom: 20px;">
             <h2 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#ticket"></use></svg> Reward Voucher Lifecycle (PRD F10-AC1)
+                <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#ticket"></use></svg> Reward Voucher Lifecycle
             </h2>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
@@ -316,19 +316,19 @@
                         <%= summary.vouchers?.expired?.count || 0 %> vouchers
                     </div>
                     <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 2px;">
-                        Unused after 30-day validity (PRD D14)
+                        Unused after 30-day validity
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Admin Confidential Net Margin Section (PRD F5-AC2, F10-AC3) -->
+        <%# Admin Confidential Net Margin Section %>
         <% if (isAdmin) { %>
             <div class="card" style="margin-bottom: 24px; border: 2px solid var(--color-primary); background: #fdfdfd;">
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
                     <span class="badge badge-primary" style="font-size: 0.75rem;">CONFIDENTIAL · ADMIN ONLY</span>
                     <h2 style="font-size: 1.125rem; font-weight: 800; margin: 0;">
-                        Net Loyalty Margin & Cost Analysis (PRD F10-AC3)
+                        Net Loyalty Margin & Cost Analysis
                     </h2>
                 </div>
                 <p style="font-size: 0.8125rem; color: var(--color-text-muted); margin-bottom: 14px;">

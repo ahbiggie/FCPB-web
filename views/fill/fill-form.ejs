@@ -3,7 +3,7 @@
 
 <div class="page-content">
     <div class="wizard-container">
-        <!-- Read-only Vehicle & Customer Identification Card (D11) -->
+        <%# Read-only Vehicle & Customer Identification Card %>
         <div class="card" style="margin-bottom: 24px; border: 2px solid var(--color-border-dark);">
             <header style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--color-border); padding-bottom: 14px;">
                 <div>
@@ -45,7 +45,7 @@
             </div>
         </div>
 
-        <!-- Fill Logging Form (PRD F4-AC2..F4-AC4, D11, D18, D22, D23) -->
+        <%# Fill Logging Form %>
         <div class="wizard-card">
             <header class="wizard-card-header">
                 <h1 class="wizard-card-title">Log Fuel Dispensation</h1>
@@ -58,7 +58,7 @@
                 <input type="hidden" name="stickerNumber" value="<%= card?.sticker?.number || '' %>">
                 <input type="hidden" name="plateNumber" value="<%= card?.vehicle?.plateNumber || '' %>">
 
-                <!-- 1. Plate Confirmation Check (D22, F4-AC3) -->
+                <%# 1. Plate Confirmation Check %>
                 <div class="form-group">
                     <label for="plateConfirm" class="form-label">
                         Confirm Plate (Last 3 Characters) <span class="text-danger">*</span>
@@ -77,10 +77,10 @@
                                 autocomplete="off"
                                 style="font-family: var(--font-mono); font-size: 1.375rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; text-align: center;">
                     </div>
-                    <span class="form-hint">Type the last 3 characters visible on the vehicle plate to confirm identity (D22).</span>
+                    <span class="form-hint">Type the last 3 characters visible on the vehicle plate to confirm identity.</span>
                 </div>
 
-                <!-- 2. Fuel Product Selection -->
+                <%# 2. Fuel Product Selection %>
                 <%
                     const defaultProd = card?.vehicle?.defaultProduct || (card?.vehicle?.vehicleType === 'car' ? 'PMS' : 'AGO');
                     const selectedProduct = locals.formData ? formData.product : defaultProd;
@@ -113,7 +113,7 @@
                     </div>
                 </div>
 
-                <!-- 3. Litres Dispensed -->
+                <%# 3. Litres Dispensed %>
                 <div class="form-group">
                     <label for="litres" class="form-label">Volume Dispensed (Litres) <span class="text-danger">*</span></label>
                     <div class="input-group">
@@ -131,7 +131,7 @@
                         <span class="input-addon input-addon-append">Litres</span>
                     </div>
 
-                    <!-- Live Cost Preview (gross estimate; final best discount computed by server per ADR-006) -->
+                    <%# Live Cost Preview (gross estimate; final best discount computed by server per ADR-006) %>
                     <div id="costPreview" class="cost-preview-box" aria-live="polite">
                         <div>
                             <span style="color: var(--color-text-muted);">Estimated Gross:</span>
@@ -143,7 +143,7 @@
                     </div>
                 </div>
 
-                <!-- 4. Forecourt Pump Number -->
+                <%# 4. Forecourt Pump Number %>
                 <div class="form-group">
                     <label for="pumpNumber" class="form-label">Pump Number <span class="text-danger">*</span></label>
                     <select id="pumpNumber" name="pumpNumber" class="form-select" required>
@@ -162,7 +162,7 @@
                     </select>
                 </div>
 
-                <!-- 5. Pump Attendant Selection -->
+                <%# 5. Pump Attendant Selection %>
                 <div class="form-group">
                     <label for="attendantId" class="form-label">Pump Attendant <span class="text-danger">*</span></label>
                     <select id="attendantId" name="attendantId" class="form-select" required>
@@ -184,7 +184,7 @@
                     </select>
                 </div>
 
-                <!-- 6. Driver Selection -->
+                <%# 6. Driver Selection %>
                 <div class="form-group">
                     <label for="driverId" class="form-label">Driver In Vehicle</label>
                     <select id="driverId" name="driverId" class="form-select">
@@ -205,7 +205,7 @@
                     <span class="form-hint">Selected driver will receive an automated SMS fill receipt.</span>
                 </div>
 
-                <!-- 7. Server-Owned Automatic Discount Preview (PRD F6, F18, D8, D17, ADR-006) -->
+                <%# 7. Server-Owned Automatic Discount Preview %>
                 <%
                     const openVouchers = Array.isArray(card?.loyalty?.openVouchers) ? card.loyalty.openVouchers : [];
                     const activeCampaigns = Array.isArray(card?.loyalty?.activeCampaigns) ? card.loyalty.activeCampaigns : [];
@@ -250,7 +250,7 @@
                     </div>
                 <% } %>
 
-                <!-- 8. Manager Override Reason (Manager/Admin only) -->
+                <%# 8. Manager Override Reason (Manager/Admin only) %>
                 <% if (locals.user && (user.role === 'manager' || user.role === 'admin')) { %>
                     <div class="form-group" style="margin-top: 20px; background-color: #f8fafc; padding: 14px; border-radius: var(--radius-md); border: 1px dashed var(--color-border);">
                         <label for="overrideReason" class="form-label" style="font-size: 0.875rem;">
@@ -262,7 +262,7 @@
                                 class="form-control"
                                 placeholder="e.g. Authorized double fill or auxiliary tank"
                                 value="<%= locals.formData ? (formData.overrideReason || '') : '' %>">
-                        <span class="form-hint">Required only if fill exceeds tank capacity or repeats within 30 min (PRD F4-AC4, F4-AC5).</span>
+                        <span class="form-hint">Required only if fill exceeds tank capacity or repeats within 30 min.</span>
                     </div>
                 <% } %>
 

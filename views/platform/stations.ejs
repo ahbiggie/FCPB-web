@@ -81,28 +81,10 @@
                             <td>
                                 <div class="platform-station-actions">
                                     <div class="platform-action-links">
-                                        <a href="/platform/stations/<%= st.id %>/view" class="btn btn-secondary btn-sm">Read-Only View</a>
+                                        <a href="/platform/stations/<%= st.id %>/view" class="btn btn-secondary btn-sm">View</a>
                                         <a href="/platform/stations/<%= st.id %>/edit" class="btn btn-secondary btn-sm">Edit</a>
                                     </div>
 
-                                    <form action="/platform/stations/<%= st.id %>/status" method="POST" class="platform-inline-mt">
-                                        <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
-                                        <input type="hidden" name="isActive" value="<%= st.isActive ? 'false' : 'true' %>">
-                                        <label for="station-reason-<%= st.id %>" class="sr-only">Reason (min 10 chars)</label>
-                                        <input
-                                            type="text"
-                                            id="station-reason-<%= st.id %>"
-                                            name="reason"
-                                            class="form-control"
-                                            placeholder="Reason (min 10 chars)"
-                                            minlength="10"
-                                            maxlength="500"
-                                            required
-                                        >
-                                        <button type="submit" class="btn btn-sm <%= st.isActive ? 'btn-danger' : 'btn-primary' %> platform-inline-mt">
-                                            <%= st.isActive ? 'Deactivate' : 'Reactivate' %>
-                                        </button>
-                                    </form>
                                 </div>
                             </td>
                         </tr>

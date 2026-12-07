@@ -9,7 +9,7 @@
                     <svg class="icon" aria-hidden="true"><use href="/icons.svg?v=<%= assetVersion %>#tag"></use></svg> Loyalty Campaigns
                 </h1>
                 <p style="color: var(--color-text-muted); font-size: 0.875rem; margin-top: 2px;">
-                    Per-station and network campaigns. On each fill, the server automatically applies the single highest-value discount (PRD F18, ADR-006).
+                    Station and network campaigns. Each fill automatically gets the single best discount available.
                 </p>
             </div>
             <div>
@@ -19,7 +19,7 @@
             </div>
         </header>
 
-        <!-- Status Filter Tabs -->
+        <%# Status Filter Tabs %>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
             <% ['all', 'active', 'draft', 'paused', 'ended'].forEach(function(st) { %>
                 <a href="/campaigns?status=<%= st %>"
